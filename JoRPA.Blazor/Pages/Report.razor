@@ -3,23 +3,24 @@
 @using JoRPA.Blazor.Services
 @inject AppState State
 @inject NavigationManager Nav
+@inject LocalizationService L10n
 
 <PageTitle>Worksite Report</PageTitle>
 
 @if (worksite is null)
 {
-    <section class="screen app-screen"><p>Worksite not found.</p></section>
+    <section class="screen app-screen"><p>@L10n.GetString("Worksite.NotFound")</p></section>
 }
 else
 {
     <section class="screen app-screen">
         <header class="topbar">
-            <button class="ghost-btn" @onclick='() => Nav.NavigateTo($"/worksite/{Id}")'>Back</button>
+            <button class="ghost-btn" @onclick='() => Nav.NavigateTo($"/worksite/{Id}")'>@L10n.GetString("Worksite.Back")</button>
             <div>
-                <h1>Work Completion Report</h1>
+                <h1>@L10n.GetString("Report.Title")</h1>
                 <p>@worksite.Address</p>
             </div>
-            <button class="primary-btn" @onclick='() => Nav.NavigateTo("/dashboard")'>✓ Done</button>
+            <button class="primary-btn" @onclick='() => Nav.NavigateTo("/dashboard")'>✓ @L10n.GetString("Report.Done")</button>
         </header>
 
         <!-- Status Banner -->
@@ -36,29 +37,29 @@ else
             <div class="report-card">
                 <div class="metric-icon items">📦</div>
                 <div class="metric-content">
-                    <h3>Items Installed</h3>
+                    <h3>@L10n.GetString("Report.ItemsInstalled")</h3>
                     <span class="metric-value">@installedCount / @worksite.Items.Count</span>
                 </div>
             </div>
             <div class="report-card">
                 <div class="metric-icon cost">💰</div>
                 <div class="metric-content">
-                    <h3>Total Cost</h3>
+                    <h3>@L10n.GetString("Report.TotalCost")</h3>
                     <span class="metric-value">€@totalCost.ToString("0.00")</span>
                 </div>
             </div>
             <div class="report-card">
                 <div class="metric-icon issues">⚠️</div>
                 <div class="metric-content">
-                    <h3>Issues Reported</h3>
+                    <h3>@L10n.GetString("Report.IssuesReported")</h3>
                     <span class="metric-value">@issueCount</span>
                 </div>
             </div>
             <div class="report-card">
                 <div class="metric-icon signature">✓</div>
                 <div class="metric-content">
-                    <h3>Customer Signed</h3>
-                    <span class="metric-value">@(string.IsNullOrWhiteSpace(worksite.SignatureData) ? "No" : "Yes")</span>
+                    <h3>@L10n.GetString("Report.CustomerSigned")</h3>
+                    <span class="metric-value">@(string.IsNullOrWhiteSpace(worksite.SignatureData) ? L10n.GetString("Report.No") : L10n.GetString("Report.Yes"))</span>
                 </div>
             </div>
         </div>
@@ -66,13 +67,13 @@ else
         <!-- Details Tabs -->
         <div class="report-tabs">
             <button class="tab @(activeTab == "items" ? "active" : "")" @onclick='() => activeTab = "items"'>
-                Items (@worksite.Items.Count)
+                @L10n.GetString("Worksite.Items") (@worksite.Items.Count)
             </button>
             <button class="tab @(activeTab == "materials" ? "active" : "")" @onclick='() => activeTab = "materials"'>
-                Materials (@worksite.Materials.Count)
+                @L10n.GetString("Worksite.Materials") (@worksite.Materials.Count)
             </button>
             <button class="tab @(activeTab == "notes" ? "active" : "")" @onclick='() => activeTab = "notes"'>
-                Notes (@worksite.Notes.Count)
+                @L10n.GetString("Worksite.Notes") (@worksite.Notes.Count)
             </button>
         </div>
 

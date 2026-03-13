@@ -4,20 +4,21 @@
 @inject AppState State
 @inject NotificationService NotificationService
 @inject NavigationManager Nav
+@inject LocalizationService L10n
 
 <PageTitle>Customer Sign-off</PageTitle>
 
 @if (worksite is null)
 {
-    <section class="screen app-screen"><p>Worksite not found.</p></section>
+    <section class="screen app-screen"><p>@L10n.GetString("Worksite.NotFound")</p></section>
 }
 else
 {
     <section class="screen app-screen">
         <header class="topbar">
-            <button class="ghost-btn" @onclick='() => Nav.NavigateTo($"/worksite/{Id}")'>Back</button>
+            <button class="ghost-btn" @onclick='() => Nav.NavigateTo($"/worksite/{Id}")'>@L10n.GetString("Worksite.Back")</button>
             <div>
-                <h1>Work Completion & Sign-off</h1>
+                <h1>@L10n.GetString("Signature.Title")</h1>
                 <p>@worksite.Address</p>
             </div>
             <span></span>
@@ -25,28 +26,28 @@ else
 
         <div class="card form-card acceptance-form">
             <div class="acceptance-header">
-                <h2>Work Completion Certificate</h2>
-                <p>This confirms that all installation work has been completed according to specifications.</p>
+                <h2>@L10n.GetString("Signature.Certificate")</h2>
+                <p>@L10n.GetString("Signature.Subtitle")</p>
             </div>
 
             <!-- Work Summary -->
             <div class="work-summary">
-                <h3>Work Summary</h3>
+                <h3>@L10n.GetString("Signature.Summary")</h3>
                 <div class="summary-grid">
                     <div class="summary-item">
-                        <span class="label">Location</span>
+                        <span class="label">@L10n.GetString("Signature.Location")</span>
                         <span class="value">@worksite.Address</span>
                     </div>
                     <div class="summary-item">
-                        <span class="label">Completed Date</span>
+                        <span class="label">@L10n.GetString("Signature.Date")</span>
                         <span class="value">@DateTime.Today.ToString("dd MMM yyyy")</span>
                     </div>
                     <div class="summary-item">
-                        <span class="label">Items Installed</span>
+                        <span class="label">@L10n.GetString("Signature.Items")</span>
                         <span class="value">@worksite.Items.Count</span>
                     </div>
                     <div class="summary-item">
-                        <span class="label">Materials Used</span>
+                        <span class="label">@L10n.GetString("Signature.Materials")</span>
                         <span class="value">@worksite.Materials.Count</span>
                     </div>
                 </div>
@@ -56,7 +57,7 @@ else
             @if (worksite.Items.Any())
             {
                 <div class="items-checklist">
-                    <h3>Installed Items</h3>
+                    <h3>@L10n.GetString("Signature.Checklist")</h3>
                     <ul class="checklist">
                         @foreach (var item in worksite.Items)
                         {
@@ -71,14 +72,14 @@ else
 
             <!-- Customer Information -->
             <div class="customer-section">
-                <h3>Customer Information</h3>
-                <label>Full Name *</label>
-                <input @bind="customerName" placeholder="Enter full name" class="signature-input" />
+                <h3>@L10n.GetString("Signature.CustomerInfo")</h3>
+                <label>@L10n.GetString("Signature.FullName") *</label>
+                <input @bind="customerName" placeholder='@L10n.GetString("Signature.FullName")' class="signature-input" />
 
-                <label>I confirm that all work has been completed satisfactorily and accept the installation.</label>
+                <label>@L10n.GetString("Signature.Acceptance")</label>
                 <div class="checkbox-group">
                     <input type="checkbox" id="acceptance" @bind="acceptanceConfirmed" />
-                    <label for="acceptance" class="checkbox-label">I accept the completed work and sign below</label>
+                    <label for="acceptance" class="checkbox-label">@L10n.GetString("Signature.Accept2Confirm")</label>
                 </div>
             </div>
 
@@ -86,16 +87,16 @@ else
             @if (acceptanceConfirmed)
             {
                 <div class="signature-section">
-                    <h3>Digital Signature</h3>
-                    <p class="signature-hint">Please sign below to confirm acceptance</p>
+                    <h3>@L10n.GetString("Signature.SignatureTitle")</h3>
+                    <p class="signature-hint">@L10n.GetString("Signature.SignBelow")</p>
                     <canvas @ref="signatureCanvas" id="signatureCanvas" class="signature-canvas" 
                             @onmousedown="StartSignature" @onmousemove="DrawSignature" @onmouseup="EndSignature" 
                             @ontouchstart="HandleTouchStart" @ontouchmove="HandleTouchMove" @ontouchend="EndSignature" />
-                    <button class="ghost-btn" @onclick="ClearSignature">Clear Signature</button>
+                    <button class="ghost-btn" @onclick="ClearSignature">@L10n.GetString("Signature.ClearSig")</button>
                 </div>
 
                 <button class="primary-btn" @onclick="Confirm" disabled="@(!CanConfirm)">
-                    ✓ Accept & Complete Work
+                    ✓ @L10n.GetString("Signature.Accept")
                 </button>
             }
         </div>

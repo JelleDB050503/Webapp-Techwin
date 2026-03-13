@@ -3,41 +3,47 @@
 @using JoRPA.Blazor.Services
 @inject AppState State
 @inject NavigationManager Nav
+@inject LocalizationService L10n
 
 <PageTitle>Dashboard</PageTitle>
 
 <section class="screen app-screen">
     <header class="topbar">
         <div>
-            <h1>My Worksites</h1>
+            <h1>@L10n.GetString("Dashboard.Title")</h1>
             <p>@DateTime.Today.ToString("dddd, dd MMMM yyyy")</p>
         </div>
         <div class="user-pill">@State.CurrentUser?.Initials</div>
     </header>
 
     <div class="toolbar">
-        <input placeholder="Search worksites, city, contact..." @bind="searchQuery" @bind:event="oninput" />
+        <input placeholder='@L10n.GetString("Dashboard.SearchPlaceholder")' @bind="searchQuery" @bind:event="oninput" />
         <select @bind="activeFilter">
-            <option>Today</option>
-            <option>Tomorrow</option>
-            <option>Upcoming</option>
-            <option>All</option>
+            <option value="Today">@L10n.GetString("Dashboard.Filter.Today")</option>
+            <option value="Tomorrow">@L10n.GetString("Dashboard.Filter.Tomorrow")</option>
+            <option value="Upcoming">@L10n.GetString("Dashboard.Filter.Upcoming")</option>
+            <option value="All">@L10n.GetString("Dashboard.Filter.All")</option>
         </select>
     </div>
 
     <div class="cards">
         @foreach (var worksite in FilteredWorksites)
         {
-            <button class="card worksite-card" @onclick='() => Nav.NavigateTo($"/worksite/{worksite.Id}")'>
-                <h3>@worksite.Address</h3>
-                <p>@worksite.PostalCode @worksite.City</p>
-                <p>@worksite.ContactPerson</p>
-                <small>@worksite.ProjectType | @worksite.Status</small>
-            </button>
+            <div class="card worksite-card-container">
+                <button class="card worksite-card" @onclick='() => Nav.NavigateTo($"/worksite/{worksite.Id}")'>
+                    <h3>@worksite.Address</h3>
+                    <p>@worksite.PostalCode @worksite.City</p>
+                    <p>@worksite.ContactPerson</p>
+                    <small>@worksite.ProjectType | @worksite.Status</small>
+                </button>
+                <button class="card-maps-btn" @onclick="@(async () => await OpenMaps(worksite))" title="Open in Google Maps">
+                    📍
+                </button>
+            </div>
         }
         @if (!FilteredWorksites.Any())
         {
-            <div class="card empty-card">No worksites match this filter.</div>
+            <div class="card empty-card">@L10n.GetString("Dashboard.NoResults")</div>
         }
     </div>
 </section>
@@ -77,4 +83,65 @@
             || ws.City.Contains(searchQuery, StringComparison.OrdinalIgnoreCase)
             || ws.ContactPerson.Contains(searchQuery, StringComparison.OrdinalIgnoreCase);
     }
+
+    private async Task OpenMaps(Worksite worksite)
+    {
+        var fullAddress = $"{worksite.Address}, {worksite.PostalCode} {worksite.City}";
+        var mapsUrl = $"https://maps.google.com/?q={Uri.EscapeDataString(fullAddress)}";
+        await Task.Run(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+        {
+            FileName = mapsUrl,
+            UseShellExecute = true
+        }));
+    }
 }
+
+<style>
+.worksite-card-container {
+    position: relative;
+    padding: 0;
+    overflow: visible;
+}
+
+.worksite-card-container .card {
+    margin: 0;
+}
+
+.card-maps-btn {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    background: rgba(255, 255, 255, 0.95);
+    border: 2px solid var(--primary);
+    border-radius: 50%;
+    width: 48px;
+    height: 48px;
+    min-height: auto;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.card-maps-btn:hover {
+    background: var(--primary);
+    color: white;
+    transform: scale(1.1);
+}
+
+.card-maps-btn:active {
+    transform: scale(0.95);
+}
+
+@@media (max-width: 480px) {
+    .card-maps-btn {
+        width: 44px;
+        height: 44px;
+        font-size: 1.2rem;
+    }
+}
+</style>

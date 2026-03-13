@@ -4,30 +4,34 @@
 @inject AppState State
 @inject NotificationService NotificationService
 @inject NavigationManager Nav
+@inject LocalizationService L10n
 
 <PageTitle>Worksite Detail</PageTitle>
 
 @if (worksite is null)
 {
-    <section class="screen app-screen"><p>Worksite not found.</p></section>
+    <section class="screen app-screen"><p>@L10n.GetString("Worksite.NotFound")</p></section>
 }
 else
 {
     <section class="screen app-screen">
         <header class="topbar">
-            <button class="ghost-btn" @onclick='() => Nav.NavigateTo("/dashboard")'>Back</button>
+            <button class="ghost-btn" @onclick='() => Nav.NavigateTo("/dashboard")'>@L10n.GetString("Worksite.Back")</button>
             <div>
                 <h1>@worksite.Address</h1>
                 <p>@worksite.PostalCode @worksite.City</p>
             </div>
-            <button class="primary-btn" @onclick="StartWork">Start Work</button>
+            <div class="header-actions">
+                <button class="header-btn maps-header-btn" @onclick="@(async () => await OpenMapsDetail())" title="Open in Google Maps">📍</button>
+                <button class="primary-btn" @onclick="StartWork">@L10n.GetString("Worksite.StartWork")</button>
+            </div>
         </header>
 
         <div class="tabs">
-            <button class="tab @(activeTab == "items" ? "active" : string.Empty)" @onclick='() => activeTab = "items"'>Items</button>
-            <button class="tab @(activeTab == "notes" ? "active" : string.Empty)" @onclick='() => activeTab = "notes"'>Notes</button>
-            <button class="tab @(activeTab == "materials" ? "active" : string.Empty)" @onclick='() => activeTab = "materials"'>Materials</button>
-            <button class="tab @(activeTab == "followup" ? "active" : string.Empty)" @onclick='() => activeTab = "followup"'>Follow-up</button>
+            <button class="tab @(activeTab == "items" ? "active" : string.Empty)" @onclick='() => activeTab = "items"'>@L10n.GetString("Worksite.Items")</button>
+            <button class="tab @(activeTab == "notes" ? "active" : string.Empty)" @onclick='() => activeTab = "notes"'>@L10n.GetString("Worksite.Notes")</button>
+            <button class="tab @(activeTab == "materials" ? "active" : string.Empty)" @onclick='() => activeTab = "materials"'>@L10n.GetString("Worksite.Materials")</button>
+            <button class="tab @(activeTab == "followup" ? "active" : string.Empty)" @onclick='() => activeTab = "followup"'>@L10n.GetString("Worksite.FollowUp")</button>
         </div>
 
         @if (activeTab == "items")
@@ -47,18 +51,18 @@ else
         @if (activeTab == "notes")
         {
             <div class="card form-card">
-                <textarea rows="3" placeholder="Add a note..." @bind="newNote"></textarea>
-                <label><input type="checkbox" @bind="isFollowUp" /> Follow-up action</label>
+                <textarea rows="3" placeholder='@L10n.GetString("Worksite.AddNote")' @bind="newNote"></textarea>
+                <label><input type="checkbox" @bind="isFollowUp" /> @L10n.GetString("Worksite.FollowUpAction")</label>
                 @if (isFollowUp)
                 {
                     <select @bind="assignedTo">
-                        <option value="">Assign to...</option>
-                        <option>Team Leader</option>
-                        <option>Backoffice</option>
-                        <option>Project Manager</option>
+                        <option value="">@L10n.GetString("Worksite.AssignTo")</option>
+                        <option>@L10n.GetString("Worksite.TeamLeader")</option>
+                        <option>@L10n.GetString("Worksite.Backoffice")</option>
+                        <option>@L10n.GetString("Worksite.ProjectManager")</option>
                     </select>
                 }
-                <button class="primary-btn" @onclick="SaveNote">Save Note</button>
+                <button class="primary-btn" @onclick="SaveNote">@L10n.GetString("Worksite.SaveNote")</button>
             </div>
 
             <div class="cards">
@@ -76,14 +80,14 @@ else
         {
             <div class="card form-card">
                 <select @bind="selectedArticleCode">
-                    <option value="">Select article</option>
+                    <option value="">@L10n.GetString("Worksite.SelectArticle")</option>
                     @foreach (var article in SeedData.Articles)
                     {
                         <option value="@article.Code">@article.Code - @article.Name (€@article.Price)</option>
                     }
                 </select>
                 <input type="number" min="1" @bind="quantity" />
-                <button class="primary-btn" @onclick="AddMaterial">Add Material</button>
+                <button class="primary-btn" @onclick="AddMaterial">@L10n.GetString("Worksite.AddMaterial")</button>
             </div>
 
             <div class="cards">
@@ -227,9 +231,67 @@ else
         NotificationService.ShowInfo("Please have the customer review and sign the work");
         Nav.NavigateTo($"/worksite/{worksite.Id}/signature");
     }
+ 
+
+ // TODO: make the map work
+    private async Task OpenMapsDetail()
+    {
+        if (worksite is null)
+        {
+            return;
+        }
+
+        var fullAddress = $"{worksite.Address}, {worksite.PostalCode} {worksite.City}";
+        var mapsUrl = $"https://maps.google.com/?q={Uri.EscapeDataString(fullAddress)}";
+        await Task.Run(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+        {
+            FileName = mapsUrl,
+            UseShellExecute = true
+        }));
+    }
 }
 
 <style>
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.header-btn {
+    background: transparent;
+    border: 2px solid var(--primary);
+    border-radius: 8px;
+    padding: 0.5rem 0.75rem;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+}
+
+.header-btn:hover {
+    background: var(--primary);
+    color: white;
+}
+
+.header-btn:active {
+    transform: scale(0.95);
+}
+
+.maps-header-btn {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.maps-header-btn:hover {
+    background: var(--accent);
+    color: white;
+}
+
 .completion-status {
     background: white;
     border: 1px solid var(--border);
@@ -302,6 +364,18 @@ else
     .sign-off-btn {
         padding: 1rem;
         font-size: 1rem;
+    }
+
+    .header-actions {
+        flex-direction: column;
+        width: 100%;
+        gap: 0.5rem;
+    }
+
+    .header-btn,
+    .primary-btn {
+        min-height: 44px;
+        font-size: 0.9rem;
     }
 }
 </style>

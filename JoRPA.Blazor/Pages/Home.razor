@@ -3,16 +3,29 @@
 @using JoRPA.Blazor.Services
 @inject AppState State
 @inject NotificationService NotificationService
+@inject LocalizationService L10n
 @inject NavigationManager Nav
 
 <PageTitle>Login</PageTitle>
 
 <section class="screen auth-screen">
-	<div class="auth-card">
-		<h1>BuildTrack</h1>
-		<p class="subtitle">Construction Site Registration</p>
+	<div class="language-selector">
+		<button class="lang-btn @(L10n.CurrentLanguage == "en" ? "active" : "")" 
+		        @onclick="SelectEnglish" 
+		        title="English">🇬🇧</button>
+		<button class="lang-btn @(L10n.CurrentLanguage == "fr" ? "active" : "")" 
+		        @onclick="SelectFrench" 
+		        title="Français">🇫🇷</button>
+		<button class="lang-btn @(L10n.CurrentLanguage == "nl" ? "active" : "")" 
+		        @onclick="SelectDutch" 
+		        title="Nederlands">🇳🇱</button>
+	</div>
 
-		<h2>Select user</h2>
+	<div class="auth-card">
+		<h1>@L10n.GetString("Login.Title")</h1>
+		<p class="subtitle">@L10n.GetString("Login.Subtitle")</p>
+
+		<h2>@L10n.GetString("Login.SelectUser")</h2>
 		<div class="user-grid">
 			@foreach (var user in SeedData.Users)
 			{
@@ -26,8 +39,8 @@
 		@if (selectedUser is not null)
 		{
 			<div class="pin-entry-section">
-				<h2>Enter PIN</h2>
-				<p class="hint">PIN hint: 1234</p>
+				<h2>@L10n.GetString("Login.EnterPin")</h2>
+				<p class="hint">@L10n.GetString("Login.PinHint")</p>
 
 				<!-- PIN dots display -->
 				<div class="pin-dots">
@@ -40,28 +53,28 @@
 				<!-- Numeric keypad -->
 				<div class="keypad">
 					<div class="keypad-row">
-						<button class="key-btn" @onclick="() => PressDigit('1'.ToString())">1</button>
-						<button class="key-btn" @onclick="() => PressDigit('2'.ToString())">2</button>
-						<button class="key-btn" @onclick="() => PressDigit('3'.ToString())">3</button>
+						<button class="key-btn" @onclick="Press1">1</button>
+						<button class="key-btn" @onclick="Press2">2</button>
+						<button class="key-btn" @onclick="Press3">3</button>
 					</div>
 					<div class="keypad-row">
-						<button class="key-btn" @onclick="() => PressDigit('4'.ToString())">4</button>
-						<button class="key-btn" @onclick="() => PressDigit('5'.ToString())">5</button>
-						<button class="key-btn" @onclick="() => PressDigit('6'.ToString())">6</button>
+						<button class="key-btn" @onclick="Press4">4</button>
+						<button class="key-btn" @onclick="Press5">5</button>
+						<button class="key-btn" @onclick="Press6">6</button>
 					</div>
 					<div class="keypad-row">
-						<button class="key-btn" @onclick="() => PressDigit('7'.ToString())">7</button>
-						<button class="key-btn" @onclick="() => PressDigit('8'.ToString())">8</button>
-						<button class="key-btn" @onclick="() => PressDigit('9'.ToString())">9</button>
+						<button class="key-btn" @onclick="Press7">7</button>
+						<button class="key-btn" @onclick="Press8">8</button>
+						<button class="key-btn" @onclick="Press9">9</button>
 					</div>
 					<div class="keypad-row">
 						<button class="key-btn delete-btn" @onclick="DeletePin">←</button>
-						<button class="key-btn" @onclick="() => PressDigit('0'.ToString())">0</button>
+						<button class="key-btn" @onclick="Press0">0</button>
 						<div></div>
 					</div>
 				</div>
 
-				<button class="primary-btn" @onclick="Login" disabled="@(pin.Length < 4)">Sign In</button>
+				<button class="primary-btn" @onclick="Login" disabled="@(pin.Length < 4)">@L10n.GetString("Login.SignIn")</button>
 			</div>
 		}
 	</div>
@@ -71,20 +84,43 @@
 	private User? selectedUser;
 	private string pin = string.Empty;
 
+	private async Task SetLanguageAndUpdate(string language)
+	{
+		L10n.CurrentLanguage = language;
+		await InvokeAsync(StateHasChanged);
+	}
+
+	private async Task SelectEnglish() => await SetLanguageAndUpdate("en");
+	private async Task SelectFrench() => await SetLanguageAndUpdate("fr");
+	private async Task SelectDutch() => await SetLanguageAndUpdate("nl");
+
 	private void SelectUser(User user)
 	{
 		selectedUser = user;
 		pin = string.Empty;
-		NotificationService.ShowInfo($"Selected {user.Name}");
+		NotificationService.ShowInfo(L10n.Format("Notify.UserSelected", user.Name));
 	}
 
 	private void PressDigit(string digit)
 	{
-		if (pin.Length < 4)
+		if (pin.Length >= 4)
 		{
-			pin += digit;
+			NotificationService.ShowWarning(L10n.GetString("Notify.MaxDigits"));
+			return;
 		}
+		pin += digit;
 	}
+
+	private void Press0() => PressDigit("0");
+	private void Press1() => PressDigit("1");
+	private void Press2() => PressDigit("2");
+	private void Press3() => PressDigit("3");
+	private void Press4() => PressDigit("4");
+	private void Press5() => PressDigit("5");
+	private void Press6() => PressDigit("6");
+	private void Press7() => PressDigit("7");
+	private void Press8() => PressDigit("8");
+	private void Press9() => PressDigit("9");
 
 	private void DeletePin()
 	{
@@ -98,25 +134,83 @@
 	{
 		if (selectedUser is null)
 		{
-			NotificationService.ShowError("Please select a user.");
+			NotificationService.ShowError(L10n.GetString("Notify.SelectUser"));
 			return;
 		}
 
 		if (pin.Length < 4)
 		{
-			NotificationService.ShowWarning("Enter your 4-digit PIN.");
+			NotificationService.ShowWarning(L10n.GetString("Notify.CheckPin"));
 			return;
 		}
 
 		if (pin != selectedUser.Pin)
 		{
-			NotificationService.ShowError("Incorrect PIN. Please try again.");
+			NotificationService.ShowError(L10n.GetString("Notify.IncorrectPin"));
 			pin = string.Empty;
 			return;
 		}
 
 		State.SetCurrentUser(selectedUser);
-		NotificationService.ShowSuccess($"Welcome, {selectedUser.Name}!");
+		NotificationService.ShowSuccess(L10n.Format("Notify.Welcome", selectedUser.Name));
 		Nav.NavigateTo("/role");
 	}
 }
+
+<style>
+.language-selector {
+	position: absolute;
+	top: 1rem;
+	right: 1rem;
+	display: flex;
+	gap: 0.5rem;
+	z-index: 100;
+}
+
+.lang-btn {
+	background: rgba(255, 255, 255, 0.9);
+	border: 2px solid transparent;
+	border-radius: 8px;
+	padding: 0.5rem 0.75rem;
+	font-size: 1.5rem;
+	cursor: pointer;
+	transition: all 0.2s ease;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+	min-width: 50px;
+	min-height: 50px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.lang-btn:hover {
+	background: white;
+	transform: scale(1.05);
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.lang-btn.active {
+	border-color: var(--primary);
+	background: white;
+	transform: scale(1.1);
+}
+
+.lang-btn:active {
+	transform: scale(0.95);
+}
+
+@@media (max-width: 480px) {
+	.language-selector {
+		top: 0.75rem;
+		right: 0.75rem;
+		gap: 0.25rem;
+	}
+
+	.lang-btn {
+		padding: 0.4rem 0.6rem;
+		font-size: 1.2rem;
+		min-width: 44px;
+		min-height: 44px;
+	}
+}
+</style>

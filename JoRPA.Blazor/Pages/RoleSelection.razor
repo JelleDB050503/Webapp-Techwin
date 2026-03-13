@@ -3,19 +3,20 @@
 @inject AppState State
 @inject NotificationService NotificationService
 @inject NavigationManager Nav
+@inject LocalizationService L10n
 
 <PageTitle>Select Role</PageTitle>
 
 <section class="screen auth-screen">
     <div class="auth-card role-card">
         <h1>@(State.CurrentUser?.Name ?? "User")</h1>
-        <p class="subtitle">Select your role</p>
+        <p class="subtitle">@L10n.GetString("Role.Title")</p>
 
-        <button class="role-btn" @onclick='() => SelectRole("Installer")'>Installer</button>
-        <button class="role-btn" @onclick='() => SelectRole("Team Leader")'>Team Leader</button>
-        <button class="role-btn" @onclick='() => SelectRole("Backoffice")'>Backoffice</button>
+        <button class="role-btn" @onclick='() => SelectRole("Installer", L10n.GetString("Role.Installer"))'>@L10n.GetString("Role.Installer")</button>
+        <button class="role-btn" @onclick='() => SelectRole("Team Leader", L10n.GetString("Role.TeamLeader"))'>@L10n.GetString("Role.TeamLeader")</button>
+        <button class="role-btn" @onclick='() => SelectRole("Backoffice", L10n.GetString("Role.Backoffice"))'>@L10n.GetString("Role.Backoffice")</button>
 
-        <button class="ghost-btn" @onclick='() => Nav.NavigateTo("/")'>Back to login</button>
+        <button class="ghost-btn" @onclick='() => Nav.NavigateTo("/")'>@L10n.GetString("Role.BackToLogin")</button>
     </div>
 </section>
 
@@ -28,10 +29,10 @@
         }
     }
 
-    private void SelectRole(string role)
+    private void SelectRole(string role, string localizedRoleName)
     {
         State.SetCurrentRole(role);
-        NotificationService.ShowInfo($"Role set to {role}");
+        NotificationService.ShowInfo(L10n.Format("Notify.RoleSet", localizedRoleName));
         Nav.NavigateTo("/dashboard");
     }
 }

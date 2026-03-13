@@ -10,5 +10,6 @@ builder.RootComponents.Add<HeadOutlet>("head::after");
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
 builder.Services.AddSingleton<AppState>();
 builder.Services.AddSingleton<NotificationService>();
+builder.Services.AddSingleton<LocalizationService>();
 
 await builder.Build().RunAsync();
