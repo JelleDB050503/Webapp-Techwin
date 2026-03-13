@@ -1,0 +1,192 @@
+@page "/worksite/{Id}"
+@using JoRPA.Blazor.Models
+@using JoRPA.Blazor.Services
+@inject AppState State
+@inject NavigationManager Nav
+
+<PageTitle>Worksite Detail</PageTitle>
+
+@if (worksite is null)
+{
+    <section class="screen app-screen"><p>Worksite not found.</p></section>
+}
+else
+{
+    <section class="screen app-screen">
+        <header class="topbar">
+            <button class="ghost-btn" @onclick='() => Nav.NavigateTo("/dashboard")'>Back</button>
+            <div>
+                <h1>@worksite.Address</h1>
+                <p>@worksite.PostalCode @worksite.City</p>
+            </div>
+            <button class="primary-btn" @onclick="StartWork">Start Work</button>
+        </header>
+
+        <div class="tabs">
+            <button class="tab @(activeTab == "items" ? "active" : string.Empty)" @onclick='() => activeTab = "items"'>Items</button>
+            <button class="tab @(activeTab == "notes" ? "active" : string.Empty)" @onclick='() => activeTab = "notes"'>Notes</button>
+            <button class="tab @(activeTab == "materials" ? "active" : string.Empty)" @onclick='() => activeTab = "materials"'>Materials</button>
+            <button class="tab @(activeTab == "followup" ? "active" : string.Empty)" @onclick='() => activeTab = "followup"'>Follow-up</button>
+        </div>
+
+        @if (activeTab == "items")
+        {
+            <div class="cards">
+                @foreach (var item in worksite.Items)
+                {
+                    <button class="card" @onclick='() => Nav.NavigateTo($"/worksite/{worksite.Id}/items/{item.Id}")'>
+                        <h3>@item.Description</h3>
+                        <p>@item.Floor | @item.Location | qty @item.Quantity</p>
+                        <small>@item.Status</small>
+                    </button>
+                }
+            </div>
+        }
+
+        @if (activeTab == "notes")
+        {
+            <div class="card form-card">
+                <textarea rows="3" placeholder="Add a note..." @bind="newNote"></textarea>
+                <label><input type="checkbox" @bind="isFollowUp" /> Follow-up action</label>
+                @if (isFollowUp)
+                {
+                    <select @bind="assignedTo">
+                        <option value="">Assign to...</option>
+                        <option>Team Leader</option>
+                        <option>Backoffice</option>
+                        <option>Project Manager</option>
+                    </select>
+                }
+                <button class="primary-btn" @onclick="SaveNote">Save Note</button>
+            </div>
+
+            <div class="cards">
+                @foreach (var note in worksite.Notes)
+                {
+                    <div class="card">
+                        <p>@note.Text</p>
+                        <small>@note.Author | @note.CreatedAt @(!string.IsNullOrWhiteSpace(note.AssignedTo) ? $"| {note.AssignedTo}" : string.Empty)</small>
+                    </div>
+                }
+            </div>
+        }
+
+        @if (activeTab == "materials")
+        {
+            <div class="card form-card">
+                <select @bind="selectedArticleCode">
+                    <option value="">Select article</option>
+                    @foreach (var article in SeedData.Articles)
+                    {
+                        <option value="@article.Code">@article.Code - @article.Name (€@article.Price)</option>
+                    }
+                </select>
+                <input type="number" min="1" @bind="quantity" />
+                <button class="primary-btn" @onclick="AddMaterial">Add Material</button>
+            </div>
+
+            <div class="cards">
+                @foreach (var material in worksite.Materials)
+                {
+                    <div class="card row-between">
+                        <div>
+                            <h3>@material.Name</h3>
+                            <small>@material.Quantity @material.Unit x €@material.PricePerUnit</small>
+                        </div>
+                        <button class="danger-btn" @onclick='() => RemoveMaterial(material.Id)'>Remove</button>
+                    </div>
+                }
+            </div>
+        }
+
+        @if (activeTab == "followup")
+        {
+            <div class="cards">
+                @foreach (var note in worksite.Notes.Where(n => n.IsFollowUp))
+                {
+                    <div class="card">
+                        <p>@note.Text</p>
+                        <small>@note.AssignedTo</small>
+                    </div>
+                }
+                @if (!worksite.Notes.Any(n => n.IsFollowUp))
+                {
+                    <div class="card empty-card">No follow-up actions.</div>
+                }
+            </div>
+        }
+
+        <div class="actions">
+            <button class="primary-btn" @onclick='() => Nav.NavigateTo($"/worksite/{worksite.Id}/signature")'>Customer Signature</button>
+            <button class="accent-btn" @onclick='() => Nav.NavigateTo($"/worksite/{worksite.Id}/report")'>View Report</button>
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter] public string Id { get; set; } = string.Empty;
+
+    private Worksite? worksite;
+    private string activeTab = "items";
+    private string newNote = string.Empty;
+    private bool isFollowUp;
+    private string assignedTo = string.Empty;
+    private string selectedArticleCode = string.Empty;
+    private int quantity = 1;
+
+    protected override void OnParametersSet()
+    {
+        worksite = State.GetWorksite(Id);
+    }
+
+    private void StartWork()
+    {
+        if (worksite is null)
+        {
+            return;
+        }
+
+        State.UpdateWorksiteStatus(worksite.Id, WorksiteStatus.InProgress);
+    }
+
+    private void SaveNote()
+    {
+        if (worksite is null || string.IsNullOrWhiteSpace(newNote))
+        {
+            return;
+        }
+
+        State.AddNote(worksite.Id, newNote.Trim(), State.CurrentUser?.Name ?? "Unknown", isFollowUp, assignedTo);
+        newNote = string.Empty;
+        isFollowUp = false;
+        assignedTo = string.Empty;
+    }
+
+    private void AddMaterial()
+    {
+        if (worksite is null || string.IsNullOrWhiteSpace(selectedArticleCode))
+        {
+            return;
+        }
+
+        var article = SeedData.Articles.FirstOrDefault(a => a.Code == selectedArticleCode);
+        if (article is null)
+        {
+            return;
+        }
+
+        State.AddMaterial(worksite.Id, article, quantity <= 0 ? 1 : quantity);
+        selectedArticleCode = string.Empty;
+        quantity = 1;
+    }
+
+    private void RemoveMaterial(string materialId)
+    {
+        if (worksite is null)
+        {
+            return;
+        }
+
+        State.RemoveMaterial(worksite.Id, materialId);
+    }
+}

@@ -1,0 +1,101 @@
+@page "/worksite/{Id}/items/{ItemId}"
+@using JoRPA.Blazor.Models
+@using JoRPA.Blazor.Services
+@inject AppState State
+@inject NavigationManager Nav
+
+<PageTitle>Item Registration</PageTitle>
+
+@if (worksite is null || item is null)
+{
+    <section class="screen app-screen"><p>Item not found.</p></section>
+}
+else
+{
+    <section class="screen app-screen">
+        <header class="topbar">
+            <button class="ghost-btn" @onclick='() => Nav.NavigateTo($"/worksite/{Id}")'>Back</button>
+            <div>
+                <h1>@item.Description</h1>
+                <p>@item.Location</p>
+            </div>
+            <span></span>
+        </header>
+
+        <div class="card form-card">
+            <label>Status</label>
+            <select @bind="status">
+                @foreach (var value in Enum.GetValues<ItemStatus>())
+                {
+                    <option value="@value">@value</option>
+                }
+            </select>
+
+            <label>Floor</label>
+            <input @bind="floor" />
+
+            <label>Remark</label>
+            <textarea rows="3" @bind="remark"></textarea>
+
+            <label>Photos</label>
+            <div class="row-between">
+                <small>@photos.Count photo(s)</small>
+                <button class="ghost-btn" @onclick="AddMockPhoto">Add mock photo</button>
+            </div>
+
+            <ul class="chip-list">
+                @foreach (var photo in photos)
+                {
+                    <li class="chip">@photo</li>
+                }
+            </ul>
+
+            <button class="primary-btn" @onclick="Save">Save Registration</button>
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter] public string Id { get; set; } = string.Empty;
+    [Parameter] public string ItemId { get; set; } = string.Empty;
+
+    private Worksite? worksite;
+    private InstallationItem? item;
+
+    private ItemStatus status;
+    private string floor = string.Empty;
+    private string remark = string.Empty;
+    private List<string> photos = [];
+
+    protected override void OnParametersSet()
+    {
+        worksite = State.GetWorksite(Id);
+        item = worksite?.Items.FirstOrDefault(i => i.Id == ItemId);
+        if (item is null)
+        {
+            return;
+        }
+
+        status = item.Status;
+        floor = item.Floor;
+        remark = item.Remark ?? string.Empty;
+        photos = [.. item.Photos];
+    }
+
+    private void AddMockPhoto()
+    {
+        photos.Add($"photo-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}");
+    }
+
+    private void Save()
+    {
+        if (worksite is null || item is null)
+        {
+            return;
+        }
+
+        item.Floor = floor;
+        State.UpdateItemStatus(worksite.Id, item.Id, status, remark, photos);
+        Nav.NavigateTo($"/worksite/{worksite.Id}");
+    }
+}

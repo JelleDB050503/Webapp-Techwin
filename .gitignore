@@ -1,0 +1,44 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# Visual Studio / .NET
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+[Bb]in/
+[Oo]bj/
+TestResults/
+*.nupkg
+*.snupkg
+
+# Node / Vite
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.vite/
+dist/
+coverage/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Blazor generated files
+JoRPA.Blazor/bin/
+JoRPA.Blazor/obj/
+JoRPA.Blazor/wwwroot/_framework/
+JoRPA.Blazor/wwwroot/_bin/
+
+# Misc caches
+.cache/
+.eslintcache
+*.tsbuildinfo

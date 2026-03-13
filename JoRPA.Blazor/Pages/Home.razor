@@ -1,0 +1,69 @@
+﻿@page "/"
+@using JoRPA.Blazor.Models
+@using JoRPA.Blazor.Services
+@inject AppState State
+@inject NavigationManager Nav
+
+<PageTitle>Login</PageTitle>
+
+<section class="screen auth-screen">
+	<div class="auth-card">
+		<h1>BuildTrack</h1>
+		<p class="subtitle">Construction Site Registration</p>
+
+		<h2>Select user</h2>
+		<div class="user-grid">
+			@foreach (var user in SeedData.Users)
+			{
+				<button class="user-btn @(selectedUser?.Id == user.Id ? "active" : string.Empty)" @onclick="() => SelectUser(user)">
+					<span>@user.Initials</span>
+					<small>@user.Name</small>
+				</button>
+			}
+		</div>
+
+		@if (selectedUser is not null)
+		{
+			<p class="hint">PIN hint: 1234</p>
+			<input class="pin-input" type="password" maxlength="4" @bind="pin" @bind:event="oninput" placeholder="4-digit PIN" />
+			<button class="primary-btn" @onclick="Login">Sign In</button>
+		}
+
+		@if (!string.IsNullOrWhiteSpace(error))
+		{
+			<p class="error">@error</p>
+		}
+	</div>
+</section>
+
+@code {
+	private User? selectedUser;
+	private string pin = string.Empty;
+	private string error = string.Empty;
+
+	private void SelectUser(User user)
+	{
+		selectedUser = user;
+		pin = string.Empty;
+		error = string.Empty;
+	}
+
+	private void Login()
+	{
+		if (selectedUser is null)
+		{
+			error = "Please select a user.";
+			return;
+		}
+
+		if (pin != selectedUser.Pin)
+		{
+			error = "Incorrect PIN.";
+			pin = string.Empty;
+			return;
+		}
+
+		State.SetCurrentUser(selectedUser);
+		Nav.NavigateTo("/role");
+	}
+}

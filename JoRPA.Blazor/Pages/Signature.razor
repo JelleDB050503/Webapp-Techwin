@@ -1,0 +1,62 @@
+@page "/worksite/{Id}/signature"
+@using JoRPA.Blazor.Models
+@using JoRPA.Blazor.Services
+@inject AppState State
+@inject NavigationManager Nav
+
+<PageTitle>Customer Signature</PageTitle>
+
+@if (worksite is null)
+{
+    <section class="screen app-screen"><p>Worksite not found.</p></section>
+}
+else
+{
+    <section class="screen app-screen">
+        <header class="topbar">
+            <button class="ghost-btn" @onclick='() => Nav.NavigateTo($"/worksite/{Id}")'>Back</button>
+            <div>
+                <h1>Customer Sign-off</h1>
+                <p>@worksite.Address</p>
+            </div>
+            <span></span>
+        </header>
+
+        <div class="card form-card">
+            <label>Customer Name</label>
+            <input @bind="customerName" placeholder="Enter customer full name" />
+
+            <label>Signature</label>
+            <textarea rows="4" @bind="signatureText" placeholder="Type customer confirmation"></textarea>
+
+            <button class="primary-btn" @onclick="Confirm" disabled="@(!CanConfirm)">Confirm and Complete</button>
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter] public string Id { get; set; } = string.Empty;
+
+    private Worksite? worksite;
+    private string customerName = string.Empty;
+    private string signatureText = string.Empty;
+    private bool CanConfirm => !string.IsNullOrWhiteSpace(customerName) && !string.IsNullOrWhiteSpace(signatureText);
+
+    protected override void OnParametersSet()
+    {
+        worksite = State.GetWorksite(Id);
+        customerName = worksite?.CustomerName ?? string.Empty;
+    }
+
+    private void Confirm()
+    {
+        if (worksite is null || !CanConfirm)
+        {
+            return;
+        }
+
+        var signatureData = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(signatureText));
+        State.SaveSignature(worksite.Id, customerName.Trim(), signatureData);
+        Nav.NavigateTo($"/worksite/{worksite.Id}/report");
+    }
+}

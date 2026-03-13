@@ -1,0 +1,78 @@
+@page "/worksite/{Id}/report"
+@using JoRPA.Blazor.Models
+@using JoRPA.Blazor.Services
+@inject AppState State
+@inject NavigationManager Nav
+
+<PageTitle>Worksite Report</PageTitle>
+
+@if (worksite is null)
+{
+    <section class="screen app-screen"><p>Worksite not found.</p></section>
+}
+else
+{
+    <section class="screen app-screen">
+        <header class="topbar">
+            <button class="ghost-btn" @onclick='() => Nav.NavigateTo($"/worksite/{Id}")'>Back</button>
+            <div>
+                <h1>Worksite Report</h1>
+                <p>@worksite.Address</p>
+            </div>
+            <button class="primary-btn" @onclick='() => Nav.NavigateTo("/dashboard")'>Done</button>
+        </header>
+
+        <div class="card">
+            <h3>Summary</h3>
+            <p>Status: @worksite.Status</p>
+            <p>Installed: @installedCount / @worksite.Items.Count</p>
+            <p>Issues: @issueCount</p>
+            <p>Follow-up actions: @followUpCount</p>
+            <p>Total material cost: EUR @totalCost.ToString("0.00")</p>
+            <p>Signed: @(string.IsNullOrWhiteSpace(worksite.SignatureData) ? "No" : "Yes")</p>
+        </div>
+
+        <div class="card">
+            <h3>Items</h3>
+            @foreach (var item in worksite.Items)
+            {
+                <p>@item.Description - @item.Status (@item.Floor)</p>
+            }
+        </div>
+
+        @if (worksite.Notes.Count > 0)
+        {
+            <div class="card">
+                <h3>Notes</h3>
+                @foreach (var note in worksite.Notes)
+                {
+                    <p>@note.Text</p>
+                }
+            </div>
+        }
+    </section>
+}
+
+@code {
+    [Parameter] public string Id { get; set; } = string.Empty;
+
+    private Worksite? worksite;
+    private int installedCount;
+    private int issueCount;
+    private int followUpCount;
+    private decimal totalCost;
+
+    protected override void OnParametersSet()
+    {
+        worksite = State.GetWorksite(Id);
+        if (worksite is null)
+        {
+            return;
+        }
+
+        installedCount = worksite.Items.Count(i => i.Status == ItemStatus.Installed);
+        issueCount = worksite.Items.Count(i => i.Status == ItemStatus.Issue);
+        followUpCount = worksite.Notes.Count(n => n.IsFollowUp);
+        totalCost = worksite.Materials.Sum(m => m.Quantity * m.PricePerUnit);
+    }
+}

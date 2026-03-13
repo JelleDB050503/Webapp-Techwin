@@ -1,0 +1,35 @@
+@page "/role"
+@using JoRPA.Blazor.Services
+@inject AppState State
+@inject NavigationManager Nav
+
+<PageTitle>Select Role</PageTitle>
+
+<section class="screen auth-screen">
+    <div class="auth-card role-card">
+        <h1>@(State.CurrentUser?.Name ?? "User")</h1>
+        <p class="subtitle">Select your role</p>
+
+        <button class="role-btn" @onclick='() => SelectRole("Installer")'>Installer</button>
+        <button class="role-btn" @onclick='() => SelectRole("Team Leader")'>Team Leader</button>
+        <button class="role-btn" @onclick='() => SelectRole("Backoffice")'>Backoffice</button>
+
+        <button class="ghost-btn" @onclick='() => Nav.NavigateTo("/")'>Back to login</button>
+    </div>
+</section>
+
+@code {
+    protected override void OnInitialized()
+    {
+        if (State.CurrentUser is null)
+        {
+            Nav.NavigateTo("/");
+        }
+    }
+
+    private void SelectRole(string role)
+    {
+        State.SetCurrentRole(role);
+        Nav.NavigateTo("/dashboard");
+    }
+}

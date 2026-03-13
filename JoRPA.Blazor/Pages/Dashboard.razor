@@ -1,0 +1,80 @@
+@page "/dashboard"
+@using JoRPA.Blazor.Models
+@using JoRPA.Blazor.Services
+@inject AppState State
+@inject NavigationManager Nav
+
+<PageTitle>Dashboard</PageTitle>
+
+<section class="screen app-screen">
+    <header class="topbar">
+        <div>
+            <h1>My Worksites</h1>
+            <p>@DateTime.Today.ToString("dddd, dd MMMM yyyy")</p>
+        </div>
+        <div class="user-pill">@State.CurrentUser?.Initials</div>
+    </header>
+
+    <div class="toolbar">
+        <input placeholder="Search worksites, city, contact..." @bind="searchQuery" @bind:event="oninput" />
+        <select @bind="activeFilter">
+            <option>Today</option>
+            <option>Tomorrow</option>
+            <option>Upcoming</option>
+            <option>All</option>
+        </select>
+    </div>
+
+    <div class="cards">
+        @foreach (var worksite in FilteredWorksites)
+        {
+            <button class="card worksite-card" @onclick='() => Nav.NavigateTo($"/worksite/{worksite.Id}")'>
+                <h3>@worksite.Address</h3>
+                <p>@worksite.PostalCode @worksite.City</p>
+                <p>@worksite.ContactPerson</p>
+                <small>@worksite.ProjectType | @worksite.Status</small>
+            </button>
+        }
+        @if (!FilteredWorksites.Any())
+        {
+            <div class="card empty-card">No worksites match this filter.</div>
+        }
+    </div>
+</section>
+
+@code {
+    private string activeFilter = "Today";
+    private string searchQuery = string.Empty;
+    private const string Today = "2026-03-13";
+    private const string Tomorrow = "2026-03-14";
+
+    private IEnumerable<Worksite> FilteredWorksites => State.Worksites.Where(MatchesFilter).Where(MatchesSearch);
+
+    protected override void OnInitialized()
+    {
+        if (State.CurrentUser is null)
+        {
+            Nav.NavigateTo("/");
+        }
+    }
+
+    private bool MatchesFilter(Worksite ws) => activeFilter switch
+    {
+        "Today" => ws.Date == Today,
+        "Tomorrow" => ws.Date == Tomorrow,
+        "Upcoming" => string.CompareOrdinal(ws.Date, Tomorrow) > 0,
+        _ => true
+    };
+
+    private bool MatchesSearch(Worksite ws)
+    {
+        if (string.IsNullOrWhiteSpace(searchQuery))
+        {
+            return true;
+        }
+
+        return ws.Address.Contains(searchQuery, StringComparison.OrdinalIgnoreCase)
+            || ws.City.Contains(searchQuery, StringComparison.OrdinalIgnoreCase)
+            || ws.ContactPerson.Contains(searchQuery, StringComparison.OrdinalIgnoreCase);
+    }
+}
