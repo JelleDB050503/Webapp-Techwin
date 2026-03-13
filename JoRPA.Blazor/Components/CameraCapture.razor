@@ -1,0 +1,245 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div class="camera-container">
+    @if (!IsCapturing && CapturedImage == null)
+    {
+        <button class="primary-btn camera-btn" @onclick="StartCamera">
+            📷 Take Photo
+        </button>
+        
+        <InputFile accept="image/*" @ref="fileInput" OnChange="@HandleFileSelect" style="display:none;" />
+        <button class="ghost-btn" @onclick="OpenFilePicker">
+            📁 Choose from Gallery
+        </button>
+    }
+
+    @if (IsCapturing)
+    {
+        <div class="camera-view">
+            <video @ref="videoElement" autoplay playsinline style="width: 100%; height: auto;"></video>
+            <div class="camera-controls">
+                <button class="accent-btn" @onclick="CapturePhoto">📸 Capture</button>
+                <button class="ghost-btn" @onclick="StopCamera">Cancel</button>
+            </div>
+        </div>
+    }
+
+    @if (CapturedImage != null && !IsCapturing)
+    {
+        <div class="photo-preview">
+            <img src="@CapturedImage" alt="Captured photo" style="width: 100%; height: auto; max-height: 400px; object-fit: cover;" />
+            <div class="photo-controls">
+                <button class="primary-btn" @onclick="ConfirmPhoto">✓ Use This Photo</button>
+                <button class="ghost-btn" @onclick="RetakePhoto">↻ Retake</button>
+            </div>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(ErrorMessage))
+    {
+        <div class="error-message">@ErrorMessage</div>
+    }
+    
+    <canvas @ref="canvasElement" style="display: none;"></canvas>
+</div>
+
+@code {
+    [Parameter]
+    public EventCallback<string> OnPhotoCapture { get; set; }
+
+    private ElementReference videoElement;
+    private ElementReference canvasElement;
+    private InputFile? fileInput;
+    private bool IsCapturing = false;
+    private string? CapturedImage;
+    private string? ErrorMessage;
+
+    private async Task StartCamera()
+    {
+        ErrorMessage = null;
+        IsCapturing = true;
+        await Task.Delay(100); // Wait for render
+
+        try
+        {
+            var result = await JS.InvokeAsync<dynamic>("CameraInterop.takePhoto", "videoElement", "canvasElement");
+            if (!(bool)result.success)
+            {
+                ErrorMessage = $"Camera error: {result.error}";
+                IsCapturing = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Failed to access camera: {ex.Message}";
+            IsCapturing = false;
+        }
+    }
+
+    private async Task CapturePhoto()
+    {
+        try
+        {
+            var result = await JS.InvokeAsync<dynamic>("CameraInterop.captureFrame", "videoElement", "canvasElement");
+            if ((bool)result.success)
+            {
+                CapturedImage = result.imageData;
+                await StopCamera();
+            }
+            else
+            {
+                ErrorMessage = $"Capture error: {result.error}";
+            }
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Failed to capture: {ex.Message}";
+        }
+    }
+
+    private async Task StopCamera()
+    {
+        IsCapturing = false;
+        try
+        {
+            await JS.InvokeAsync<dynamic>("CameraInterop.stopCamera", "videoElement");
+        }
+        catch { }
+    }
+
+    private async Task ConfirmPhoto()
+    {
+        if (CapturedImage != null)
+        {
+            await OnPhotoCapture.InvokeAsync(CapturedImage);
+            CapturedImage = null;
+        }
+    }
+
+    private async Task RetakePhoto()
+    {
+        CapturedImage = null;
+        await StartCamera();
+    }
+
+    private async Task OpenFilePicker()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("eval", "document.querySelector(\"input[type='file']\").click()");
+        }
+        catch
+        {
+            ErrorMessage = "Unable to open file picker.";
+        }
+    }
+
+    private async Task HandleFileSelect(InputFileChangeEventArgs e)
+    {
+        try
+        {
+            var file = e.File;
+            if (file == null)
+            {
+                return;
+            }
+
+            // Validate file
+            if (!file.ContentType.StartsWith("image/"))
+            {
+                ErrorMessage = "Please select an image file.";
+                return;
+            }
+
+            const long maxSize = 5 * 1024 * 1024; // 5MB
+            if (file.Size > maxSize)
+            {
+                ErrorMessage = "File is too large. Maximum size is 5MB.";
+                return;
+            }
+
+            using var stream = file.OpenReadStream(maxAllowedSize: maxSize);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            var imageData = $"data:{file.ContentType};base64,{Convert.ToBase64String(ms.ToArray())}";
+            CapturedImage = imageData;
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Error reading file: {ex.Message}";
+        }
+    }
+
+    async ValueTask IAsyncDisposable.DisposeAsync()
+    {
+        await StopCamera();
+    }
+}
+
+<style>
+.camera-container {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.camera-view {
+    border: 2px solid #ccc;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #000;
+    margin-bottom: 0.5rem;
+}
+
+.camera-view video {
+    width: 100%;
+    height: auto;
+    display: block;
+    aspect-ratio: 4/3;
+}
+
+.camera-controls,
+.photo-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    background: rgba(0, 0, 0, 0.5);
+}
+
+.photo-preview {
+    border-radius: 12px;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid #ddd;
+}
+
+.photo-controls {
+    background: #f9f9f9;
+    border-top: 1px solid #ddd;
+    padding: 0.75rem;
+}
+
+.camera-btn {
+    width: 100%;
+}
+
+.error-message {
+    background: #fee2e2;
+    color: #dc2626;
+    padding: 0.75rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+}
+
+@@media (max-width: 480px) {
+    .camera-container {
+        gap: 0.75rem;
+    }
+
+    .camera-view video {
+        aspect-ratio: 9/16;
+    }
+}
+</style>

@@ -16,6 +16,33 @@ body {
     font-family: Segoe UI, Arial, sans-serif;
     background: var(--bg);
     color: var(--ink);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+/* Mobile-first responsive */
+.screen {
+    min-height: 100vh;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+}
+
+@media (min-width: 768px) {
+    .screen {
+        padding: 1.5rem;
+    }
+}
+
+@media (min-width: 1024px) {
+    .screen {
+        padding: 2rem;
+    }
 }
 
 .screen {
@@ -185,6 +212,24 @@ select {
     padding: 0.65rem 0.9rem;
     cursor: pointer;
     font: inherit;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+@media (max-width: 480px) {
+    .primary-btn,
+    .accent-btn,
+    .ghost-btn,
+    .danger-btn,
+    .role-btn {
+        min-height: 48px;
+        font-size: 1rem;
+    }
 }
 
 .primary-btn {

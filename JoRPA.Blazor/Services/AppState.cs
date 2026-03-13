@@ -7,6 +7,9 @@ public sealed class AppState
     public User? CurrentUser { get; private set; }
     public string? CurrentRole { get; private set; }
     public List<Worksite> Worksites { get; } = SeedData.CreateWorksites();
+    
+    // In-memory photo storage (base64 strings)
+    private readonly Dictionary<string, List<Photo>> _photos = [];
 
     public void SetCurrentUser(User? user) => CurrentUser = user;
 
@@ -103,5 +106,45 @@ public sealed class AppState
         }
 
         worksite.Status = status;
+    }
+
+    // Photo management
+    public void AddPhoto(string worksiteId, string itemId, string base64ImageData)
+    {
+        var key = $"{worksiteId}_{itemId}";
+        if (!_photos.ContainsKey(key))
+        {
+            _photos[key] = [];
+        }
+
+        _photos[key].Add(new Photo
+        {
+            Id = Guid.NewGuid().ToString(),
+            WorksiteId = worksiteId,
+            ItemId = itemId,
+            FileName = $"photo-{DateTime.Now:yyyyMMdd-HHmmss}.jpg",
+            ContentType = "image/jpeg",
+            FileSize = base64ImageData.Length,
+            CreatedAt = DateTime.UtcNow,
+            ImageData = base64ImageData
+        });
+    }
+
+    public List<Photo> GetPhotos(string worksiteId, string itemId)
+    {
+        var key = $"{worksiteId}_{itemId}";
+        return _photos.ContainsKey(key) ? _photos[key] : [];
+    }
+
+    public bool DeletePhoto(string worksiteId, string itemId, string photoId)
+    {
+        var key = $"{worksiteId}_{itemId}";
+        if (!_photos.ContainsKey(key)) return false;
+
+        var photo = _photos[key].FirstOrDefault(p => p.Id == photoId);
+        if (photo is null) return false;
+
+        _photos[key].Remove(photo);
+        return true;
     }
 }
