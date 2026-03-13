@@ -44,6 +44,84 @@ body {
     font-size: 1.4rem;
 }
 
+.pin-entry-section {
+    margin-top: 1.4rem;
+    padding-top: 1.2rem;
+    border-top: 1px solid var(--border);
+}
+
+.pin-entry-section h2 {
+    font-size: 1rem;
+    margin: 0 0 0.5rem;
+    color: var(--ink);
+}
+
+.pin-dots {
+    display: flex;
+    justify-content: center;
+    gap: 0.8rem;
+    margin: 1.2rem 0;
+}
+
+.dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #dde3ef;
+    transition: all 0.15s ease;
+}
+
+.dot.filled {
+    background: var(--primary);
+    transform: scale(1.15);
+}
+
+.keypad {
+    display: grid;
+    gap: 0.5rem;
+    margin: 1.2rem 0;
+    max-width: 200px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.keypad-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+}
+
+.key-btn {
+    aspect-ratio: 1;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    background: var(--card);
+    color: var(--ink);
+    font-weight: 600;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: all 0.1s ease;
+    active: scale(0.92);
+}
+
+.key-btn:hover {
+    background: #f3f7ff;
+    border-color: var(--primary);
+}
+
+.key-btn:active {
+    transform: scale(0.92);
+}
+
+.delete-btn {
+    font-size: 1.3rem;
+}
+
+.primary-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
 .subtitle {
     margin: 0.35rem 0 1rem;
     color: var(--ink-soft);

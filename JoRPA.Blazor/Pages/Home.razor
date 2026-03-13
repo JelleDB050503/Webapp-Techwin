@@ -24,9 +24,44 @@
 
 		@if (selectedUser is not null)
 		{
-			<p class="hint">PIN hint: 1234</p>
-			<input class="pin-input" type="password" maxlength="4" @bind="pin" @bind:event="oninput" placeholder="4-digit PIN" />
-			<button class="primary-btn" @onclick="Login">Sign In</button>
+			<div class="pin-entry-section">
+				<h2>Enter PIN</h2>
+				<p class="hint">PIN hint: 1234</p>
+
+				<!-- PIN dots display -->
+				<div class="pin-dots">
+					@for (int i = 0; i < 4; i++)
+					{
+						<div class="dot @(i < pin.Length ? "filled" : string.Empty)"></div>
+					}
+				</div>
+
+				<!-- Numeric keypad -->
+				<div class="keypad">
+					<div class="keypad-row">
+						<button class="key-btn" @onclick="() => PressDigit('1'.ToString())">1</button>
+						<button class="key-btn" @onclick="() => PressDigit('2'.ToString())">2</button>
+						<button class="key-btn" @onclick="() => PressDigit('3'.ToString())">3</button>
+					</div>
+					<div class="keypad-row">
+						<button class="key-btn" @onclick="() => PressDigit('4'.ToString())">4</button>
+						<button class="key-btn" @onclick="() => PressDigit('5'.ToString())">5</button>
+						<button class="key-btn" @onclick="() => PressDigit('6'.ToString())">6</button>
+					</div>
+					<div class="keypad-row">
+						<button class="key-btn" @onclick="() => PressDigit('7'.ToString())">7</button>
+						<button class="key-btn" @onclick="() => PressDigit('8'.ToString())">8</button>
+						<button class="key-btn" @onclick="() => PressDigit('9'.ToString())">9</button>
+					</div>
+					<div class="keypad-row">
+						<button class="key-btn delete-btn" @onclick="DeletePin">←</button>
+						<button class="key-btn" @onclick="() => PressDigit('0'.ToString())">0</button>
+						<div></div>
+					</div>
+				</div>
+
+				<button class="primary-btn" @onclick="Login" disabled="@(pin.Length < 4)">Sign In</button>
+			</div>
 		}
 
 		@if (!string.IsNullOrWhiteSpace(error))
@@ -48,11 +83,34 @@
 		error = string.Empty;
 	}
 
+	private void PressDigit(string digit)
+	{
+		if (pin.Length < 4)
+		{
+			pin += digit;
+			error = string.Empty;
+		}
+	}
+
+	private void DeletePin()
+	{
+		if (pin.Length > 0)
+		{
+			pin = pin.Substring(0, pin.Length - 1);
+		}
+	}
+
 	private void Login()
 	{
 		if (selectedUser is null)
 		{
 			error = "Please select a user.";
+			return;
+		}
+
+		if (pin.Length < 4)
+		{
+			error = "Enter your 4-digit PIN.";
 			return;
 		}
 
