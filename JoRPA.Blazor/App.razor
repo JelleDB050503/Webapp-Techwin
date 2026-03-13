@@ -10,3 +10,23 @@
         </LayoutView>
     </NotFound>
 </Router>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        // Hide the loading screen when the app is initialized
+        await Task.Delay(200); // Small delay to ensure DOM is fully loaded
+        
+        try
+        {
+            await JS.InvokeVoidAsync("hideLoadingScreen");
+        }
+        catch
+        {
+            // If JS interop fails, the timeout in loading.js will handle it
+        }
+    }
+
+    [Inject]
+    private IJSRuntime JS { get; set; } = null!;
+}
