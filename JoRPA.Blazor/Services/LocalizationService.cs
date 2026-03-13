@@ -23,7 +23,7 @@ public sealed class LocalizationService
     public string GetString(string key, string language) => (language, key) switch
     {
         // LOGIN PAGE - English
-        ("en", "Login.Title") => "BuildTrack",
+        ("en", "Login.Title") => "JoRPA site registration",
         ("en", "Login.Subtitle") => "Construction Site Registration",
         ("en", "Login.SelectUser") => "Select user",
         ("en", "Login.PinHint") => "PIN hint: 1234",
@@ -31,7 +31,7 @@ public sealed class LocalizationService
         ("en", "Login.SignIn") => "Sign In",
 
         // LOGIN PAGE - French
-        ("fr", "Login.Title") => "BuildTrack",
+        ("fr", "Login.Title") => "JoRPA inscription sur le site",
         ("fr", "Login.Subtitle") => "Inscription du Site de Construction",
         ("fr", "Login.SelectUser") => "Sélectionner l'utilisateur",
         ("fr", "Login.PinHint") => "Indice PIN: 1234",
@@ -39,7 +39,7 @@ public sealed class LocalizationService
         ("fr", "Login.SignIn") => "Se Connecter",
 
         // LOGIN PAGE - Dutch
-        ("nl", "Login.Title") => "BuildTrack",
+        ("nl", "Login.Title") => "JoRPA werfregistratie",
         ("nl", "Login.Subtitle") => "Registratie Werkplaats",
         ("nl", "Login.SelectUser") => "Selecteer gebruiker",
         ("nl", "Login.PinHint") => "PIN-hint: 1234",
