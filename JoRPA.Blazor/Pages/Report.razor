@@ -16,38 +16,181 @@ else
         <header class="topbar">
             <button class="ghost-btn" @onclick='() => Nav.NavigateTo($"/worksite/{Id}")'>Back</button>
             <div>
-                <h1>Worksite Report</h1>
+                <h1>Work Completion Report</h1>
                 <p>@worksite.Address</p>
             </div>
-            <button class="primary-btn" @onclick='() => Nav.NavigateTo("/dashboard")'>Done</button>
+            <button class="primary-btn" @onclick='() => Nav.NavigateTo("/dashboard")'>✓ Done</button>
         </header>
 
-        <div class="card">
-            <h3>Summary</h3>
-            <p>Status: @worksite.Status</p>
-            <p>Installed: @installedCount / @worksite.Items.Count</p>
-            <p>Issues: @issueCount</p>
-            <p>Follow-up actions: @followUpCount</p>
-            <p>Total material cost: EUR @totalCost.ToString("0.00")</p>
-            <p>Signed: @(string.IsNullOrWhiteSpace(worksite.SignatureData) ? "No" : "Yes")</p>
+        <!-- Status Banner -->
+        <div class="status-banner @($"status-{worksite.Status.ToString().ToLower()}")">
+            <span class="status-icon">@GetStatusIcon(worksite.Status)</span>
+            <div>
+                <h2>@GetStatusHeading(worksite.Status)</h2>
+                <p>@worksite.Address</p>
+            </div>
         </div>
 
-        <div class="card">
-            <h3>Items</h3>
-            @foreach (var item in worksite.Items)
-            {
-                <p>@item.Description - @item.Status (@item.Floor)</p>
-            }
+        <!-- Completion Summary -->
+        <div class="report-grid">
+            <div class="report-card">
+                <div class="metric-icon items">📦</div>
+                <div class="metric-content">
+                    <h3>Items Installed</h3>
+                    <span class="metric-value">@installedCount / @worksite.Items.Count</span>
+                </div>
+            </div>
+            <div class="report-card">
+                <div class="metric-icon cost">💰</div>
+                <div class="metric-content">
+                    <h3>Total Cost</h3>
+                    <span class="metric-value">€@totalCost.ToString("0.00")</span>
+                </div>
+            </div>
+            <div class="report-card">
+                <div class="metric-icon issues">⚠️</div>
+                <div class="metric-content">
+                    <h3>Issues Reported</h3>
+                    <span class="metric-value">@issueCount</span>
+                </div>
+            </div>
+            <div class="report-card">
+                <div class="metric-icon signature">✓</div>
+                <div class="metric-content">
+                    <h3>Customer Signed</h3>
+                    <span class="metric-value">@(string.IsNullOrWhiteSpace(worksite.SignatureData) ? "No" : "Yes")</span>
+                </div>
+            </div>
         </div>
 
-        @if (worksite.Notes.Count > 0)
+        <!-- Details Tabs -->
+        <div class="report-tabs">
+            <button class="tab @(activeTab == "items" ? "active" : "")" @onclick='() => activeTab = "items"'>
+                Items (@worksite.Items.Count)
+            </button>
+            <button class="tab @(activeTab == "materials" ? "active" : "")" @onclick='() => activeTab = "materials"'>
+                Materials (@worksite.Materials.Count)
+            </button>
+            <button class="tab @(activeTab == "notes" ? "active" : "")" @onclick='() => activeTab = "notes"'>
+                Notes (@worksite.Notes.Count)
+            </button>
+        </div>
+
+        <!-- Items Section -->
+        @if (activeTab == "items")
         {
-            <div class="card">
-                <h3>Notes</h3>
-                @foreach (var note in worksite.Notes)
+            <div class="report-section">
+                @if (worksite.Items.Any())
                 {
-                    <p>@note.Text</p>
+                    <div class="items-list">
+                        @foreach (var item in worksite.Items)
+                        {
+                            <div class="item-card @($"status-{item.Status.ToString().ToLower()}")">
+                                <div class="item-header">
+                                    <h3>@item.Description</h3>
+                                    <span class="status-badge">@item.Status</span>
+                                </div>
+                                <div class="item-details">
+                                    <span>📍 @item.Location</span>
+                                    <span>📐 Floor: @item.Floor</span>
+                                    <span>📦 Qty: @item.Quantity</span>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(item.Remark))
+                                {
+                                    <p class="item-remark">@item.Remark</p>
+                                }
+                                @if (item.Photos.Any())
+                                {
+                                    <small>@item.Photos.Count photo(s) attached</small>
+                                }
+                            </div>
+                        }
+                    </div>
                 }
+                else
+                {
+                    <p class="empty-message">No items registered.</p>
+                }
+            </div>
+        }
+
+        <!-- Materials Section -->
+        @if (activeTab == "materials")
+        {
+            <div class="report-section">
+                @if (worksite.Materials.Any())
+                {
+                    <div class="materials-table">
+                        <div class="table-header">
+                            <span>Article</span>
+                            <span>Qty</span>
+                            <span>Unit Price</span>
+                            <span>Total</span>
+                        </div>
+                        @foreach (var material in worksite.Materials)
+                        {
+                            <div class="table-row">
+                                <span><strong>@material.Name</strong> <br /> <small>@material.ArticleCode</small></span>
+                                <span>@material.Quantity</span>
+                                <span>€@material.PricePerUnit.ToString("0.00")</span>
+                                <span>€@(material.Quantity * material.PricePerUnit).ToString("0.00")</span>
+                            </div>
+                        }
+                        <div class="table-footer">
+                            <span></span>
+                            <span></span>
+                            <span>Total:</span>
+                            <span class="total-amount">€@totalCost.ToString("0.00")</span>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <p class="empty-message">No materials registered.</p>
+                }
+            </div>
+        }
+
+        <!-- Notes Section -->
+        @if (activeTab == "notes")
+        {
+            <div class="report-section">
+                @if (worksite.Notes.Any())
+                {
+                    <div class="notes-list">
+                        @foreach (var note in worksite.Notes)
+                        {
+                            <div class="note-card">
+                                <div class="note-header">
+                                    <strong>@note.Author</strong>
+                                    <small>@note.CreatedAt</small>
+                                </div>
+                                <p>@note.Text</p>
+                                @if (note.IsFollowUp)
+                                {
+                                    <span class="followup-badge">Follow-up: @note.AssignedTo</span>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p class="empty-message">No notes.</p>
+                }
+            </div>
+        }
+
+        <!-- Customer Sign-off Section -->
+        @if (!string.IsNullOrWhiteSpace(worksite.SignatureData))
+        {
+            <div class="signoff-section">
+                <h3>Customer Acceptance</h3>
+                <div class="signoff-card">
+                    <p class="signoff-text">✓ This work has been completed to the customer's satisfaction.</p>
+                    <p>Customer Name: <strong>@worksite.CustomerName</strong></p>
+                    <p>Date: <strong>@DateTime.Now.ToString("dd MMMM yyyy")</strong></p>
+                </div>
             </div>
         }
     </section>
@@ -57,6 +200,7 @@ else
     [Parameter] public string Id { get; set; } = string.Empty;
 
     private Worksite? worksite;
+    private string activeTab = "items";
     private int installedCount;
     private int issueCount;
     private int followUpCount;
@@ -75,4 +219,318 @@ else
         followUpCount = worksite.Notes.Count(n => n.IsFollowUp);
         totalCost = worksite.Materials.Sum(m => m.Quantity * m.PricePerUnit);
     }
+
+    private string GetStatusIcon(WorksiteStatus status) => status switch
+    {
+        WorksiteStatus.Completed => "✓",
+        WorksiteStatus.InProgress => "⚙️",
+        _ => "📋"
+    };
+
+    private string GetStatusHeading(WorksiteStatus status) => status switch
+    {
+        WorksiteStatus.Completed => "Work Completed",
+        WorksiteStatus.InProgress => "Work in Progress",
+        _ => "Work Report"
+    };
 }
+
+<style>
+.status-banner {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.5rem;
+    border-radius: 14px;
+    margin-bottom: 1.5rem;
+    color: white;
+}
+
+.status-banner h2 {
+    margin: 0;
+    font-size: 1.3rem;
+}
+
+.status-banner p {
+    margin: 0.25rem 0 0;
+    opacity: 0.9;
+}
+
+.status-banner.status-completed {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+}
+
+.status-banner.status-inprogress {
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+}
+
+.status-banner.status-pending {
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+}
+
+.status-icon {
+    font-size: 2.5rem;
+}
+
+.report-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.report-card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem;
+}
+
+.metric-icon {
+    font-size: 2rem;
+    min-width: 50px;
+    text-align: center;
+}
+
+.metric-content h3 {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    font-weight: 500;
+}
+
+.metric-value {
+    display: block;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--primary);
+}
+
+.report-tabs {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.tab {
+    padding: 0.75rem 1rem;
+    background: transparent;
+    color: var(--ink-soft);
+    border: none;
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.15s ease;
+}
+
+.tab:hover {
+    color: var(--primary);
+}
+
+.tab.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+}
+
+.report-section {
+    margin-bottom: 1.5rem;
+}
+
+.items-list,
+.notes-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.item-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem;
+    border-left: 4px solid var(--border);
+}
+
+.item-card.status-installed {
+    border-left-color: #10b981;
+    background: #f0fdf4;
+}
+
+.item-card.status-issue {
+    border-left-color: #dc2626;
+    background: #fef2f2;
+}
+
+.item-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.item-header h3 {
+    margin: 0;
+}
+
+.status-badge {
+    font-size: 0.75rem;
+    padding: 0.3rem 0.6rem;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.1);
+    font-weight: 600;
+}
+
+.item-details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+}
+
+.item-remark {
+    margin: 0.75rem 0 0;
+    padding: 0.75rem;
+    background: rgba(0, 0, 0, 0.05);
+    border-radius: 6px;
+    font-style: italic;
+}
+
+.materials-table {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.table-header,
+.table-row,
+.table-footer {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 1rem;
+    padding: 1rem;
+    border-bottom: 1px solid var(--border);
+    align-items: center;
+}
+
+.table-header {
+    background: #f9fafb;
+    font-weight: 600;
+    color: var(--ink-soft);
+    font-size: 0.9rem;
+    text-transform: uppercase;
+}
+
+.table-row {
+    background: white;
+}
+
+.table-row:hover {
+    background: #f9fafb;
+}
+
+.table-footer {
+    background: #f9fafb;
+    font-weight: 600;
+}
+
+.total-amount {
+    color: var(--primary);
+    font-size: 1.1rem;
+}
+
+.note-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem;
+}
+
+.note-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+    font-size: 0.9rem;
+}
+
+.note-header small {
+    color: var(--ink-soft);
+}
+
+.note-card p {
+    margin: 0.75rem 0;
+}
+
+.followup-badge {
+    display: inline-block;
+    font-size: 0.75rem;
+    padding: 0.4rem 0.8rem;
+    background: #fef3c7;
+    color: #78350f;
+    border-radius: 6px;
+    font-weight: 600;
+    margin-top: 0.5rem;
+}
+
+.signoff-section {
+    background: white;
+    border: 2px solid #10b981;
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-top: 2rem;
+}
+
+.signoff-section h3 {
+    margin: 0 0 1rem;
+    color: #10b981;
+}
+
+.signoff-card {
+    background: #f0fdf4;
+    padding: 1rem;
+    border-radius: 8px;
+    border-left: 4px solid #10b981;
+}
+
+.signoff-card p {
+    margin: 0.5rem 0;
+}
+
+.signoff-text {
+    font-weight: 600;
+    color: #10b981;
+    margin-bottom: 1rem !important;
+}
+
+.empty-message {
+    text-align: center;
+    color: var(--ink-soft);
+    padding: 2rem;
+}
+
+@@media (max-width: 640px) {
+    .report-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .table-header,
+    .table-row,
+    .table-footer {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .item-details {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+}
+</style>
+

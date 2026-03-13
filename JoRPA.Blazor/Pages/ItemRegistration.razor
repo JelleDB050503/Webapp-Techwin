@@ -3,6 +3,7 @@
 @using JoRPA.Blazor.Services
 @using JoRPA.Blazor.Components
 @inject AppState State
+@inject NotificationService NotificationService
 @inject NavigationManager Nav
 
 <PageTitle>Item Registration</PageTitle>
@@ -105,6 +106,9 @@ else
         
         // Refresh the photo list
         capturedPhotos = [.. State.GetPhotos(worksite.Id, item.Id)];
+        
+        // Show success notification
+        NotificationService.ShowSuccess($"Photo captured! ({capturedPhotos.Count} total)");
     }
 
     private void DeletePhoto(string photoId)
@@ -116,6 +120,7 @@ else
 
         State.DeletePhoto(worksite.Id, item.Id, photoId);
         capturedPhotos = [.. State.GetPhotos(worksite.Id, item.Id)];
+        NotificationService.ShowInfo("Photo deleted");
     }
 
     private void Save()
@@ -127,6 +132,7 @@ else
 
         item.Floor = floor;
         State.UpdateItemStatus(worksite.Id, item.Id, status, remark, []);
+        NotificationService.ShowSuccess("Registration saved successfully!");
         Nav.NavigateTo($"/worksite/{worksite.Id}");
     }
 }

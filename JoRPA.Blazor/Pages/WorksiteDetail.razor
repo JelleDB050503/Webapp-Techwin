@@ -2,6 +2,7 @@
 @using JoRPA.Blazor.Models
 @using JoRPA.Blazor.Services
 @inject AppState State
+@inject NotificationService NotificationService
 @inject NavigationManager Nav
 
 <PageTitle>Worksite Detail</PageTitle>
@@ -116,9 +117,34 @@ else
             </div>
         }
 
-        <div class="actions">
-            <button class="primary-btn" @onclick='() => Nav.NavigateTo($"/worksite/{worksite.Id}/signature")'>Customer Signature</button>
-            <button class="accent-btn" @onclick='() => Nav.NavigateTo($"/worksite/{worksite.Id}/report")'>View Report</button>
+        <!-- Completion Status -->
+        <div class="completion-status">
+            <div class="status-row">
+                <span>Work Status:</span>
+                <span class="status-badge @worksite.Status.ToString().ToLower()">@worksite.Status</span>
+            </div>
+            <div class="status-row">
+                <span>Customer Signed:</span>
+                <span class="status-badge @(string.IsNullOrWhiteSpace(worksite.SignatureData) ? "unsigned" : "signed")">
+                    @(string.IsNullOrWhiteSpace(worksite.SignatureData) ? "❌ No" : "✓ Yes")
+                </span>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="actions completion-actions">
+            @if (worksite.Status != WorksiteStatus.Completed)
+            {
+                <button class="primary-btn sign-off-btn" @onclick="GoToSignature">
+                    ✍️ Get Customer Signature
+                </button>
+            }
+            else
+            {
+                <button class="accent-btn" @onclick='() => Nav.NavigateTo($"/worksite/{worksite.Id}/report")'>
+                    📄 View Completion Report
+                </button>
+            }
         </div>
     </section>
 }
@@ -147,6 +173,7 @@ else
         }
 
         State.UpdateWorksiteStatus(worksite.Id, WorksiteStatus.InProgress);
+        NotificationService.ShowInfo("Work started");
     }
 
     private void SaveNote()
@@ -189,4 +216,92 @@ else
 
         State.RemoveMaterial(worksite.Id, materialId);
     }
+
+    private void GoToSignature()
+    {
+        if (worksite is null)
+        {
+            return;
+        }
+
+        NotificationService.ShowInfo("Please have the customer review and sign the work");
+        Nav.NavigateTo($"/worksite/{worksite.Id}/signature");
+    }
 }
+
+<style>
+.completion-status {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+}
+
+.status-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.status-row:last-child {
+    border-bottom: none;
+}
+
+.status-row span:first-child {
+    font-weight: 500;
+    color: var(--ink-soft);
+}
+
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.8rem;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.status-badge.inprogress {
+    background: #fef3c7;
+    color: #78350f;
+}
+
+.status-badge.completed {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.status-badge.pending {
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+.status-badge.signed {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.status-badge.unsigned {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.completion-actions {
+    margin-top: 1.5rem;
+}
+
+.sign-off-btn {
+    width: 100%;
+}
+
+@@media (max-width: 480px) {
+    .sign-off-btn {
+        padding: 1rem;
+        font-size: 1rem;
+    }
+}
+</style>

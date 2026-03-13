@@ -2,6 +2,7 @@
 @using JoRPA.Blazor.Models
 @using JoRPA.Blazor.Services
 @inject AppState State
+@inject NotificationService NotificationService
 @inject NavigationManager Nav
 
 <PageTitle>Login</PageTitle>
@@ -63,24 +64,18 @@
 				<button class="primary-btn" @onclick="Login" disabled="@(pin.Length < 4)">Sign In</button>
 			</div>
 		}
-
-		@if (!string.IsNullOrWhiteSpace(error))
-		{
-			<p class="error">@error</p>
-		}
 	</div>
 </section>
 
 @code {
 	private User? selectedUser;
 	private string pin = string.Empty;
-	private string error = string.Empty;
 
 	private void SelectUser(User user)
 	{
 		selectedUser = user;
 		pin = string.Empty;
-		error = string.Empty;
+		NotificationService.ShowInfo($"Selected {user.Name}");
 	}
 
 	private void PressDigit(string digit)
@@ -88,7 +83,6 @@
 		if (pin.Length < 4)
 		{
 			pin += digit;
-			error = string.Empty;
 		}
 	}
 
@@ -104,24 +98,25 @@
 	{
 		if (selectedUser is null)
 		{
-			error = "Please select a user.";
+			NotificationService.ShowError("Please select a user.");
 			return;
 		}
 
 		if (pin.Length < 4)
 		{
-			error = "Enter your 4-digit PIN.";
+			NotificationService.ShowWarning("Enter your 4-digit PIN.");
 			return;
 		}
 
 		if (pin != selectedUser.Pin)
 		{
-			error = "Incorrect PIN.";
+			NotificationService.ShowError("Incorrect PIN. Please try again.");
 			pin = string.Empty;
 			return;
 		}
 
 		State.SetCurrentUser(selectedUser);
+		NotificationService.ShowSuccess($"Welcome, {selectedUser.Name}!");
 		Nav.NavigateTo("/role");
 	}
 }

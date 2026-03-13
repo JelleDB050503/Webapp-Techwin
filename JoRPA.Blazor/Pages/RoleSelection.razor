@@ -1,6 +1,7 @@
 @page "/role"
 @using JoRPA.Blazor.Services
 @inject AppState State
+@inject NotificationService NotificationService
 @inject NavigationManager Nav
 
 <PageTitle>Select Role</PageTitle>
@@ -30,6 +31,7 @@
     private void SelectRole(string role)
     {
         State.SetCurrentRole(role);
+        NotificationService.ShowInfo($"Role set to {role}");
         Nav.NavigateTo("/dashboard");
     }
 }

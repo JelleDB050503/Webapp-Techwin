@@ -1,5 +1,7 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
+@inject NotificationService NotificationService
+@using JoRPA.Blazor.Services
 
 <div class="camera-container">
     @if (!IsCapturing && CapturedImage == null)
@@ -35,11 +37,6 @@
             </div>
         </div>
     }
-
-    @if (!string.IsNullOrEmpty(ErrorMessage))
-    {
-        <div class="error-message">@ErrorMessage</div>
-    }
     
     <canvas @ref="canvasElement" style="display: none;"></canvas>
 </div>
@@ -53,11 +50,9 @@
     private InputFile? fileInput;
     private bool IsCapturing = false;
     private string? CapturedImage;
-    private string? ErrorMessage;
 
     private async Task StartCamera()
     {
-        ErrorMessage = null;
         IsCapturing = true;
         await Task.Delay(100); // Wait for render
 
@@ -66,13 +61,13 @@
             var result = await JS.InvokeAsync<dynamic>("CameraInterop.takePhoto", "videoElement", "canvasElement");
             if (!(bool)result.success)
             {
-                ErrorMessage = $"Camera error: {result.error}";
+                NotificationService.ShowError($"Camera error: {result.error}");
                 IsCapturing = false;
             }
         }
         catch (Exception ex)
         {
-            ErrorMessage = $"Failed to access camera: {ex.Message}";
+            NotificationService.ShowError($"Failed to access camera: {ex.Message}");
             IsCapturing = false;
         }
     }
@@ -89,12 +84,12 @@
             }
             else
             {
-                ErrorMessage = $"Capture error: {result.error}";
+                NotificationService.ShowError($"Capture error: {result.error}");
             }
         }
         catch (Exception ex)
         {
-            ErrorMessage = $"Failed to capture: {ex.Message}";
+            NotificationService.ShowError($"Failed to capture: {ex.Message}");
         }
     }
 
@@ -131,7 +126,7 @@
         }
         catch
         {
-            ErrorMessage = "Unable to open file picker.";
+            NotificationService.ShowError("Unable to open file picker.");
         }
     }
 
@@ -148,14 +143,14 @@
             // Validate file
             if (!file.ContentType.StartsWith("image/"))
             {
-                ErrorMessage = "Please select an image file.";
+                NotificationService.ShowWarning("Please select an image file.");
                 return;
             }
 
             const long maxSize = 5 * 1024 * 1024; // 5MB
             if (file.Size > maxSize)
             {
-                ErrorMessage = "File is too large. Maximum size is 5MB.";
+                NotificationService.ShowWarning("File is too large. Maximum size is 5MB.");
                 return;
             }
 
@@ -167,7 +162,7 @@
         }
         catch (Exception ex)
         {
-            ErrorMessage = $"Error reading file: {ex.Message}";
+            NotificationService.ShowError($"Error reading file: {ex.Message}");
         }
     }
 
@@ -223,14 +218,6 @@
 
 .camera-btn {
     width: 100%;
-}
-
-.error-message {
-    background: #fee2e2;
-    color: #dc2626;
-    padding: 0.75rem;
-    border-radius: 8px;
-    font-size: 0.9rem;
 }
 
 @@media (max-width: 480px) {

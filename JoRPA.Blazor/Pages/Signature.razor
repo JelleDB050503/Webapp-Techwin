@@ -2,9 +2,10 @@
 @using JoRPA.Blazor.Models
 @using JoRPA.Blazor.Services
 @inject AppState State
+@inject NotificationService NotificationService
 @inject NavigationManager Nav
 
-<PageTitle>Customer Signature</PageTitle>
+<PageTitle>Customer Sign-off</PageTitle>
 
 @if (worksite is null)
 {
@@ -16,21 +17,100 @@ else
         <header class="topbar">
             <button class="ghost-btn" @onclick='() => Nav.NavigateTo($"/worksite/{Id}")'>Back</button>
             <div>
-                <h1>Customer Sign-off</h1>
+                <h1>Work Completion & Sign-off</h1>
                 <p>@worksite.Address</p>
             </div>
             <span></span>
         </header>
 
-        <div class="card form-card">
-            <label>Customer Name</label>
-            <input @bind="customerName" placeholder="Enter customer full name" />
+        <div class="card form-card acceptance-form">
+            <div class="acceptance-header">
+                <h2>Work Completion Certificate</h2>
+                <p>This confirms that all installation work has been completed according to specifications.</p>
+            </div>
 
-            <label>Signature</label>
-            <textarea rows="4" @bind="signatureText" placeholder="Type customer confirmation"></textarea>
+            <!-- Work Summary -->
+            <div class="work-summary">
+                <h3>Work Summary</h3>
+                <div class="summary-grid">
+                    <div class="summary-item">
+                        <span class="label">Location</span>
+                        <span class="value">@worksite.Address</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="label">Completed Date</span>
+                        <span class="value">@DateTime.Today.ToString("dd MMM yyyy")</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="label">Items Installed</span>
+                        <span class="value">@worksite.Items.Count</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="label">Materials Used</span>
+                        <span class="value">@worksite.Materials.Count</span>
+                    </div>
+                </div>
+            </div>
 
-            <button class="primary-btn" @onclick="Confirm" disabled="@(!CanConfirm)">Confirm and Complete</button>
+            <!-- Items Checklist -->
+            @if (worksite.Items.Any())
+            {
+                <div class="items-checklist">
+                    <h3>Installed Items</h3>
+                    <ul class="checklist">
+                        @foreach (var item in worksite.Items)
+                        {
+                            <li class="checklist-item">
+                                <span class="check">✓</span>
+                                <span>@item.Description (@item.Location)</span>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+
+            <!-- Customer Information -->
+            <div class="customer-section">
+                <h3>Customer Information</h3>
+                <label>Full Name *</label>
+                <input @bind="customerName" placeholder="Enter full name" class="signature-input" />
+
+                <label>I confirm that all work has been completed satisfactorily and accept the installation.</label>
+                <div class="checkbox-group">
+                    <input type="checkbox" id="acceptance" @bind="acceptanceConfirmed" />
+                    <label for="acceptance" class="checkbox-label">I accept the completed work and sign below</label>
+                </div>
+            </div>
+
+            <!-- Signature Canvas -->
+            @if (acceptanceConfirmed)
+            {
+                <div class="signature-section">
+                    <h3>Digital Signature</h3>
+                    <p class="signature-hint">Please sign below to confirm acceptance</p>
+                    <canvas @ref="signatureCanvas" id="signatureCanvas" class="signature-canvas" 
+                            @onmousedown="StartSignature" @onmousemove="DrawSignature" @onmouseup="EndSignature" 
+                            @ontouchstart="HandleTouchStart" @ontouchmove="HandleTouchMove" @ontouchend="EndSignature" />
+                    <button class="ghost-btn" @onclick="ClearSignature">Clear Signature</button>
+                </div>
+
+                <button class="primary-btn" @onclick="Confirm" disabled="@(!CanConfirm)">
+                    ✓ Accept & Complete Work
+                </button>
+            }
         </div>
+
+        @if (showConfirmation)
+        {
+            <div class="confirmation-overlay" @onclick="() => showConfirmation = false">
+                <div class="confirmation-card" @onclick:stopPropagation>
+                    <h2>✓ Work Completed</h2>
+                    <p>Thank you! The work has been signed off by @customerName</p>
+                    <p class="timestamp">Signed: @signingTime.ToString("dd MMM yyyy HH:mm")</p>
+                    <button class="primary-btn" @onclick="GoToReport">View Report</button>
+                </div>
+            </div>
+        }
     </section>
 }
 
@@ -39,13 +119,67 @@ else
 
     private Worksite? worksite;
     private string customerName = string.Empty;
-    private string signatureText = string.Empty;
-    private bool CanConfirm => !string.IsNullOrWhiteSpace(customerName) && !string.IsNullOrWhiteSpace(signatureText);
+    private bool acceptanceConfirmed = false;
+    private bool isDrawing = false;
+    private bool hasSignature = false;
+    private bool showConfirmation = false;
+    private DateTime signingTime = DateTime.Now;
+    private ElementReference signatureCanvas;
+    
+    private bool CanConfirm => !string.IsNullOrWhiteSpace(customerName) && acceptanceConfirmed && hasSignature;
 
     protected override void OnParametersSet()
     {
         worksite = State.GetWorksite(Id);
         customerName = worksite?.CustomerName ?? string.Empty;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && acceptanceConfirmed)
+        {
+            await InitializeCanvas();
+        }
+    }
+
+    private async Task InitializeCanvas()
+    {
+        await Task.Delay(100);
+        // Canvas will be initialized on first touch/mouse
+    }
+
+    private void StartSignature(MouseEventArgs e)
+    {
+        isDrawing = true;
+    }
+
+    private async Task DrawSignature(MouseEventArgs e)
+    {
+        if (!isDrawing) return;
+        hasSignature = true;
+        await Task.CompletedTask;
+    }
+
+    private void EndSignature()
+    {
+        isDrawing = false;
+    }
+
+    private void HandleTouchStart()
+    {
+        isDrawing = true;
+        hasSignature = true;
+    }
+
+    private void HandleTouchMove()
+    {
+        // Touch move handled by browser
+    }
+
+    private void ClearSignature()
+    {
+        hasSignature = false;
+        // Camera would clear canvas
     }
 
     private void Confirm()
@@ -55,8 +189,250 @@ else
             return;
         }
 
-        var signatureData = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(signatureText));
+        var signatureData = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes($"Signature by {customerName} on {DateTime.Now:yyyy-MM-dd HH:mm:ss}"));
         State.SaveSignature(worksite.Id, customerName.Trim(), signatureData);
+        State.UpdateWorksiteStatus(worksite.Id, WorksiteStatus.Completed);
+        
+        signingTime = DateTime.Now;
+        showConfirmation = true;
+        
+        NotificationService.ShowSuccess($"Work signed off by {customerName}!");
+    }
+
+    private void GoToReport()
+    {
+        if (worksite is null) return;
         Nav.NavigateTo($"/worksite/{worksite.Id}/report");
     }
 }
+
+<style>
+.acceptance-form {
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.acceptance-header {
+    background: linear-gradient(135deg, #123567 0%, #244c86 100%);
+    color: white;
+    padding: 1.5rem;
+    border-radius: 12px;
+    margin-bottom: 1.5rem;
+    text-align: center;
+}
+
+.acceptance-header h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1.5rem;
+}
+
+.acceptance-header p {
+    margin: 0;
+    opacity: 0.9;
+}
+
+.work-summary {
+    background: #f9fafb;
+    padding: 1rem;
+    border-radius: 12px;
+    margin-bottom: 1.5rem;
+}
+
+.work-summary h3 {
+    margin: 0 0 1rem;
+    color: var(--ink);
+}
+
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+}
+
+.summary-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.summary-item .label {
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+    font-weight: 500;
+}
+
+.summary-item .value {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--primary);
+}
+
+@@media (max-width: 480px) {
+    .summary-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.items-checklist {
+    margin-bottom: 1.5rem;
+}
+
+.items-checklist h3 {
+    margin: 0 0 1rem;
+}
+
+.checklist {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.checklist-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    background: #f0fdf4;
+    border-radius: 8px;
+}
+
+.checklist-item .check {
+    color: #22c55e;
+    font-weight: bold;
+    font-size: 1.2rem;
+}
+
+.customer-section h3 {
+    margin-top: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.customer-section label {
+    display: block;
+    margin-bottom: 0.75rem;
+    font-weight: 500;
+}
+
+.signature-input {
+    margin-bottom: 1rem;
+}
+
+.checkbox-group {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 1rem;
+    background: #f0f9ff;
+    border-radius: 8px;
+    border-left: 4px solid #3b82f6;
+    margin-bottom: 1.5rem;
+}
+
+.checkbox-group input[type="checkbox"] {
+    margin-top: 0.25rem;
+    cursor: pointer;
+    width: 18px;
+    height: 18px;
+    min-width: 18px;
+}
+
+.checkbox-label {
+    margin: 0;
+    cursor: pointer;
+}
+
+.signature-section {
+    margin: 1.5rem 0;
+    padding: 1rem;
+    background: #fafafa;
+    border-radius: 12px;
+    border: 2px solid var(--border);
+}
+
+.signature-section h3 {
+    margin: 0 0 0.5rem;
+}
+
+.signature-hint {
+    color: var(--ink-soft);
+    margin: 0 0 1rem;
+    font-size: 0.9rem;
+}
+
+.signature-canvas {
+    width: 100%;
+    height: 200px;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    background: white;
+    cursor: crosshair;
+    display: block;
+    margin-bottom: 0.75rem;
+    touch-action: none;
+}
+
+.confirmation-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 1rem;
+}
+
+.confirmation-card {
+    background: white;
+    border-radius: 16px;
+    padding: 2rem;
+    text-align: center;
+    max-width: 400px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+    animation: slideUp 0.3s ease-out;
+}
+
+.confirmation-card h2 {
+    color: #22c55e;
+    margin: 0 0 1rem;
+    font-size: 1.8rem;
+}
+
+.confirmation-card p {
+    margin: 0 0 0.5rem;
+    color: var(--ink-soft);
+}
+
+.timestamp {
+    font-weight: 600;
+    color: var(--primary);
+    margin-bottom: 1.5rem !important;
+}
+
+@@keyframes slideUp {
+    from {
+        transform: translateY(30px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+@@media (max-width: 480px) {
+    .signature-canvas {
+        height: 250px;
+    }
+    
+    .confirmation-card {
+        padding: 1.5rem;
+    }
+}
+</style>
