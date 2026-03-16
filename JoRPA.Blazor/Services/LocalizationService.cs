@@ -133,6 +133,7 @@ public sealed class LocalizationService
         ("en", "Role.TeamLeader") => "Team Leader",
         ("en", "Role.Backoffice") => "Backoffice",
         ("en", "Role.BackToLogin") => "Back to login",
+        ("en", "Layout.Logout") => "Logout",
 
         // ROLE SELECTION - French
         ("fr", "Role.Title") => "Sélectionnez votre rôle",
@@ -140,6 +141,7 @@ public sealed class LocalizationService
         ("fr", "Role.TeamLeader") => "Chef d'Équipe",
         ("fr", "Role.Backoffice") => "Bureau",
         ("fr", "Role.BackToLogin") => "Retour à la connexion",
+        ("fr", "Layout.Logout") => "Déconnexion",
 
         // ROLE SELECTION - Dutch
         ("nl", "Role.Title") => "Selecteer uw rol",
@@ -147,6 +149,7 @@ public sealed class LocalizationService
         ("nl", "Role.TeamLeader") => "Teamleider",
         ("nl", "Role.Backoffice") => "Kantoor",
         ("nl", "Role.BackToLogin") => "Terug naar inloggen",
+        ("nl", "Layout.Logout") => "Uitloggen",
 
         // SIGNATURE PAGE - English
         ("en", "Signature.Title") => "Work Completion & Sign-off",
@@ -222,6 +225,7 @@ public sealed class LocalizationService
         ("en", "Notify.SignedOff") => "Work signed off by {0}!",
         ("en", "Notify.UserSelected") => "Selected {0}",
         ("en", "Notify.WorkStarted") => "Work started",
+        ("en", "Notify.LoggedOut") => "You have been logged out.",
 
         // NOTIFICATIONS - French
         ("fr", "Notify.IncorrectPin") => "PIN incorrect. Veuillez réessayer.",
@@ -237,6 +241,7 @@ public sealed class LocalizationService
         ("fr", "Notify.SignedOff") => "Travail signé par {0}!",
         ("fr", "Notify.UserSelected") => "{0} sélectionné",
         ("fr", "Notify.WorkStarted") => "Travail commencé",
+        ("fr", "Notify.LoggedOut") => "Vous avez été déconnecté.",
 
         // NOTIFICATIONS - Dutch
         ("nl", "Notify.IncorrectPin") => "Onjuiste PIN. Probeer opnieuw.",
@@ -252,6 +257,7 @@ public sealed class LocalizationService
         ("nl", "Notify.SignedOff") => "Werk ondertekend door {0}!",
         ("nl", "Notify.UserSelected") => "{0} geselecteerd",
         ("nl", "Notify.WorkStarted") => "Werk gestart",
+        ("nl", "Notify.LoggedOut") => "U bent uitgelogd.",
 
         // CAMERA COMPONENT - English
         ("en", "Camera.TakePhoto") => "Take Photo",

@@ -1,7 +1,69 @@
 ﻿@inherits LayoutComponentBase
+@implements IDisposable
+@using Microsoft.AspNetCore.Components.Routing
 @using JoRPA.Blazor.Components
+@using JoRPA.Blazor.Services
+@inject AppState State
+@inject NavigationManager Nav
+@inject NotificationService NotificationService
+@inject LocalizationService L10n
 
-<NotificationContainer />
+<div class="app-shell">
+	@if (ShouldShowLogout)
+	{
+		<button type="button" class="danger-btn logout-btn" @onclick="Logout">@L10n.GetString("Layout.Logout")</button>
+	}
 
-@Body
+	<NotificationContainer />
+
+	@Body
+</div>
+
+@code {
+	private bool ShouldShowLogout => State.CurrentUser is not null && !IsLoginPage();
+
+	protected override void OnInitialized()
+	{
+		Nav.LocationChanged += HandleLocationChanged;
+		EnsureAuthenticatedRoute();
+	}
+
+	private void HandleLocationChanged(object? sender, LocationChangedEventArgs e)
+	{
+		EnsureAuthenticatedRoute();
+		_ = InvokeAsync(StateHasChanged);
+	}
+
+	private bool IsLoginPage()
+	{
+		var relativePath = Nav.ToBaseRelativePath(Nav.Uri);
+		if (string.IsNullOrWhiteSpace(relativePath))
+		{
+			return true;
+		}
+
+		var path = relativePath.Split('?', '#')[0].Trim('/');
+		return string.IsNullOrWhiteSpace(path);
+	}
+
+	private void EnsureAuthenticatedRoute()
+	{
+		if (State.CurrentUser is null && !IsLoginPage())
+		{
+			Nav.NavigateTo("/", replace: true);
+		}
+	}
+
+	private void Logout()
+	{
+		State.Logout();
+		NotificationService.ShowInfo(L10n.GetString("Notify.LoggedOut"));
+		Nav.NavigateTo("/", replace: true);
+	}
+
+	public void Dispose()
+	{
+		Nav.LocationChanged -= HandleLocationChanged;
+	}
+}
 

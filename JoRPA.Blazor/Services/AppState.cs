@@ -15,6 +15,12 @@ public sealed class AppState
 
     public void SetCurrentRole(string? role) => CurrentRole = role;
 
+    public void Logout()
+    {
+        CurrentUser = null;
+        CurrentRole = null;
+    }
+
     public Worksite? GetWorksite(string id) => Worksites.FirstOrDefault(x => x.Id == id);
 
     public void UpdateItemStatus(string worksiteId, string itemId, ItemStatus status, string? remark, List<string>? photos)

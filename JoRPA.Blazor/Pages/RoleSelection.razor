@@ -16,7 +16,7 @@
         <button class="role-btn" @onclick='() => SelectRole("Team Leader", L10n.GetString("Role.TeamLeader"))'>@L10n.GetString("Role.TeamLeader")</button>
         <button class="role-btn" @onclick='() => SelectRole("Backoffice", L10n.GetString("Role.Backoffice"))'>@L10n.GetString("Role.Backoffice")</button>
 
-        <button class="ghost-btn" @onclick='() => Nav.NavigateTo("/")'>@L10n.GetString("Role.BackToLogin")</button>
+        <button class="ghost-btn" @onclick="BackToLogin">@L10n.GetString("Role.BackToLogin")</button>
     </div>
 </section>
 
@@ -34,5 +34,11 @@
         State.SetCurrentRole(role);
         NotificationService.ShowInfo(L10n.Format("Notify.RoleSet", localizedRoleName));
         Nav.NavigateTo("/dashboard");
+    }
+
+    private void BackToLogin()
+    {
+        State.Logout();
+        Nav.NavigateTo("/", replace: true);
     }
 }

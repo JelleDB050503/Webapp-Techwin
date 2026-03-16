@@ -152,6 +152,10 @@ body {
     box-sizing: border-box;
 }
 
+.app-shell {
+    position: relative;
+}
+
 .auth-screen {
     background: linear-gradient(135deg, #123567, #244c86 55%, #2d5a97);
     display: grid;
@@ -346,6 +350,25 @@ select {
 .danger-btn {
     background: #fee2e2;
     color: var(--danger);
+}
+
+.logout-btn {
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+    z-index: 500;
+    box-shadow: 0 8px 24px rgba(26, 36, 56, 0.16);
+}
+
+.logout-btn:hover {
+    background: #fecaca;
+}
+
+@media (max-width: 480px) {
+    .logout-btn {
+        top: 0.75rem;
+        right: 0.75rem;
+    }
 }
 
 .ghost-btn {
