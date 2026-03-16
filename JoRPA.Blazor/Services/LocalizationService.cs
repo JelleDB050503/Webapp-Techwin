@@ -90,6 +90,12 @@ public sealed class LocalizationService
         ("en", "Worksite.SaveNote") => "Save Note",
         ("en", "Worksite.SelectArticle") => "Select article",
         ("en", "Worksite.AddMaterial") => "Add Material",
+        ("en", "Worksite.WorkedHours") => "Worked Hours",
+        ("en", "Worksite.AddWorkedHours") => "Add Worked Hours",
+        ("en", "Worksite.Worker") => "Worker",
+        ("en", "Worksite.Hours") => "Hours",
+        ("en", "Worksite.Role") => "Role",
+        ("en", "Worksite.Description") => "Description",
 
         // WORKSITE DETAIL - French
         ("fr", "Worksite.NotFound") => "Chantier non trouvé.",
@@ -108,6 +114,12 @@ public sealed class LocalizationService
         ("fr", "Worksite.SaveNote") => "Enregistrer la Note",
         ("fr", "Worksite.SelectArticle") => "Sélectionner l'article",
         ("fr", "Worksite.AddMaterial") => "Ajouter Matériau",
+        ("fr", "Worksite.WorkedHours") => "Heures de Travail",
+        ("fr", "Worksite.AddWorkedHours") => "Ajouter Heures de Travail",
+        ("fr", "Worksite.Worker") => "Travailleur",
+        ("fr", "Worksite.Hours") => "Heures",
+        ("fr", "Worksite.Role") => "Rôle",
+        ("fr", "Worksite.Description") => "Description",
 
         // WORKSITE DETAIL - Dutch
         ("nl", "Worksite.NotFound") => "Werkplaats niet gevonden.",
@@ -126,6 +138,12 @@ public sealed class LocalizationService
         ("nl", "Worksite.SaveNote") => "Notitie opslaan",
         ("nl", "Worksite.SelectArticle") => "Artikel selecteren",
         ("nl", "Worksite.AddMaterial") => "Materiaal toevoegen",
+        ("nl", "Worksite.WorkedHours") => "Gewerkte Uren",
+        ("nl", "Worksite.AddWorkedHours") => "Gewerkte Uren Toevoegen",
+        ("nl", "Worksite.Worker") => "Werknemer",
+        ("nl", "Worksite.Hours") => "Uren",
+        ("nl", "Worksite.Role") => "Rol",
+        ("nl", "Worksite.Description") => "Beschrijving",
 
         // ROLE SELECTION - English
         ("en", "Role.Title") => "Select your role",

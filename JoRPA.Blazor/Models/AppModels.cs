@@ -70,6 +70,15 @@ public sealed class Material
     public required decimal PricePerUnit { get; init; }
 }
 
+public sealed class WorkedHours
+{
+    public required string Id { get; init; }
+    public required string Worker { get; init; }
+    public required decimal Hours { get; init; }
+    public required string Role { get; init; }
+    public string? Description { get; init; }
+}
+
 public sealed class Worksite
 {
     public required string Id { get; init; }
@@ -85,6 +94,7 @@ public sealed class Worksite
     public required List<InstallationItem> Items { get; init; }
     public required List<Note> Notes { get; init; }
     public required List<Material> Materials { get; init; }
+    public List<WorkedHours> WorkedHours { get; init; } = [];
     public string? CustomerName { get; set; }
     public string? SignatureData { get; set; }
 }

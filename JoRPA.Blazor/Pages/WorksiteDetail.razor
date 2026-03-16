@@ -32,6 +32,7 @@ else
             <button class="tab @(activeTab == "items" ? "active" : string.Empty)" @onclick='() => activeTab = "items"'>@L10n.GetString("Worksite.Items")</button>
             <button class="tab @(activeTab == "notes" ? "active" : string.Empty)" @onclick='() => activeTab = "notes"'>@L10n.GetString("Worksite.Notes")</button>
             <button class="tab @(activeTab == "materials" ? "active" : string.Empty)" @onclick='() => activeTab = "materials"'>@L10n.GetString("Worksite.Materials")</button>
+            <button class="tab @(activeTab == "hours" ? "active" : string.Empty)" @onclick='() => activeTab = "hours"'>@L10n.GetString("Worksite.WorkedHours")</button>
             <button class="tab @(activeTab == "followup" ? "active" : string.Empty)" @onclick='() => activeTab = "followup"'>@L10n.GetString("Worksite.FollowUp")</button>
         </div>
 
@@ -105,6 +106,57 @@ else
             </div>
         }
 
+        @if (activeTab == "hours")
+        {
+            <div class="card form-card">
+                <label>@L10n.GetString("Worksite.Worker")</label>
+                <select @bind="selectedWorker">
+                    <option value="">Select a worker</option>
+                    @foreach (var worker in worksite.Crew)
+                    {
+                        <option value="@worker">@worker</option>
+                    }
+                </select>
+
+                <label>@L10n.GetString("Worksite.Hours")</label>
+                <input type="number" min="0.5" step="0.5" @bind="workedHours" placeholder="e.g., 8" />
+
+                <label>@L10n.GetString("Worksite.Role")</label>
+                <select @bind="selectedWorkerRole">
+                    <option value="">Select role</option>
+                    <option>Installer</option>
+                    <option>Team Leader</option>
+                    <option>Backoffice</option>
+                </select>
+
+                <label>@L10n.GetString("Worksite.Description") (optional)</label>
+                <textarea rows="2" @bind="workedHoursDescription" placeholder="Additional details..."></textarea>
+
+                <button class="primary-btn" @onclick="AddWorkedHours">@L10n.GetString("Worksite.AddWorkedHours")</button>
+            </div>
+
+            <div class="cards">
+                @foreach (var entry in worksite.WorkedHours)
+                {
+                    <div class="card row-between">
+                        <div>
+                            <h3>@entry.Worker</h3>
+                            <p style="margin: 0.25rem 0;">@entry.Hours @L10n.GetString("Worksite.Hours") | @entry.Role</p>
+                            @if (!string.IsNullOrWhiteSpace(entry.Description))
+                            {
+                                <small>@entry.Description</small>
+                            }
+                        </div>
+                        <button class="danger-btn" @onclick='() => RemoveWorkedHours(entry.Id)'>Remove</button>
+                    </div>
+                }
+                @if (!worksite.WorkedHours.Any())
+                {
+                    <div class="card empty-card">No worked hours recorded yet.</div>
+                }
+            </div>
+        }
+
         @if (activeTab == "followup")
         {
             <div class="cards">
@@ -164,6 +216,10 @@ else
     private string assignedTo = string.Empty;
     private string selectedArticleCode = string.Empty;
     private int quantity = 1;
+    private decimal workedHours = 1;
+    private string selectedWorker = string.Empty;
+    private string selectedWorkerRole = string.Empty;
+    private string workedHoursDescription = string.Empty;
 
     protected override void OnParametersSet()
     {
@@ -220,6 +276,34 @@ else
         }
 
         State.RemoveMaterial(worksite.Id, materialId);
+    }
+
+    private void AddWorkedHours()
+    {
+        if (worksite is null || string.IsNullOrWhiteSpace(selectedWorker) || workedHours <= 0 || string.IsNullOrWhiteSpace(selectedWorkerRole))
+        {
+            NotificationService.ShowWarning("Please fill in all required fields");
+            return;
+        }
+
+        State.AddWorkedHours(worksite.Id, selectedWorker, workedHours, selectedWorkerRole,
+            !string.IsNullOrWhiteSpace(workedHoursDescription) ? workedHoursDescription : null);
+
+        NotificationService.ShowSuccess($"Added {workedHours} hours for {selectedWorker}");
+        selectedWorker = string.Empty;
+        workedHours = 1;
+        selectedWorkerRole = string.Empty;
+        workedHoursDescription = string.Empty;
+    }
+
+    private void RemoveWorkedHours(string workedHoursId)
+    {
+        if (worksite is null)
+        {
+            return;
+        }
+
+        State.RemoveWorkedHours(worksite.Id, workedHoursId);
     }
 
     private void GoToSignature()

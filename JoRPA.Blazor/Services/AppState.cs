@@ -90,6 +90,36 @@ public sealed class AppState
         worksite.Materials.Remove(material);
     }
 
+    public void AddWorkedHours(string worksiteId, string worker, decimal hours, string role, string? description = null)
+    {
+        var worksite = GetWorksite(worksiteId);
+        if (worksite is null || hours <= 0)
+        {
+            return;
+        }
+
+        worksite.WorkedHours.Add(new WorkedHours
+        {
+            Id = $"wh-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
+            Worker = worker,
+            Hours = hours,
+            Role = role,
+            Description = description
+        });
+    }
+
+    public void RemoveWorkedHours(string worksiteId, string workedHoursId)
+    {
+        var worksite = GetWorksite(worksiteId);
+        var workedHours = worksite?.WorkedHours.FirstOrDefault(wh => wh.Id == workedHoursId);
+        if (worksite is null || workedHours is null)
+        {
+            return;
+        }
+
+        worksite.WorkedHours.Remove(workedHours);
+    }
+
     public void SaveSignature(string worksiteId, string customerName, string signatureData)
     {
         var worksite = GetWorksite(worksiteId);
