@@ -11,7 +11,22 @@
 <div class="app-shell">
 	@if (ShouldShowLogout)
 	{
-		<button type="button" class="danger-btn logout-btn" @onclick="Logout">@L10n.GetString("Layout.Logout")</button>
+		<div class="header-controls">
+			<div class="role-switcher">
+				<button type="button" class="role-switch-btn" @onclick="ToggleRoleMenu" title="Switch role">
+					@CurrentRoleDisplay ▼
+				</button>
+				@if (ShowRoleMenu)
+				{
+					<div class="role-menu">
+						<button class="role-menu-item @(State.CurrentRole == "Installer" ? "active" : "")" @onclick='() => SwitchRole("Installer")'>👷 Installer</button>
+						<button class="role-menu-item @(State.CurrentRole == "Team Leader" ? "active" : "")" @onclick='() => SwitchRole("Team Leader")'>👔 Team Leader</button>
+						<button class="role-menu-item @(State.CurrentRole == "Backoffice" ? "active" : "")" @onclick='() => SwitchRole("Backoffice")'>💼 Backoffice</button>
+					</div>
+				}
+			</div>
+			<button type="button" class="danger-btn logout-btn" @onclick="Logout">@L10n.GetString("Layout.Logout")</button>
+		</div>
 	}
 
 	<NotificationContainer />
@@ -20,7 +35,16 @@
 </div>
 
 @code {
-	private bool ShouldShowLogout => State.CurrentUser is not null && !IsLoginPage();
+	private bool ShouldShowLogout => State.CurrentUser is not null && !IsLoginPage() && !IsRoleSelectionPage();
+	private bool ShowRoleMenu = false;
+
+	private string CurrentRoleDisplay => State.CurrentRole switch
+	{
+		"Installer" => "👷 Installer",
+		"Team Leader" => "👔 Team Leader",
+		"Backoffice" => "💼 Backoffice",
+		_ => "Role"
+	};
 
 	protected override void OnInitialized()
 	{
@@ -31,6 +55,7 @@
 	private void HandleLocationChanged(object? sender, LocationChangedEventArgs e)
 	{
 		EnsureAuthenticatedRoute();
+		ShowRoleMenu = false;
 		_ = InvokeAsync(StateHasChanged);
 	}
 
@@ -46,12 +71,34 @@
 		return string.IsNullOrWhiteSpace(path);
 	}
 
+	private bool IsRoleSelectionPage()
+	{
+		var relativePath = Nav.ToBaseRelativePath(Nav.Uri);
+		var path = relativePath.Split('?', '#')[0].Trim('/');
+		return path == "role";
+	}
+
 	private void EnsureAuthenticatedRoute()
 	{
 		if (State.CurrentUser is null && !IsLoginPage())
 		{
 			Nav.NavigateTo("/", replace: true);
 		}
+	}
+
+	private void ToggleRoleMenu()
+	{
+		ShowRoleMenu = !ShowRoleMenu;
+	}
+
+	private void SwitchRole(string newRole)
+	{
+		if (State.CurrentRole != newRole)
+		{
+			State.SetCurrentRole(newRole);
+			NotificationService.ShowInfo($"Role changed to {newRole}");
+		}
+		ShowRoleMenu = false;
 	}
 
 	private void Logout()
@@ -67,3 +114,136 @@
 	}
 }
 
+<style>
+.header-controls {
+	position: fixed;
+	top: 1rem;
+	left: 1rem;
+	right: 1rem;
+	z-index: 500;
+	display: flex;
+	gap: 1rem;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: nowrap;
+	white-space: nowrap;
+	max-width: calc(100% - 2rem);
+}
+
+.role-switcher {
+	position: relative;
+	flex-shrink: 0;
+}
+
+.role-switch-btn {
+	background: rgba(27, 58, 107, 0.95);
+	color: white;
+	border: 2px solid rgba(27, 58, 107, 0.95);
+	border-radius: 8px;
+	padding: 0.65rem 0.75rem;
+	cursor: pointer;
+	font-weight: 500;
+	transition: all 0.2s ease;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+	width: fit-content;
+	min-width: 145px;
+	text-align: center;
+	font-size: 0.85rem;
+}
+
+.role-switch-btn:hover {
+	background: rgba(27, 58, 107, 1);
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+	transform: translateY(-2px);
+}
+
+.role-switch-btn:active {
+	transform: translateY(0);
+}
+
+.role-menu {
+	position: absolute;
+	top: 100%;
+	left: 0;
+	margin-top: 0.5rem;
+	background: white;
+	border: 1px solid #dde3ef;
+	border-radius: 8px;
+	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+	min-width: 200px;
+	overflow: hidden;
+	z-index: 1000;
+	animation: slideDown 0.2s ease;
+}
+
+@@keyframes slideDown {
+	from {
+		opacity: 0;
+		transform: translateY(-8px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+.role-menu-item {
+	width: 100%;
+	padding: 0.75rem 1rem;
+	background: white;
+	border: none;
+	text-align: left;
+	cursor: pointer;
+	font-size: 0.95rem;
+	transition: all 0.15s ease;
+	color: var(--ink);
+}
+
+.role-menu-item:hover {
+	background: #f3f7ff;
+	color: var(--primary);
+}
+
+.role-menu-item.active {
+	background: #e9edf5;
+	color: var(--primary);
+	font-weight: 600;
+	border-left: 3px solid var(--primary);
+	padding-left: calc(1rem - 3px);
+}
+
+.logout-btn {
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+	flex-shrink: 0;
+	padding: 0.65rem 0.9rem;
+	font-size: 0.85rem;
+	white-space: nowrap;
+}
+
+@@media (max-width: 480px) {
+	.header-controls {
+		top: 0.75rem;
+		left: 0.75rem;
+		right: 0.75rem;
+		gap: 0.5rem;
+		max-width: calc(100% - 1.5rem);
+	}
+
+	.role-switch-btn {
+		min-width: 130px;
+		padding: 0.55rem 0.6rem;
+		font-size: 0.8rem;
+	}
+
+	.logout-btn {
+		padding: 0.55rem 0.7rem;
+		font-size: 0.8rem;
+		flex-shrink: 0;
+	}
+
+	.role-menu-item {
+		padding: 0.6rem 0.8rem;
+		font-size: 0.9rem;
+	}
+}
+</style>
