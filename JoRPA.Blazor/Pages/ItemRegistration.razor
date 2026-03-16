@@ -108,8 +108,8 @@ else
         // Refresh the photo list
         capturedPhotos = [.. State.GetPhotos(worksite.Id, item.Id)];
         
-        // Show success notification
-        NotificationService.ShowSuccess($"Photo captured! ({capturedPhotos.Count} total)");
+        // Show success notification with localized message
+        NotificationService.ShowSuccess(L10n.Format("Notify.PhotoCaptured", capturedPhotos.Count));
     }
 
     private void DeletePhoto(string photoId)

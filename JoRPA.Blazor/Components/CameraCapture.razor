@@ -3,6 +3,7 @@
 @inject NotificationService NotificationService
 @inject LocalizationService L10n
 @using JoRPA.Blazor.Services
+@using JoRPA.Blazor.Models
 
 <div class="camera-container">
     @if (!IsCapturing && CapturedImage == null)
@@ -20,7 +21,7 @@
     @if (IsCapturing)
     {
         <div class="camera-view">
-            <video @ref="videoElement" autoplay playsinline style="width: 100%; height: auto;"></video>
+            <video id="videoElement" @ref="videoElement" autoplay playsinline style="width: 100%; height: auto;"></video>
             <div class="camera-controls">
                 <button class="accent-btn" @onclick="CapturePhoto">📸 @L10n.GetString("Camera.Capture")</button>
                 <button class="ghost-btn" @onclick="StopCamera">@L10n.GetString("Camera.Cancel")</button>
@@ -39,7 +40,7 @@
         </div>
     }
     
-    <canvas @ref="canvasElement" style="display: none;"></canvas>
+    <canvas id="canvasElement" @ref="canvasElement" style="display: none;"></canvas>
 </div>
 
 @code {
@@ -55,14 +56,14 @@
     private async Task StartCamera()
     {
         IsCapturing = true;
-        await Task.Delay(100); // Wait for render
+        await Task.Delay(200); // Wait for render to complete
 
         try
         {
-            var result = await JS.InvokeAsync<dynamic>("CameraInterop.takePhoto", "videoElement", "canvasElement");
-            if (!(bool)result.success)
+            var result = await JS.InvokeAsync<CameraResult>("CameraInterop.takePhoto", "videoElement", "canvasElement");
+            if (!result.Success)
             {
-                NotificationService.ShowError($"Camera error: {result.error}");
+                NotificationService.ShowError($"Camera error: {result.Error}");
                 IsCapturing = false;
             }
         }
@@ -77,15 +78,15 @@
     {
         try
         {
-            var result = await JS.InvokeAsync<dynamic>("CameraInterop.captureFrame", "videoElement", "canvasElement");
-            if ((bool)result.success)
+            var result = await JS.InvokeAsync<CameraResult>("CameraInterop.captureFrame", "videoElement", "canvasElement");
+            if (result.Success)
             {
-                CapturedImage = result.imageData;
+                CapturedImage = result.ImageData;
                 await StopCamera();
             }
             else
             {
-                NotificationService.ShowError($"Capture error: {result.error}");
+                NotificationService.ShowError($"Capture error: {result.Error}");
             }
         }
         catch (Exception ex)
@@ -99,7 +100,7 @@
         IsCapturing = false;
         try
         {
-            await JS.InvokeAsync<dynamic>("CameraInterop.stopCamera", "videoElement");
+            await JS.InvokeAsync<CameraResult>("CameraInterop.stopCamera", "videoElement");
         }
         catch { }
     }
@@ -158,7 +159,9 @@
             using var stream = file.OpenReadStream(maxAllowedSize: maxSize);
             using var ms = new MemoryStream();
             await stream.CopyToAsync(ms);
-            var imageData = $"data:{file.ContentType};base64,{Convert.ToBase64String(ms.ToArray())}";
+
+            // Convert to PNG format for consistency
+            var imageData = $"data:image/png;base64,{Convert.ToBase64String(ms.ToArray())}";
             CapturedImage = imageData;
         }
         catch (Exception ex)

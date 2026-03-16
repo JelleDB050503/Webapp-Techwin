@@ -128,8 +128,8 @@ public sealed class AppState
             Id = Guid.NewGuid().ToString(),
             WorksiteId = worksiteId,
             ItemId = itemId,
-            FileName = $"photo-{DateTime.Now:yyyyMMdd-HHmmss}.jpg",
-            ContentType = "image/jpeg",
+            FileName = $"photo-{DateTime.Now:yyyyMMdd-HHmmss}.png",
+            ContentType = "image/png",
             FileSize = base64ImageData.Length,
             CreatedAt = DateTime.UtcNow,
             ImageData = base64ImageData
