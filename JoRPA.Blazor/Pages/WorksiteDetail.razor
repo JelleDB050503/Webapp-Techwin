@@ -39,14 +39,65 @@ else
 
         @if (activeTab == "items")
         {
+            <div class="card filter-card">
+                <div class="filter-controls">
+                    <div class="control-group">
+                        <label>@L10n.GetString("Worksite.FilterByFloor")</label>
+                        <select @bind="selectedFloorFilter">
+                            <option value="">@L10n.GetString("Worksite.AllFloors")</option>
+                            @foreach (var floor in GetUniqueFloors())
+                            {
+                                <option value="@floor">@floor</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="control-group">
+                        <label>@L10n.GetString("Worksite.FilterByType")</label>
+                        <select @bind="selectedTypeFilter">
+                            <option value="">@L10n.GetString("Worksite.AllTypes")</option>
+                            @foreach (var type in GetUniqueTypes())
+                            {
+                                <option value="@type.ToString()">@type</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="control-group">
+                        <label>@L10n.GetString("Worksite.FilterByStatus")</label>
+                        <select @bind="selectedStatusFilter">
+                            <option value="">@L10n.GetString("Worksite.AllStatus")</option>
+                            @foreach (var status in GetUniqueStatuses())
+                            {
+                                <option value="@status.ToString()">@status</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="control-group">
+                        <label>@L10n.GetString("Worksite.Sort")</label>
+                        <select @bind="selectedSort">
+                            <option value="floor">@L10n.GetString("Worksite.SortByFloor")</option>
+                            <option value="type">@L10n.GetString("Worksite.SortByType")</option>
+                            <option value="status">@L10n.GetString("Worksite.SortByStatus")</option>
+                            <option value="location">@L10n.GetString("Worksite.SortByLocation")</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
             <div class="cards">
-                @foreach (var item in worksite.Items)
+                @foreach (var item in GetFilteredAndSortedItems())
                 {
                     <button class="card" @onclick='() => Nav.NavigateTo($"/worksite/{worksite.Id}/items/{item.Id}")'>
                         <h3>@item.Description</h3>
                         <p>@item.Floor | @item.Location | qty @item.Quantity</p>
                         <small>@item.Status</small>
                     </button>
+                }
+                @if (!GetFilteredAndSortedItems().Any())
+                {
+                    <div class="card empty-card">No items match your filter.</div>
                 }
             </div>
         }
@@ -278,6 +329,10 @@ else
     private string workedHoursDescription = string.Empty;
     private DateTime arrivalDateTime;
     private DateTime departureDateTime;
+    private string selectedFloorFilter = string.Empty;
+    private string selectedTypeFilter = string.Empty;
+    private string selectedStatusFilter = string.Empty;
+    private string selectedSort = "floor";
 
     protected override void OnParametersSet()
     {
@@ -420,6 +475,56 @@ else
 
         State.ClearAttendance(worksite.Id);
         NotificationService.ShowSuccess("All times cleared");
+    }
+
+    private List<string> GetUniqueFloors()
+    {
+        return worksite?.Items.Select(i => i.Floor).Distinct().OrderBy(f => f).ToList() ?? [];
+    }
+
+    private List<ItemType> GetUniqueTypes()
+    {
+        return worksite?.Items.Select(i => i.Type).Distinct().OrderBy(t => t).ToList() ?? [];
+    }
+
+    private List<ItemStatus> GetUniqueStatuses()
+    {
+        return worksite?.Items.Select(i => i.Status).Distinct().OrderBy(s => s).ToList() ?? [];
+    }
+
+    private List<InstallationItem> GetFilteredAndSortedItems()
+    {
+        if (worksite is null)
+            return [];
+
+        var filtered = worksite.Items.AsEnumerable();
+
+        // Apply filters
+        if (!string.IsNullOrEmpty(selectedFloorFilter))
+        {
+            filtered = filtered.Where(i => i.Floor == selectedFloorFilter);
+        }
+
+        if (!string.IsNullOrEmpty(selectedTypeFilter))
+        {
+            filtered = filtered.Where(i => i.Type.ToString() == selectedTypeFilter);
+        }
+
+        if (!string.IsNullOrEmpty(selectedStatusFilter))
+        {
+            filtered = filtered.Where(i => i.Status.ToString() == selectedStatusFilter);
+        }
+
+        // Apply sort
+        var sorted = selectedSort switch
+        {
+            "type" => filtered.OrderBy(i => i.Type).ThenBy(i => i.Floor).ToList(),
+            "status" => filtered.OrderBy(i => i.Status).ThenBy(i => i.Floor).ToList(),
+            "location" => filtered.OrderBy(i => i.Location).ThenBy(i => i.Floor).ToList(),
+            _ => filtered.OrderBy(i => i.Floor).ThenBy(i => i.Location).ToList()
+        };
+
+        return sorted;
     }
 }
 
@@ -566,6 +671,50 @@ else
     font-weight: 500;
 }
 
+.filter-card {
+    margin-bottom: 1rem;
+    background: #f9fafb;
+}
+
+.filter-controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+}
+
+.control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.control-group label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+}
+
+.control-group select {
+    padding: 0.65rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.9rem;
+    background: white;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.control-group select:hover {
+    border-color: var(--primary);
+}
+
+.control-group select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(27, 58, 107, 0.1);
+}
+
 @@media (max-width: 480px) {
     .sign-off-btn {
         padding: 1rem;
@@ -582,6 +731,11 @@ else
     .primary-btn {
         min-height: 44px;
         font-size: 0.9rem;
+    }
+
+    .filter-controls {
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
     }
 }
 </style>
