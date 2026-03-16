@@ -33,6 +33,7 @@ else
             <button class="tab @(activeTab == "notes" ? "active" : string.Empty)" @onclick='() => activeTab = "notes"'>@L10n.GetString("Worksite.Notes")</button>
             <button class="tab @(activeTab == "materials" ? "active" : string.Empty)" @onclick='() => activeTab = "materials"'>@L10n.GetString("Worksite.Materials")</button>
             <button class="tab @(activeTab == "hours" ? "active" : string.Empty)" @onclick='() => activeTab = "hours"'>@L10n.GetString("Worksite.WorkedHours")</button>
+            <button class="tab @(activeTab == "attendance" ? "active" : string.Empty)" @onclick='() => activeTab = "attendance"'>@L10n.GetString("Worksite.Attendance")</button>
             <button class="tab @(activeTab == "followup" ? "active" : string.Empty)" @onclick='() => activeTab = "followup"'>@L10n.GetString("Worksite.FollowUp")</button>
         </div>
 
@@ -157,6 +158,61 @@ else
             </div>
         }
 
+        @if (activeTab == "attendance")
+        {
+            <div class="card form-card attendance-card">
+                <h3>@L10n.GetString("Worksite.Attendance")</h3>
+
+                <div class="attendance-section">
+                    <label>@L10n.GetString("Worksite.ArrivalTime")</label>
+                    <div class="time-input-group">
+                        <input type="datetime-local" @bind="arrivalDateTime" />
+                        <button class="primary-btn" @onclick="RegisterArrival">@L10n.GetString("Worksite.SetArrival")</button>
+                    </div>
+                    @if (worksite.Attendance?.ArrivalTime is not null)
+                    {
+                        <div class="time-display">
+                            ✓ @worksite.Attendance.ArrivalTime.Value.ToString("dd/MM/yyyy HH:mm")
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="time-display empty">@L10n.GetString("Worksite.NotArrived")</div>
+                    }
+                </div>
+
+                <div class="attendance-section">
+                    <label>@L10n.GetString("Worksite.DepartureTime")</label>
+                    <div class="time-input-group">
+                        <input type="datetime-local" @bind="departureDateTime" />
+                        <button class="primary-btn" @onclick="RegisterDeparture">@L10n.GetString("Worksite.SetDeparture")</button>
+                    </div>
+                    @if (worksite.Attendance?.DepartureTime is not null)
+                    {
+                        <div class="time-display">
+                            ✓ @worksite.Attendance.DepartureTime.Value.ToString("dd/MM/yyyy HH:mm")
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="time-display empty">@L10n.GetString("Worksite.NotDeparted")</div>
+                    }
+                </div>
+
+                @if (worksite.Attendance?.ArrivalTime is not null && worksite.Attendance?.DepartureTime is not null)
+                {
+                    <div class="duration-info">
+                        <p><strong>Duration:</strong> @CalculateDuration(worksite.Attendance.ArrivalTime.Value, worksite.Attendance.DepartureTime.Value)</p>
+                    </div>
+                }
+
+                @if (worksite.Attendance is not null)
+                {
+                    <button class="ghost-btn" @onclick="ClearAllTimes">Clear Times</button>
+                }
+            </div>
+        }
+
         @if (activeTab == "followup")
         {
             <div class="cards">
@@ -220,6 +276,8 @@ else
     private string selectedWorker = string.Empty;
     private string selectedWorkerRole = string.Empty;
     private string workedHoursDescription = string.Empty;
+    private DateTime arrivalDateTime;
+    private DateTime departureDateTime;
 
     protected override void OnParametersSet()
     {
@@ -323,6 +381,45 @@ else
     {
         if (worksite is null) return;
         await Maps.OpenMapsForAddress(worksite.Address, worksite.PostalCode, worksite.City);
+    }
+
+    private void RegisterArrival()
+    {
+        if (worksite is null)
+        {
+            return;
+        }
+
+        State.RegisterArrival(worksite.Id, arrivalDateTime);
+        NotificationService.ShowSuccess("Arrival time registered");
+    }
+
+    private void RegisterDeparture()
+    {
+        if (worksite is null)
+        {
+            return;
+        }
+
+        State.RegisterDeparture(worksite.Id, departureDateTime);
+        NotificationService.ShowSuccess("Departure time registered");
+    }
+
+    private string CalculateDuration(DateTime arrival, DateTime departure)
+    {
+        var duration = departure - arrival;
+        return $"{(int)duration.TotalHours}h {duration.Minutes}m";
+    }
+
+    private void ClearAllTimes()
+    {
+        if (worksite is null)
+        {
+            return;
+        }
+
+        State.ClearAttendance(worksite.Id);
+        NotificationService.ShowSuccess("All times cleared");
     }
 }
 
@@ -433,6 +530,40 @@ else
 
 .sign-off-btn {
     width: 100%;
+}
+
+.attendance-card {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.attendance-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.time-input-group {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.time-display {
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+}
+
+.time-display.empty {
+    color: var(--danger);
+}
+
+.duration-info {
+    padding: 0.5rem;
+    border-radius: 8px;
+    background: #f0f9ff;
+    color: #0c4b33;
+    font-weight: 500;
 }
 
 @@media (max-width: 480px) {

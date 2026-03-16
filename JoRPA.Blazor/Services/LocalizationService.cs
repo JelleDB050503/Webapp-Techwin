@@ -96,6 +96,13 @@ public sealed class LocalizationService
         ("en", "Worksite.Hours") => "Hours",
         ("en", "Worksite.Role") => "Role",
         ("en", "Worksite.Description") => "Description",
+        ("en", "Worksite.Attendance") => "Attendance",
+        ("en", "Worksite.ArrivalTime") => "Arrival Time",
+        ("en", "Worksite.DepartureTime") => "Departure Time",
+        ("en", "Worksite.SetArrival") => "Register Arrival",
+        ("en", "Worksite.SetDeparture") => "Register Departure",
+        ("en", "Worksite.NotArrived") => "Not arrived yet",
+        ("en", "Worksite.NotDeparted") => "Still on site",
 
         // WORKSITE DETAIL - French
         ("fr", "Worksite.NotFound") => "Chantier non trouvé.",
@@ -120,6 +127,13 @@ public sealed class LocalizationService
         ("fr", "Worksite.Hours") => "Heures",
         ("fr", "Worksite.Role") => "Rôle",
         ("fr", "Worksite.Description") => "Description",
+        ("fr", "Worksite.Attendance") => "Présence",
+        ("fr", "Worksite.ArrivalTime") => "Heure d'Arrivée",
+        ("fr", "Worksite.DepartureTime") => "Heure de Départ",
+        ("fr", "Worksite.SetArrival") => "Enregistrer Arrivée",
+        ("fr", "Worksite.SetDeparture") => "Enregistrer Départ",
+        ("fr", "Worksite.NotArrived") => "Pas encore arrivé",
+        ("fr", "Worksite.NotDeparted") => "Toujours sur site",
 
         // WORKSITE DETAIL - Dutch
         ("nl", "Worksite.NotFound") => "Werkplaats niet gevonden.",
@@ -144,6 +158,13 @@ public sealed class LocalizationService
         ("nl", "Worksite.Hours") => "Uren",
         ("nl", "Worksite.Role") => "Rol",
         ("nl", "Worksite.Description") => "Beschrijving",
+        ("nl", "Worksite.Attendance") => "Aanwezigheid",
+        ("nl", "Worksite.ArrivalTime") => "Aankomsttijd",
+        ("nl", "Worksite.DepartureTime") => "Vertrektijd",
+        ("nl", "Worksite.SetArrival") => "Aankomst Registreren",
+        ("nl", "Worksite.SetDeparture") => "Vertrek Registreren",
+        ("nl", "Worksite.NotArrived") => "Nog niet aangekomen",
+        ("nl", "Worksite.NotDeparted") => "Nog op de werf",
 
         // ROLE SELECTION - English
         ("en", "Role.Title") => "Select your role",

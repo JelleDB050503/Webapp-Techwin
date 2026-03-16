@@ -120,6 +120,63 @@ public sealed class AppState
         worksite.WorkedHours.Remove(workedHours);
     }
 
+    public void RegisterArrival(string worksiteId, DateTime arrivalTime)
+    {
+        var worksite = GetWorksite(worksiteId);
+        if (worksite is null)
+        {
+            return;
+        }
+
+        if (worksite.Attendance is null)
+        {
+            worksite.Attendance = new WorksiteAttendance
+            {
+                Id = Guid.NewGuid().ToString(),
+                ArrivalTime = arrivalTime,
+                DepartureTime = null
+            };
+        }
+        else
+        {
+            worksite.Attendance.ArrivalTime = arrivalTime;
+        }
+    }
+
+    public void RegisterDeparture(string worksiteId, DateTime departureTime)
+    {
+        var worksite = GetWorksite(worksiteId);
+        if (worksite is null)
+        {
+            return;
+        }
+
+        if (worksite.Attendance is null)
+        {
+            worksite.Attendance = new WorksiteAttendance
+            {
+                Id = Guid.NewGuid().ToString(),
+                ArrivalTime = null,
+                DepartureTime = departureTime
+            };
+        }
+        else
+        {
+            worksite.Attendance.DepartureTime = departureTime;
+        }
+    }
+
+    public void ClearAttendance(string worksiteId)
+    {
+        var worksite = GetWorksite(worksiteId);
+        if (worksite is null)
+        {
+            return;
+        }
+
+        worksite.Attendance = null;
+    }
+
     public void SaveSignature(string worksiteId, string customerName, string signatureData)
     {
         var worksite = GetWorksite(worksiteId);

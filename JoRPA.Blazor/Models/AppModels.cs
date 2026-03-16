@@ -79,6 +79,13 @@ public sealed class WorkedHours
     public string? Description { get; init; }
 }
 
+public sealed class WorksiteAttendance
+{
+    public required string Id { get; init; }
+    public DateTime? ArrivalTime { get; set; }
+    public DateTime? DepartureTime { get; set; }
+}
+
 public sealed class Worksite
 {
     public required string Id { get; init; }
@@ -95,6 +102,7 @@ public sealed class Worksite
     public required List<Note> Notes { get; init; }
     public required List<Material> Materials { get; init; }
     public List<WorkedHours> WorkedHours { get; init; } = [];
+    public WorksiteAttendance? Attendance { get; set; }
     public string? CustomerName { get; set; }
     public string? SignatureData { get; set; }
 }
