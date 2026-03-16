@@ -1,0 +1,128 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<canvas @ref="canvasElement" id="@CanvasId" class="signature-canvas"
+        @onmousedown="HandleMouseDown" @onmousemove="HandleMouseMove" @onmouseup="HandleMouseUp" @onmouseleave="HandleMouseUp"
+        @ontouchstart="HandleTouchStart" @ontouchmove="HandleTouchMove" @ontouchend="HandleTouchEnd" />
+
+@code {
+    [Parameter]
+    public string CanvasId { get; set; } = "signatureCanvas";
+
+    [Parameter]
+    public EventCallback<bool> OnSignatureChanged { get; set; }
+
+    private ElementReference canvasElement;
+    private bool isDrawing = false;
+    private double lastX = 0;
+    private double lastY = 0;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await InitializeCanvas();
+        }
+    }
+
+    private async Task InitializeCanvas()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("SignaturePad.initializeCanvas", canvasElement);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error initializing canvas: {ex.Message}");
+        }
+    }
+
+    private async Task HandleMouseDown(MouseEventArgs e)
+    {
+        isDrawing = true;
+        lastX = e.ClientX;
+        lastY = e.ClientY;
+        await JS.InvokeVoidAsync("SignaturePad.startDrawing", canvasElement, e.ClientX, e.ClientY);
+    }
+
+    private async Task HandleMouseMove(MouseEventArgs e)
+    {
+        if (!isDrawing) return;
+        await JS.InvokeVoidAsync("SignaturePad.draw", canvasElement, e.ClientX, e.ClientY);
+        await OnSignatureChanged.InvokeAsync(true);
+    }
+
+    private async Task HandleMouseUp()
+    {
+        isDrawing = false;
+        await JS.InvokeVoidAsync("SignaturePad.endDrawing", canvasElement);
+    }
+
+    private async Task HandleTouchStart(TouchEventArgs e)
+    {
+        isDrawing = true;
+        if (e.Touches.Length > 0)
+        {
+            lastX = e.Touches[0].ClientX;
+            lastY = e.Touches[0].ClientY;
+            await JS.InvokeVoidAsync("SignaturePad.startDrawing", canvasElement, e.Touches[0].ClientX, e.Touches[0].ClientY);
+        }
+    }
+
+    private async Task HandleTouchMove(TouchEventArgs e)
+    {
+        if (!isDrawing || e.Touches.Length == 0) return;
+        await JS.InvokeVoidAsync("SignaturePad.draw", canvasElement, e.Touches[0].ClientX, e.Touches[0].ClientY);
+        await OnSignatureChanged.InvokeAsync(true);
+    }
+
+    private async Task HandleTouchEnd(TouchEventArgs e)
+    {
+        isDrawing = false;
+        await JS.InvokeVoidAsync("SignaturePad.endDrawing", canvasElement);
+    }
+
+    public async Task<string> GetSignatureData()
+    {
+        return await JS.InvokeAsync<string>("SignaturePad.getSignatureData", canvasElement);
+    }
+
+    public async Task Clear()
+    {
+        await JS.InvokeVoidAsync("SignaturePad.clearCanvas", canvasElement);
+        await OnSignatureChanged.InvokeAsync(false);
+    }
+
+    public async Task<bool> HasSignature()
+    {
+        return await JS.InvokeAsync<bool>("SignaturePad.hasSignature", canvasElement);
+    }
+
+    async ValueTask IAsyncDisposable.DisposeAsync()
+    {
+        // Cleanup if needed
+        await Task.CompletedTask;
+    }
+}
+
+<style>
+.signature-canvas {
+    width: 100%;
+    height: 200px;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    background: white;
+    cursor: crosshair;
+    display: block;
+    margin-bottom: 0.75rem;
+    touch-action: none;
+}
+
+@@media (max-width: 480px) {
+    .signature-canvas {
+        height: 250px;
+    }
+}
+</style>
+
+

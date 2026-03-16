@@ -1,6 +1,7 @@
 @page "/worksite/{Id}/signature"
 @using JoRPA.Blazor.Models
 @using JoRPA.Blazor.Services
+@using JoRPA.Blazor.Components
 @inject AppState State
 @inject NotificationService NotificationService
 @inject NavigationManager Nav
@@ -89,9 +90,7 @@ else
                 <div class="signature-section">
                     <h3>@L10n.GetString("Signature.SignatureTitle")</h3>
                     <p class="signature-hint">@L10n.GetString("Signature.SignBelow")</p>
-                    <canvas @ref="signatureCanvas" id="signatureCanvas" class="signature-canvas" 
-                            @onmousedown="StartSignature" @onmousemove="DrawSignature" @onmouseup="EndSignature" 
-                            @ontouchstart="HandleTouchStart" @ontouchmove="HandleTouchMove" @ontouchend="EndSignature" />
+                    <SignaturePad @ref="signaturePad" OnSignatureChanged="@HandleSignatureChanged" />
                     <button class="ghost-btn" @onclick="ClearSignature">@L10n.GetString("Signature.ClearSig")</button>
                 </div>
 
@@ -121,12 +120,11 @@ else
     private Worksite? worksite;
     private string customerName = string.Empty;
     private bool acceptanceConfirmed = false;
-    private bool isDrawing = false;
     private bool hasSignature = false;
     private bool showConfirmation = false;
     private DateTime signingTime = DateTime.Now;
-    private ElementReference signatureCanvas;
-    
+    private SignaturePad? signaturePad;
+
     private bool CanConfirm => !string.IsNullOrWhiteSpace(customerName) && acceptanceConfirmed && hasSignature;
 
     protected override void OnParametersSet()
@@ -135,62 +133,32 @@ else
         customerName = worksite?.CustomerName ?? string.Empty;
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    private void HandleSignatureChanged(bool hasSig)
     {
-        if (firstRender && acceptanceConfirmed)
+        hasSignature = hasSig;
+        StateHasChanged();
+    }
+
+    private async Task ClearSignature()
+    {
+        if (signaturePad != null)
         {
-            await InitializeCanvas();
+            await signaturePad.Clear();
+            hasSignature = false;
         }
     }
 
-    private async Task InitializeCanvas()
+    private async Task Confirm()
     {
-        await Task.Delay(100);
-        // Canvas will be initialized on first touch/mouse
-    }
-
-    private void StartSignature(MouseEventArgs e)
-    {
-        isDrawing = true;
-    }
-
-    private async Task DrawSignature(MouseEventArgs e)
-    {
-        if (!isDrawing) return;
-        hasSignature = true;
-        await Task.CompletedTask;
-    }
-
-    private void EndSignature()
-    {
-        isDrawing = false;
-    }
-
-    private void HandleTouchStart()
-    {
-        isDrawing = true;
-        hasSignature = true;
-    }
-
-    private void HandleTouchMove()
-    {
-        // Touch move handled by browser
-    }
-
-    private void ClearSignature()
-    {
-        hasSignature = false;
-        // Camera would clear canvas
-    }
-
-    private void Confirm()
-    {
-        if (worksite is null || !CanConfirm)
+        if (worksite is null || !CanConfirm || signaturePad is null)
         {
             return;
         }
 
-        var signatureData = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes($"Signature by {customerName} on {DateTime.Now:yyyy-MM-dd HH:mm:ss}"));
+        // Get signature image data from pad
+        var signatureData = await signaturePad.GetSignatureData();
+
+        // Save the signature (image data as base64 PNG)
         State.SaveSignature(worksite.Id, customerName.Trim(), signatureData);
         State.UpdateWorksiteStatus(worksite.Id, WorksiteStatus.Completed);
         
