@@ -512,6 +512,33 @@ select {
     color: #fff;
 }
 
+.maps-header-btn {
+    background: rgba(255, 255, 255, 0.95);
+    border: 2px solid var(--primary);
+    border-radius: 50%;
+    width: 48px;
+    height: 48px;
+    min-height: auto;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.maps-header-btn:hover {
+    background: var(--primary);
+    color: white;
+    transform: scale(1.1);
+}
+
+.maps-header-btn:active {
+    transform: scale(0.95);
+}
+
 @media (max-width: 700px) {
     .toolbar {
         grid-template-columns: 1fr;

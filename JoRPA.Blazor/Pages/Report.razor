@@ -4,6 +4,7 @@
 @inject AppState State
 @inject NavigationManager Nav
 @inject LocalizationService L10n
+@inject MapsService Maps
 
 <PageTitle>Worksite Report</PageTitle>
 
@@ -20,7 +21,7 @@ else
                 <h1>@L10n.GetString("Report.Title")</h1>
                 <p>@worksite.Address</p>
             </div>
-            <button class="primary-btn" @onclick='() => Nav.NavigateTo("/dashboard")'>✓ @L10n.GetString("Report.Done")</button>
+            <button class="maps-header-btn" @onclick="@(async () => await OpenMapsReport())" title="Open in Google Maps">📍</button>
         </header>
 
         <!-- Status Banner -->
@@ -234,6 +235,12 @@ else
         WorksiteStatus.InProgress => "Work in Progress",
         _ => "Work Report"
     };
+
+    private async Task OpenMapsReport()
+    {
+        if (worksite is null) return;
+        await Maps.OpenMapsForAddress(worksite.Address, worksite.PostalCode, worksite.City);
+    }
 }
 
 <style>

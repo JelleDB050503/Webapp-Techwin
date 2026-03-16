@@ -5,6 +5,7 @@
 @inject NotificationService NotificationService
 @inject NavigationManager Nav
 @inject LocalizationService L10n
+@inject MapsService Maps
 
 <PageTitle>Worksite Detail</PageTitle>
 
@@ -236,18 +237,8 @@ else
  // TODO: make the map work
     private async Task OpenMapsDetail()
     {
-        if (worksite is null)
-        {
-            return;
-        }
-
-        var fullAddress = $"{worksite.Address}, {worksite.PostalCode} {worksite.City}";
-        var mapsUrl = $"https://maps.google.com/?q={Uri.EscapeDataString(fullAddress)}";
-        await Task.Run(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-        {
-            FileName = mapsUrl,
-            UseShellExecute = true
-        }));
+        if (worksite is null) return;
+        await Maps.OpenMapsForAddress(worksite.Address, worksite.PostalCode, worksite.City);
     }
 }
 

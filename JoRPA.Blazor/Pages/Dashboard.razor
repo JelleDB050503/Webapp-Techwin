@@ -4,6 +4,7 @@
 @inject AppState State
 @inject NavigationManager Nav
 @inject LocalizationService L10n
+@inject MapsService Maps
 
 <PageTitle>Dashboard</PageTitle>
 
@@ -86,13 +87,7 @@
 
     private async Task OpenMaps(Worksite worksite)
     {
-        var fullAddress = $"{worksite.Address}, {worksite.PostalCode} {worksite.City}";
-        var mapsUrl = $"https://maps.google.com/?q={Uri.EscapeDataString(fullAddress)}";
-        await Task.Run(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-        {
-            FileName = mapsUrl,
-            UseShellExecute = true
-        }));
+        await Maps.OpenMapsForAddress(worksite.Address, worksite.PostalCode, worksite.City);
     }
 }
 

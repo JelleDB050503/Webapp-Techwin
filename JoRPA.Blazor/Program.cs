@@ -11,5 +11,6 @@ builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.
 builder.Services.AddSingleton<AppState>();
 builder.Services.AddSingleton<NotificationService>();
 builder.Services.AddSingleton<LocalizationService>();
+builder.Services.AddScoped<MapsService>();
 
 await builder.Build().RunAsync();
