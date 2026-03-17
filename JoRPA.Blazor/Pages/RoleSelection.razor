@@ -11,16 +11,29 @@
     <div class="auth-card role-card">
         <h1>@(State.CurrentUser?.Name ?? "User")</h1>
         <p class="subtitle">@L10n.GetString("Role.Title")</p>
+        <p class="debug-info" style="font-size: 0.8rem; color: #999;">Beschikbare rollen: @(AvailableRoles?.Count ?? 0)</p>
 
-        <button class="role-btn" @onclick='() => SelectRole("Installer", L10n.GetString("Role.Installer"))'>@L10n.GetString("Role.Installer")</button>
-        <button class="role-btn" @onclick='() => SelectRole("Team Leader", L10n.GetString("Role.TeamLeader"))'>@L10n.GetString("Role.TeamLeader")</button>
-        <button class="role-btn" @onclick='() => SelectRole("Backoffice", L10n.GetString("Role.Backoffice"))'>@L10n.GetString("Role.Backoffice")</button>
+        @if (AvailableRoles != null && AvailableRoles.Count > 0)
+        {
+            @foreach (var role in AvailableRoles)
+            {
+                <button class="role-btn" @onclick='() => SelectRole(role, GetLocalizedRoleName(role))'>
+                    @GetRoleEmoji(role) @GetLocalizedRoleName(role)
+                </button>
+            }
+        }
+        else
+        {
+            <p class="no-roles">No roles available</p>
+        }
 
         <button class="ghost-btn" @onclick="BackToLogin">@L10n.GetString("Role.BackToLogin")</button>
     </div>
 </section>
 
 @code {
+    private List<string> AvailableRoles => State.CurrentUser?.Roles ?? [];
+
     protected override void OnInitialized()
     {
         if (State.CurrentUser is null)
@@ -41,4 +54,29 @@
         State.Logout();
         Nav.NavigateTo("/", replace: true);
     }
+
+    private string GetLocalizedRoleName(string role) => role switch
+    {
+        "Installer" => L10n.GetString("Role.Installer"),
+        "Team Leader" => L10n.GetString("Role.TeamLeader"),
+        "Backoffice" => L10n.GetString("Role.Backoffice"),
+        _ => role
+    };
+
+    private string GetRoleEmoji(string role) => role switch
+    {
+        "Installer" => "👷",
+        "Team Leader" => "👔",
+        "Backoffice" => "💼",
+        _ => "👤"
+    };
 }
+
+<style>
+    .no-roles {
+        color: var(--gray);
+        text-align: center;
+        padding: 2rem 0;
+    }
+</style>
+

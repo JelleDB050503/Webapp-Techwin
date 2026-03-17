@@ -16,12 +16,18 @@
 				<button type="button" class="role-switch-btn" @onclick="ToggleRoleMenu" title="Switch role">
 					@CurrentRoleDisplay ▼
 				</button>
-				@if (ShowRoleMenu)
+				<div style="font-size: 0.7rem; color: #666; position: absolute; top: 100%; left: 0; margin-top: 0.25rem; white-space: nowrap;">
+					Debug: @string.Join(", ", AvailableRoles) | Current: @State.CurrentRole
+				</div>
+				@if (ShowRoleMenu && SwitchableRoles.Any())
 				{
 					<div class="role-menu">
-						<button class="role-menu-item @(State.CurrentRole == "Installer" ? "active" : "")" @onclick='() => SwitchRole("Installer")'>👷 Installer</button>
-						<button class="role-menu-item @(State.CurrentRole == "Team Leader" ? "active" : "")" @onclick='() => SwitchRole("Team Leader")'>👔 Team Leader</button>
-						<button class="role-menu-item @(State.CurrentRole == "Backoffice" ? "active" : "")" @onclick='() => SwitchRole("Backoffice")'>💼 Backoffice</button>
+						@foreach (var role in SwitchableRoles)
+						{
+							<button class="role-menu-item" @onclick='() => SwitchRole(role)'>
+								@GetRoleEmoji(role) @GetLocalizedRoleName(role)
+							</button>
+						}
 					</div>
 				}
 			</div>
@@ -37,6 +43,8 @@
 @code {
 	private bool ShouldShowLogout => State.CurrentUser is not null && !IsLoginPage() && !IsRoleSelectionPage();
 	private bool ShowRoleMenu = false;
+	private List<string> AvailableRoles => State.CurrentUser?.Roles ?? [];
+	private List<string> SwitchableRoles => AvailableRoles.Where(r => r != State.CurrentRole).ToList();
 
 	private string CurrentRoleDisplay => State.CurrentRole switch
 	{
@@ -107,6 +115,22 @@
 		NotificationService.ShowInfo(L10n.GetString("Notify.LoggedOut"));
 		Nav.NavigateTo("/", replace: true);
 	}
+
+	private string GetLocalizedRoleName(string role) => role switch
+	{
+		"Installer" => L10n.GetString("Role.Installer"),
+		"Team Leader" => L10n.GetString("Role.TeamLeader"),
+		"Backoffice" => L10n.GetString("Role.Backoffice"),
+		_ => role
+	};
+
+	private string GetRoleEmoji(string role) => role switch
+	{
+		"Installer" => "👷",
+		"Team Leader" => "👔",
+		"Backoffice" => "💼",
+		_ => "👤"
+	};
 
 	public void Dispose()
 	{

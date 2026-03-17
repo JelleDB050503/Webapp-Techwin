@@ -6,6 +6,7 @@ public sealed class User
     public required string Name { get; init; }
     public required string Initials { get; init; }
     public required string Pin { get; init; }
+    public required List<string> Roles { get; init; }
 }
 
 public enum ProjectType
@@ -119,10 +120,10 @@ public static class SeedData
 {
     public static readonly IReadOnlyList<User> Users =
     [
-        new() { Id = "1", Name = "Jan Pieters", Initials = "JP", Pin = "1234" },
-        new() { Id = "2", Name = "Marc Dubois", Initials = "MD", Pin = "1234" },
-        new() { Id = "3", Name = "Lisa Claeys", Initials = "LC", Pin = "1234" },
-        new() { Id = "4", Name = "Tom Vandenberghe", Initials = "TV", Pin = "1234" }
+        new() { Id = "1", Name = "Jan Pieters", Initials = "JP", Pin = "1234", Roles = ["Installer", "Team Leader"] },
+        new() { Id = "2", Name = "Marc Dubois", Initials = "MD", Pin = "1234", Roles = ["Installer"] },
+        new() { Id = "3", Name = "Lisa Claeys", Initials = "LC", Pin = "1234", Roles = ["Installer", "Team Leader", "Backoffice"] },
+        new() { Id = "4", Name = "Tom Vandenberghe", Initials = "TV", Pin = "1234", Roles = ["Team Leader", "Backoffice"] }
     ];
 
     public static readonly IReadOnlyList<Article> Articles =
