@@ -30,7 +30,7 @@
     <div class="cards">
         @foreach (var worksite in FilteredWorksites)
         {
-            <div class="card worksite-card-container">
+            <div class="card worksite-card-container @(worksite.Status == WorksiteStatus.Completed ? "completed" : string.Empty)">
                 <button class="card worksite-card" @onclick='() => Nav.NavigateTo($"/worksite/{worksite.Id}")'>
                     <h3>@worksite.Address</h3>
                     <p>@worksite.PostalCode @worksite.City</p>
@@ -96,6 +96,24 @@
     position: relative;
     padding: 0;
     overflow: visible;
+}
+
+.worksite-card-container.completed {
+    opacity: 0.75;
+}
+
+.worksite-card-container.completed .card {
+    background: linear-gradient(135deg, #d1fae5 0%, #ecfdf5 100%);
+    border-left: 4px solid #10b981;
+}
+
+.worksite-card-container.completed .card:hover {
+    background: linear-gradient(135deg, #a7f3d0 0%, #d1fae5 100%);
+}
+
+.worksite-card-container.completed small {
+    color: #047857;
+    font-weight: 600;
 }
 
 .worksite-card-container .card {

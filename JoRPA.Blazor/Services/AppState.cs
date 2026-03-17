@@ -201,6 +201,17 @@ public sealed class AppState
         worksite.Status = status;
     }
 
+    public void ReopenWorksite(string worksiteId)
+    {
+        var worksite = GetWorksite(worksiteId);
+        if (worksite is null || worksite.Status != WorksiteStatus.Completed)
+        {
+            return;
+        }
+
+        worksite.Status = WorksiteStatus.InProgress;
+    }
+
     // Photo management
     public void AddPhoto(string worksiteId, string itemId, string base64ImageData)
     {
