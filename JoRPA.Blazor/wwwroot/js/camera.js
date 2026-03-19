@@ -6,19 +6,12 @@
 window.CameraInterop = {
     takePhoto: async function (videoElementId, canvasElementId) {
         try {
-            const videoElement = document.getElementById(videoElementId);
-            if (!videoElement) {
-                return {
-                    success: false,
-                    error: `Video element with id '${videoElementId}' not found in DOM`
-                };
-            }
-
             const stream = await navigator.mediaDevices.getUserMedia({
                 video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
                 audio: false
             });
 
+            const videoElement = document.getElementById(videoElementId);
             videoElement.srcObject = stream;
 
             return {
@@ -37,21 +30,7 @@ window.CameraInterop = {
     captureFrame: function (videoElementId, canvasElementId) {
         try {
             const videoElement = document.getElementById(videoElementId);
-            if (!videoElement) {
-                return {
-                    success: false,
-                    error: `Video element with id '${videoElementId}' not found in DOM`
-                };
-            }
-
             const canvasElement = document.getElementById(canvasElementId);
-            if (!canvasElement) {
-                return {
-                    success: false,
-                    error: `Canvas element with id '${canvasElementId}' not found in DOM`
-                };
-            }
-
             const ctx = canvasElement.getContext('2d');
 
             canvasElement.width = videoElement.videoWidth;
@@ -74,9 +53,6 @@ window.CameraInterop = {
     stopCamera: function (videoElementId) {
         try {
             const videoElement = document.getElementById(videoElementId);
-            if (!videoElement) {
-                return { success: true }; // Element already gone, no need to stop
-            }
 
             const stream = videoElement.srcObject;
             if (stream) {

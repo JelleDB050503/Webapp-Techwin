@@ -89,7 +89,7 @@ else
             <div class="cards">
                 @foreach (var item in GetFilteredAndSortedItems())
                 {
-                    <button class="card item-card @item.Status.ToString().ToLower()" @onclick='() => Nav.NavigateTo($"/worksite/{worksite.Id}/items/{item.Id}")'>
+                    <button class="card" @onclick='() => Nav.NavigateTo($"/worksite/{worksite.Id}/items/{item.Id}")'>
                         <h3>@item.Description</h3>
                         <p>@item.Floor | @item.Location | qty @item.Quantity</p>
                         <small>@item.Status</small>
@@ -305,14 +305,9 @@ else
             }
             else
             {
-                <div class="button-row">
-                    <button class="accent-btn" @onclick='() => Nav.NavigateTo($"/worksite/{worksite.Id}/report")'>
-                        📄 View Completion Report
-                    </button>
-                    <button class="ghost-btn" @onclick="ReopenWorksite" title="Reopen for additional checks">
-                        🔄 Reopen
-                    </button>
-                </div>
+                <button class="accent-btn" @onclick='() => Nav.NavigateTo($"/worksite/{worksite.Id}/report")'>
+                    📄 View Completion Report
+                </button>
             }
         </div>
     </section>
@@ -433,18 +428,6 @@ else
 
         NotificationService.ShowInfo("Please have the customer review and sign the work");
         Nav.NavigateTo($"/worksite/{worksite.Id}/signature");
-    }
-
-    private void ReopenWorksite()
-    {
-        if (worksite is null)
-        {
-            return;
-        }
-
-        State.ReopenWorksite(worksite.Id);
-        NotificationService.ShowInfo("Worksite reopened for additional checks");
-        StateHasChanged();
     }
 
 
@@ -576,52 +559,6 @@ else
     transform: scale(0.95);
 }
 
-.item-card {
-    transition: all 0.2s ease;
-}
-
-.item-card.pending {
-    border-left: 4px solid #3b82f6;
-    background: linear-gradient(135deg, #eff6ff 0%, #f0f9ff 100%);
-}
-
-.item-card.pending:hover {
-    background: linear-gradient(135deg, #dbeafe 0%, #eff6ff 100%);
-}
-
-.item-card.pending small {
-    color: #1e40af;
-    font-weight: 600;
-}
-
-.item-card.installed {
-    border-left: 4px solid #10b981;
-    background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
-}
-
-.item-card.installed:hover {
-    background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
-}
-
-.item-card.installed small {
-    color: #047857;
-    font-weight: 600;
-}
-
-.item-card.issue {
-    border-left: 4px solid #ef4444;
-    background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
-}
-
-.item-card.issue:hover {
-    background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
-}
-
-.item-card.issue small {
-    color: #991b1b;
-    font-weight: 600;
-}
-
 .maps-header-btn {
     border-color: var(--accent);
     color: var(--accent);
@@ -696,16 +633,6 @@ else
     margin-top: 1.5rem;
 }
 
-.button-row {
-    display: flex;
-    gap: 1rem;
-    width: 100%;
-}
-
-.button-row button {
-    flex: 1;
-    min-height: 44px;
-}
 
 .sign-off-btn {
     width: 100%;

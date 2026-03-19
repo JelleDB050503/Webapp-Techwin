@@ -11,9 +11,8 @@
     <div class="auth-card role-card">
         <h1>@(State.CurrentUser?.Name ?? "User")</h1>
         <p class="subtitle">@L10n.GetString("Role.Title")</p>
-        <p class="debug-info" style="font-size: 0.8rem; color: #999;">Beschikbare rollen: @(AvailableRoles?.Count ?? 0)</p>
 
-        @if (AvailableRoles != null && AvailableRoles.Count > 0)
+        @if (AvailableRoles.Any())
         {
             @foreach (var role in AvailableRoles)
             {

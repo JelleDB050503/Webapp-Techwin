@@ -16,9 +16,6 @@
 				<button type="button" class="role-switch-btn" @onclick="ToggleRoleMenu" title="Switch role">
 					@CurrentRoleDisplay ▼
 				</button>
-				<div style="font-size: 0.7rem; color: #666; position: absolute; top: 100%; left: 0; margin-top: 0.25rem; white-space: nowrap;">
-					Debug: @string.Join(", ", AvailableRoles) | Current: @State.CurrentRole
-				</div>
 				@if (ShowRoleMenu && SwitchableRoles.Any())
 				{
 					<div class="role-menu">

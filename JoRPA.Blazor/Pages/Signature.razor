@@ -6,7 +6,6 @@
 @inject NotificationService NotificationService
 @inject NavigationManager Nav
 @inject LocalizationService L10n
-@inject MapsService Maps
 
 <PageTitle>Customer Sign-off</PageTitle>
 
@@ -23,7 +22,7 @@ else
                 <h1>@L10n.GetString("Signature.Title")</h1>
                 <p>@worksite.Address</p>
             </div>
-            <button class="maps-header-btn" @onclick="@(async () => await OpenMapsSig())" title="Open in Google Maps">📍</button>
+            <span></span>
         </header>
 
         <div class="card form-card acceptance-form">
@@ -173,12 +172,6 @@ else
     {
         if (worksite is null) return;
         Nav.NavigateTo($"/worksite/{worksite.Id}/report");
-    }
-
-    private async Task OpenMapsSig()
-    {
-        if (worksite is null) return;
-        await Maps.OpenMapsForAddress(worksite.Address, worksite.PostalCode, worksite.City);
     }
 }
 

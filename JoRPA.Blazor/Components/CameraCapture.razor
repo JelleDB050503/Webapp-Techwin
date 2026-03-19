@@ -21,7 +21,7 @@
     @if (IsCapturing)
     {
         <div class="camera-view">
-            <video id="videoElement" @ref="videoElement" autoplay playsinline style="width: 100%; height: auto;"></video>
+            <video @ref="videoElement" autoplay playsinline style="width: 100%; height: auto;"></video>
             <div class="camera-controls">
                 <button class="accent-btn" @onclick="CapturePhoto">📸 @L10n.GetString("Camera.Capture")</button>
                 <button class="ghost-btn" @onclick="StopCamera">@L10n.GetString("Camera.Cancel")</button>
@@ -40,7 +40,7 @@
         </div>
     }
     
-    <canvas id="canvasElement" @ref="canvasElement" style="display: none;"></canvas>
+    <canvas @ref="canvasElement" style="display: none;"></canvas>
 </div>
 
 @code {
@@ -56,7 +56,7 @@
     private async Task StartCamera()
     {
         IsCapturing = true;
-        await Task.Delay(200); // Wait for render to complete
+        await Task.Delay(100); // Wait for render
 
         try
         {
