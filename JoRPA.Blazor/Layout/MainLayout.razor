@@ -96,7 +96,7 @@
 	{
 		if (State.CurrentUser is null && !IsLoginPage())
 		{
-			Nav.NavigateTo("/", replace: true);
+			Nav.NavigateTo(AppRoutes.RoleSelection, replace: true);
 		}
 	}
 

@@ -29,7 +29,7 @@ else
 {
     <section class="screen app-screen">
         <header class="topbar">
-            <button class="ghost-btn" @onclick='() => Nav.NavigateTo($"/worksite/{Id}")'>@L10n.GetString("Worksite.Back")</button>
+            <button class="ghost-btn" @onclick='() => Nav.NavigateTo(AppRoutes.WorksiteDetail(Id))'>@L10n.GetString("Worksite.Back")</button>
             <div>
                 <h1>@item.Description</h1>
                 <p>@item.Location</p>
@@ -160,6 +160,6 @@ else
         State.UpdateItemStatus(worksite.Id, item.Id, status, remark, []);
         NotificationService.ShowSuccess("Registration saved successfully!");
         // Navigeert terug naar werkplaats-detailpagina
-        Nav.NavigateTo($"/worksite/{worksite.Id}");
+        Nav.NavigateTo(AppRoutes.WorksiteDetail(worksite.Id));
     }
 }

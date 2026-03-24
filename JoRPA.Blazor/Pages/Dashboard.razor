@@ -42,7 +42,7 @@
         @foreach (var worksite in FilteredWorksites)
         {
             <div class="card worksite-card-container @(worksite.Status == WorksiteStatus.Completed ? "completed" : string.Empty)">
-                <button class="card worksite-card" @onclick='() => Nav.NavigateTo($"/worksite/{worksite.Id}")'>
+                <button class="card worksite-card" @onclick='() => Nav.NavigateTo(AppRoutes.WorksiteDetail(worksite.Id))'>
                     <h3>@worksite.Address</h3>
                     <p>@worksite.PostalCode @worksite.City</p>
                     <p>@worksite.ContactPerson</p>
@@ -63,8 +63,10 @@
 @code {
     private string activeFilter = "Today";
     private string searchQuery = string.Empty;
-    private const string Today = "2026-03-13";
-    private const string Tomorrow = "2026-03-14";
+    
+    // Dynamic date properties that update based on current date
+    private string Today => DateTime.Today.ToString("yyyy-MM-dd");
+    private string Tomorrow => DateTime.Today.AddDays(1).ToString("yyyy-MM-dd");
 
     // LINQ-keten voor gefilterde werkplaatsen: eerst datumfilter, dan zoekfilter toepassen
     private IEnumerable<Worksite> FilteredWorksites => State.Worksites.Where(MatchesFilter).Where(MatchesSearch);
@@ -74,7 +76,7 @@
         // Bescherm dashboard-pagina: als geen gebruiker ingelogd is, terug naar login
         if (State.CurrentUser is null)
         {
-            Nav.NavigateTo("/");
+            Nav.NavigateTo(AppRoutes.RoleSelection);
         }
     }
 

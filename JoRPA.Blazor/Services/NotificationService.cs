@@ -14,16 +14,10 @@ public sealed class NotificationService
     /// </summary>
     /// <param name="message">Het weer te geven bericht</param>
     /// <param name="durationMs">Hoe lang de melding moet worden weergegeven in milliseconden (standaard: 3000)</param>
-    public void ShowSuccess(string message, int durationMs = 3000)
+    public void ShowSuccess(string message, int durationMs = -1)
     {
-        // Maak melding-object aan met unieke ID
-        AddNotification(new Notification
-        {
-            Id = Guid.NewGuid().ToString(),
-            Message = message,
-            Type = NotificationType.Success, // Groen icoon
-            DurationMs = durationMs
-        });
+        // durationMs = -1 betekent: use the default from NotificationDurations
+        ShowNotification(message, NotificationType.Success, durationMs == -1 ? NotificationDurations.Success : durationMs);
     }
 
     /// <summary>
@@ -31,16 +25,10 @@ public sealed class NotificationService
     /// </summary>
     /// <param name="message">Het foutbericht dat moet worden weergegeven</param>
     /// <param name="durationMs">Hoe lang de melding moet worden weergegeven in milliseconden (standaard: 5000)</param>
-    public void ShowError(string message, int durationMs = 5000)
+    public void ShowError(string message, int durationMs = -1)
     {
         // Fouten worden langer weergegeven (5 seconden) om gebruiker de kans te geven te lezen
-        AddNotification(new Notification
-        {
-            Id = Guid.NewGuid().ToString(),
-            Message = message,
-            Type = NotificationType.Error, // Rode icoon
-            DurationMs = durationMs
-        });
+        ShowNotification(message, NotificationType.Error, durationMs == -1 ? NotificationDurations.Error : durationMs);
     }
 
     /// <summary>
@@ -48,15 +36,9 @@ public sealed class NotificationService
     /// </summary>
     /// <param name="message">Het informatiebericht dat moet worden weergegeven</param>
     /// <param name="durationMs">Hoe lang de melding moet worden weergegeven in milliseconden (standaard: 3000)</param>
-    public void ShowInfo(string message, int durationMs = 3000)
+    public void ShowInfo(string message, int durationMs = -1)
     {
-        AddNotification(new Notification
-        {
-            Id = Guid.NewGuid().ToString(),
-            Message = message,
-            Type = NotificationType.Info,
-            DurationMs = durationMs
-        });
+        ShowNotification(message, NotificationType.Info, durationMs == -1 ? NotificationDurations.Info : durationMs);
     }
 
     /// <summary>
@@ -64,13 +46,21 @@ public sealed class NotificationService
     /// </summary>
     /// <param name="message">Het waarschuwingsbericht dat moet worden weergegeven</param>
     /// <param name="durationMs">Hoe lang de melding moet worden weergegeven in milliseconden (standaard: 4000)</param>
-    public void ShowWarning(string message, int durationMs = 4000)
+    public void ShowWarning(string message, int durationMs = -1)
+    {
+        ShowNotification(message, NotificationType.Warning, durationMs == -1 ? NotificationDurations.Warning : durationMs);
+    }
+
+    /// <summary>
+    /// Private helper method om duplication in Show* methods te voorkomen
+    /// </summary>
+    private void ShowNotification(string message, NotificationType type, int durationMs)
     {
         AddNotification(new Notification
         {
             Id = Guid.NewGuid().ToString(),
             Message = message,
-            Type = NotificationType.Warning,
+            Type = type,
             DurationMs = durationMs
         });
     }

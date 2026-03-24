@@ -199,6 +199,6 @@ else
     private void GoToReport()
     {
         if (worksite is null) return;
-        Nav.NavigateTo($"/worksite/{worksite.Id}/report");
+        Nav.NavigateTo(AppRoutes.WorksiteReport(worksite.Id));
     }
 }

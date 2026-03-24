@@ -187,6 +187,6 @@
 
 		State.SetCurrentUser(selectedUser);
 		NotificationService.ShowSuccess(L10n.Format("Notify.Welcome", selectedUser.Name));
-		Nav.NavigateTo("/role");
+		Nav.NavigateTo(AppRoutes.RoleSelection);
 	}
 }

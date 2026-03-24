@@ -28,7 +28,7 @@ else
 {
     <section class="screen app-screen">
         <header class="topbar">
-            <button class="ghost-btn" @onclick='() => Nav.NavigateTo($"/worksite/{Id}")'>@L10n.GetString("Worksite.Back")</button>
+            <button class="ghost-btn" @onclick='() => Nav.NavigateTo(AppRoutes.WorksiteDetail(Id))'>@L10n.GetString("Worksite.Back")</button>
             <div>
                 <h1>@L10n.GetString("Report.Title")</h1>
                 <p>@worksite.Address</p>

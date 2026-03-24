@@ -30,7 +30,7 @@ else
 {
     <section class="screen app-screen">
         <header class="topbar">
-            <button class="ghost-btn" @onclick='() => Nav.NavigateTo("/dashboard")'>@L10n.GetString("Worksite.Back")</button>
+            <button class="ghost-btn" @onclick='() => Nav.NavigateTo(AppRoutes.Dashboard)'>@L10n.GetString("Worksite.Back")</button>
             <div>
                 <h1>@worksite.Address</h1>
                 <p>@worksite.PostalCode @worksite.City</p>
@@ -102,7 +102,7 @@ else
             <div class="cards">
                 @foreach (var item in GetFilteredAndSortedItems())
                 {
-                    <button class="card" @onclick='() => Nav.NavigateTo($"/worksite/{worksite.Id}/items/{item.Id}")'>
+                    <button class="card" @onclick='() => Nav.NavigateTo(AppRoutes.ItemRegistration(worksite.Id, item.Id))'>
                         <h3>@item.Description</h3>
                         <p>@item.Floor | @item.Location | qty @item.Quantity</p>
                         <small>@item.Status</small>
@@ -318,7 +318,7 @@ else
             }
             else
             {
-                <button class="accent-btn" @onclick='() => Nav.NavigateTo($"/worksite/{worksite.Id}/report")'>
+                <button class="accent-btn" @onclick='() => Nav.NavigateTo(AppRoutes.WorksiteReport(worksite.Id))'>  
                     📄 View Completion Report
                 </button>
             }
@@ -459,7 +459,7 @@ else
         }
 
         NotificationService.ShowInfo("Please have the customer review and sign the work");
-        Nav.NavigateTo($"/worksite/{worksite.Id}/signature");
+        Nav.NavigateTo(AppRoutes.WorksiteSignature(worksite.Id));
     }
 
     // Opent werkplaats-adres in Google Maps in nieuw tabblad

@@ -1,0 +1,66 @@
+@using System.Collections.Generic
+
+<div class="report-tabs">
+    @if (Tabs != null)
+    {
+        @foreach (var tab in Tabs)
+        {
+            <button 
+                class="tab @(ActiveTab == tab.Id ? "active" : "")" 
+                @onclick="@(() => HandleTabChange(tab.Id))"
+                type="button">
+                @if (!string.IsNullOrEmpty(tab.Label))
+                {
+                    <span>@tab.Label</span>
+                }
+                @if (tab.Count.HasValue && tab.Count > 0)
+                {
+                    <span> (@tab.Count)</span>
+                }
+            </button>
+        }
+    }
+</div>
+
+@code {
+    /// <summary>
+    /// List of tabs to display. Each tab has an Id, Label, and optional Count.
+    /// </summary>
+    [Parameter]
+    public List<TabDefinition>? Tabs { get; set; }
+
+    /// <summary>
+    /// Currently active tab ID.
+    /// </summary>
+    [Parameter]
+    public string? ActiveTab { get; set; }
+
+    /// <summary>
+    /// Callback when tab changes.
+    /// </summary>
+    [Parameter]
+    public EventCallback<string> OnTabChange { get; set; }
+
+    /// <summary>
+    /// Handles tab change by invoking the callback.
+    /// </summary>
+    private async Task HandleTabChange(string tabId)
+    {
+        await OnTabChange.InvokeAsync(tabId);
+    }
+
+    /// <summary>
+    /// Represents a single tab.
+    /// </summary>
+    public class TabDefinition
+    {
+        /// <summary>Unique identifier for the tab</summary>
+        public required string Id { get; init; }
+
+        /// <summary>Display label for the tab</summary>
+        public required string Label { get; init; }
+
+        /// <summary>Optional count to display next to label (e.g., item count)</summary>
+        public int? Count { get; init; }
+    }
+}
