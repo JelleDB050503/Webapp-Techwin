@@ -220,34 +220,41 @@ else
     private int followUpCount;
     private decimal totalCost;
 
+    // Wordt aangeroepen bij laden/wijziging van routes-parameters
+    // Berekent samenvattende statistieken voor werkplaatsrapport
     protected override void OnParametersSet()
     {
+        // Laad werkplaats vanuit AppState op basis van route-ID
         worksite = State.GetWorksite(Id);
         if (worksite is null)
         {
             return;
         }
 
-        installedCount = worksite.Items.Count(i => i.Status == ItemStatus.Installed);
-        issueCount = worksite.Items.Count(i => i.Status == ItemStatus.Issue);
-        followUpCount = worksite.Notes.Count(n => n.IsFollowUp);
-        totalCost = worksite.Materials.Sum(m => m.Quantity * m.PricePerUnit);
+        // Bereken voortgangsmetrieken voor rapportdisplay
+        installedCount = worksite.Items.Count(i => i.Status == ItemStatus.Installed);  // Aantal geïnstalleerde items
+        issueCount = worksite.Items.Count(i => i.Status == ItemStatus.Issue);            // Items met problemen
+        followUpCount = worksite.Notes.Count(n => n.IsFollowUp);                        // Vervolgacties
+        totalCost = worksite.Materials.Sum(m => m.Quantity * m.PricePerUnit);          // Totale materiaalkosten
     }
 
+    // Bepaalt status-emoji op basis van werkplaatsstatus
     private string GetStatusIcon(WorksiteStatus status) => status switch
     {
-        WorksiteStatus.Completed => "✓",
-        WorksiteStatus.InProgress => "⚙️",
-        _ => "📋"
+        WorksiteStatus.Completed => "✓",         // Groen vinkje voor voltooid
+        WorksiteStatus.InProgress => "⚙️",       // Tandwieltje voor in uitvoering
+        _ => "📋"                                // Klembord voor wachtheid/concept
     };
 
+    // Bepaalt status-titel op basis van werkplaatsstatus
     private string GetStatusHeading(WorksiteStatus status) => status switch
     {
-        WorksiteStatus.Completed => "Work Completed",
-        WorksiteStatus.InProgress => "Work in Progress",
-        _ => "Work Report"
+        WorksiteStatus.Completed => "Work Completed",    // Werk voltooid
+        WorksiteStatus.InProgress => "Work in Progress", // Werk in voortgang
+        _ => "Work Report"                              // Standaard rapport-titel
     };
 
+    // Opent werkplaats-adres in Google Maps in nieuw tabblad
     private async Task OpenMapsReport()
     {
         if (worksite is null) return;

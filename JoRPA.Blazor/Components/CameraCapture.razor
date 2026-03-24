@@ -66,13 +66,18 @@
     private bool IsCapturing = false;
     private string? CapturedImage;
 
+    // Start camera stream en initialiseer video element
     private async Task StartCamera()
     {
+        // Zet capture-status op true om de camera UI te tonen
         IsCapturing = true;
-        await Task.Delay(100); // Wait for render
+        // Kleine vertraging om zeker te zijn dat het element in DOM is toegevoegd
+        await Task.Delay(100); // Wacht op render
 
         try
         {
+            // Roep JavaScript interop aan om camera-stream te starten
+            // Parameters: video element ID, canvas element ID
             var result = await JS.InvokeAsync<CameraResult>("CameraInterop.takePhoto", "videoElement", "canvasElement");
             if (!result.Success)
             {
@@ -82,19 +87,25 @@
         }
         catch (Exception ex)
         {
+            // Als camera niet toegankelijk is, toon foutmelding
             NotificationService.ShowError($"Failed to access camera: {ex.Message}");
             IsCapturing = false;
         }
     }
 
+    // Neem frame van de video stream en converteer naar afbeelding
     private async Task CapturePhoto()
     {
         try
         {
+            // Roep JavaScript aan om huiden video frame te capturen
+            // Dit tekent de frame op het canvas en geeft base64 terug
             var result = await JS.InvokeAsync<CameraResult>("CameraInterop.captureFrame", "videoElement", "canvasElement");
             if (result.Success)
             {
+                // Sla de geconverteerde afbeelding op (base64 PNG data)
                 CapturedImage = result.ImageData;
+                // Stop de camera stream
                 await StopCamera();
             }
             else

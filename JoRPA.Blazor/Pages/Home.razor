@@ -100,33 +100,45 @@
 	private User? selectedUser;
 	private string pin = string.Empty;
 
+	// Wijzigt de huige taal en vernieuwt de UI
 	private async Task SetLanguageAndUpdate(string language)
 	{
+		// Wijzig de taal in de LocalizationService
 		L10n.CurrentLanguage = language;
+		// Vernieuw de component weergave met de nieuwe taal
 		await InvokeAsync(StateHasChanged);
 	}
 
+	// Taal selectie helpers (delegeren naar SetLanguageAndUpdate)
 	private async Task SelectEnglish() => await SetLanguageAndUpdate("en");
 	private async Task SelectFrench() => await SetLanguageAndUpdate("fr");
 	private async Task SelectDutch() => await SetLanguageAndUpdate("nl");
 
+	// Gebruiker selecteren en PIN invoer initialiseren
 	private void SelectUser(User user)
 	{
+		// Zet de geselecteerde gebruiker
 		selectedUser = user;
+		// Reset PIN (nieuwe gebruiker start avec lege PIN)
 		pin = string.Empty;
+		// Toon bevestigingsbericht
 		NotificationService.ShowInfo(L10n.Format("Notify.UserSelected", user.Name));
 	}
 
+	// Voeg een cijfer toe aan de PIN (maximaal 4 cijfers)
 	private void PressDigit(string digit)
 	{
+		// Valideer dat PIN niet langer is dan 4 tekens
 		if (pin.Length >= 4)
 		{
 			NotificationService.ShowWarning(L10n.GetString("Notify.MaxDigits"));
 			return;
 		}
+		// Voeg het nieuwe cijfer toe aan de PIN string
 		pin += digit;
 	}
 
+	// Toetsenbord nummers (0-9)
 	private void Press0() => PressDigit("0");
 	private void Press1() => PressDigit("1");
 	private void Press2() => PressDigit("2");
@@ -138,28 +150,34 @@
 	private void Press8() => PressDigit("8");
 	private void Press9() => PressDigit("9");
 
+	// Verwijder het lastName cijfer van de PIN (backspace)
 	private void DeletePin()
 	{
 		if (pin.Length > 0)
 		{
+			// Verwijder het LastPrijfter
 			pin = pin.Substring(0, pin.Length - 1);
 		}
 	}
 
+	// Login functie: valideer PIN en zet gebruiker in state
 	private void Login()
 	{
+		// Controleer of gebruiker is geselecteerd
 		if (selectedUser is null)
 		{
 			NotificationService.ShowError(L10n.GetString("Notify.SelectUser"));
 			return;
 		}
 
+		// Controleer of PIN volledig is (4 cijfers)
 		if (pin.Length < 4)
 		{
 			NotificationService.ShowWarning(L10n.GetString("Notify.CheckPin"));
 			return;
 		}
 
+		// Controleer of ingevoerde PIN overeenkomt met gebruiker PIN
 		if (pin != selectedUser.Pin)
 		{
 			NotificationService.ShowError(L10n.GetString("Notify.IncorrectPin"));

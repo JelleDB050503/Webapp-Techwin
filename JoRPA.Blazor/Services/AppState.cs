@@ -56,15 +56,20 @@ public sealed class AppState
     /// </summary>
     public void UpdateItemStatus(string worksiteId, string itemId, ItemStatus status, string? remark, List<string>? photos)
     {
+        // Zoek de werkplaats op ID
         var worksite = GetWorksite(worksiteId);
+        // Zoek het item in de itemlijst van de werkplaats
         var item = worksite?.Items.FirstOrDefault(i => i.Id == itemId);
         if (item is null)
         {
             return;
         }
 
+        // Update het itemstatus (Pending, Installed, Issue)
         item.Status = status;
+        // Voeg opmerking toe (bijvoorbeeld: "Vensterframe niet waterdicht")
         item.Remark = remark;
+        // Update foto's als deze zijn doorgegeven
         if (photos is not null)
         {
             item.Photos = photos;
@@ -76,19 +81,23 @@ public sealed class AppState
     /// </summary>
     public void AddNote(string worksiteId, string text, string author, bool isFollowUp, string? assignedTo)
     {
+        // Zoek de werkplaats op ID
         var worksite = GetWorksite(worksiteId);
         if (worksite is null)
         {
             return;
         }
 
+        // Voeg nieuwe notitie toe met unieke ID (gebaseerd op huidae tijd in milliseconden)
         worksite.Notes.Add(new Note
         {
             Id = $"n-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
             Text = text,
             Author = author,
             IsFollowUp = isFollowUp,
+            // Registreer het moment waarop de notitie is gemaakt (HH:mm format)
             CreatedAt = DateTime.Now.ToString("HH:mm"),
+            // Alleen vervolgacties kunnen aan iemand worden toegewezen
             AssignedTo = isFollowUp ? assignedTo : null
         });
     }
@@ -237,14 +246,18 @@ public sealed class AppState
     /// </summary>
     public void SaveSignature(string worksiteId, string customerName, string signatureData)
     {
+        // Zoek de werkplaats op basis van ID
         var worksite = GetWorksite(worksiteId);
         if (worksite is null)
         {
             return;
         }
 
+        // Sla de klantennaam op voor het certificaat
         worksite.CustomerName = customerName;
+        // Sla base64-gecodeerde handtekeningsgegevens op (afbeeldingsdata)
         worksite.SignatureData = signatureData;
+        // Markeer de werkplaats als voltooid (handtekening = akkoord)
         worksite.Status = WorksiteStatus.Completed;
     }
 
@@ -264,19 +277,24 @@ public sealed class AppState
 
 
     // Photo management
+    // Fotoopslag in memory (slaat basis64-gecodeerde plaatjes op per werkplaats+item combinatie)
     public void AddPhoto(string worksiteId, string itemId, string base64ImageData)
     {
+        // Maak unieke sleutel voor deze werkplaats+item combinatie
         var key = $"{worksiteId}_{itemId}";
+        // Initialiseer foto-lijst als deze nog niet bestaat
         if (!_photos.ContainsKey(key))
         {
             _photos[key] = [];
         }
 
+        // Voeg nieuwe foto toe met metagegevens
         _photos[key].Add(new Photo
         {
             Id = Guid.NewGuid().ToString(),
             WorksiteId = worksiteId,
             ItemId = itemId,
+            // Gebruik timestamp als bestandsnaam (format: YYYYMMDD-HHmmss.png)
             FileName = $"photo-{DateTime.Now:yyyyMMdd-HHmmss}.png",
             ContentType = "image/png",
             FileSize = base64ImageData.Length,
@@ -287,12 +305,14 @@ public sealed class AppState
 
     public List<Photo> GetPhotos(string worksiteId, string itemId)
     {
+        // Haal alle foto's op voor deze werkplaats+item combinatie
         var key = $"{worksiteId}_{itemId}";
         return _photos.ContainsKey(key) ? _photos[key] : [];
     }
 
     public bool DeletePhoto(string worksiteId, string itemId, string photoId)
     {
+        // Zoek foto op voor verwijdering
         var key = $"{worksiteId}_{itemId}";
         if (!_photos.ContainsKey(key)) return false;
 

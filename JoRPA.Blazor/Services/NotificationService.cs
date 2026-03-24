@@ -16,11 +16,12 @@ public sealed class NotificationService
     /// <param name="durationMs">Hoe lang de melding moet worden weergegeven in milliseconden (standaard: 3000)</param>
     public void ShowSuccess(string message, int durationMs = 3000)
     {
+        // Maak melding-object aan met unieke ID
         AddNotification(new Notification
         {
             Id = Guid.NewGuid().ToString(),
             Message = message,
-            Type = NotificationType.Success,
+            Type = NotificationType.Success, // Groen icoon
             DurationMs = durationMs
         });
     }
@@ -32,11 +33,12 @@ public sealed class NotificationService
     /// <param name="durationMs">Hoe lang de melding moet worden weergegeven in milliseconden (standaard: 5000)</param>
     public void ShowError(string message, int durationMs = 5000)
     {
+        // Fouten worden langer weergegeven (5 seconden) om gebruiker de kans te geven te lezen
         AddNotification(new Notification
         {
             Id = Guid.NewGuid().ToString(),
             Message = message,
-            Type = NotificationType.Error,
+            Type = NotificationType.Error, // Rode icoon
             DurationMs = durationMs
         });
     }
@@ -75,7 +77,9 @@ public sealed class NotificationService
 
     private void AddNotification(Notification notification)
     {
+        // Voeg melding toe aan de lijst
         _notifications.Add(notification);
+        // Waarschuw alle luisteraars (UI-componenten) dat er een nieuwe melding is
         OnNotificationAdded?.Invoke();
     }
 

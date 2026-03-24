@@ -21,9 +21,12 @@ public sealed class LocalizationService
         get => _currentLanguage;
         set
         {
+            // Controleer of de taal werkelijk is gewijzigd
             if (_currentLanguage != value)
             {
                 _currentLanguage = value;
+                // Waarschuw alle luisteraars (componenten) dat de taal is gewijzigd
+                // Componenten kunnen zich nu opnieuw renderen met de nieuwe taal
                 OnLanguageChanged?.Invoke();
             }
         }
@@ -45,6 +48,8 @@ public sealed class LocalizationService
     public string GetString(string key, string language) => (language, key) switch
     {
         // LOGIN PAGE - English
+        // Gebruik pattern matching om snel de juiste vertaling te vinden
+        // Format: (taalcode, sleutel) => geveinde string
         ("en", "Login.Title") => "JoRPA site registration",
         ("en", "Login.Subtitle") => "Construction Site Registration",
         ("en", "Login.SelectUser") => "Select user",

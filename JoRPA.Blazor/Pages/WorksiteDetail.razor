@@ -352,6 +352,8 @@ else
         worksite = State.GetWorksite(Id);
     }
 
+    // Markeert werkplaats-status als "InProgress" en toont confirmatie
+    // Roept AppState aan om status persistent bij te werken
     private void StartWork()
     {
         if (worksite is null)
@@ -363,6 +365,8 @@ else
         NotificationService.ShowInfo("Work started");
     }
 
+    // Voegt opmerking toe met optionele toewijzing van vervolgactie
+    // Ruimt invoervelden op na opslaan
     private void SaveNote()
     {
         if (worksite is null || string.IsNullOrWhiteSpace(newNote))
@@ -370,12 +374,16 @@ else
             return;
         }
 
+        // Opmerking opslaan in werkplaatsstate met huidge gebruiker en toewijzing (optioneel)
         State.AddNote(worksite.Id, newNote.Trim(), State.CurrentUser?.Name ?? "Unknown", isFollowUp, assignedTo);
+        // Reset formulier
         newNote = string.Empty;
         isFollowUp = false;
         assignedTo = string.Empty;
     }
 
+    // Voegt geselecteerd artikel als materiaal toe met gespecificeerde hoeveelheid
+    // Haalt artikel-gegevens uit seed-data voor prijs en unit-informatie
     private void AddMaterial()
     {
         if (worksite is null || string.IsNullOrWhiteSpace(selectedArticleCode))
@@ -383,17 +391,20 @@ else
             return;
         }
 
+        // Zoek artikel in seed-data op code
         var article = SeedData.Articles.FirstOrDefault(a => a.Code == selectedArticleCode);
         if (article is null)
         {
             return;
         }
 
+        // Voeg materiaal toe met validatie (minimaal 1 stuk)
         State.AddMaterial(worksite.Id, article, quantity <= 0 ? 1 : quantity);
         selectedArticleCode = string.Empty;
         quantity = 1;
     }
 
+    // Verwijdert materiaal uit werkplaats-materiaallijst
     private void RemoveMaterial(string materialId)
     {
         if (worksite is null)
@@ -404,24 +415,30 @@ else
         State.RemoveMaterial(worksite.Id, materialId);
     }
 
+    // Voegt gewerkte uren toe voor werknemer met rol en optionele notitie
+    // Valideert alle vereiste velden voordat opslaan
     private void AddWorkedHours()
     {
+        // Validatie: werknemer, uren, en rol verplicht
         if (worksite is null || string.IsNullOrWhiteSpace(selectedWorker) || workedHours <= 0 || string.IsNullOrWhiteSpace(selectedWorkerRole))
         {
             NotificationService.ShowWarning("Please fill in all required fields");
             return;
         }
 
+        // Registreer werknemersuren in werkplaatsstate
         State.AddWorkedHours(worksite.Id, selectedWorker, workedHours, selectedWorkerRole,
             !string.IsNullOrWhiteSpace(workedHoursDescription) ? workedHoursDescription : null);
 
         NotificationService.ShowSuccess($"Added {workedHours} hours for {selectedWorker}");
+        // Reset invoervelden
         selectedWorker = string.Empty;
         workedHours = 1;
         selectedWorkerRole = string.Empty;
         workedHoursDescription = string.Empty;
     }
 
+    // Verwijdert werknemersurregistratie
     private void RemoveWorkedHours(string workedHoursId)
     {
         if (worksite is null)
@@ -432,6 +449,8 @@ else
         State.RemoveWorkedHours(worksite.Id, workedHoursId);
     }
 
+    // Navigeert naar handtekeningenpagina voor klanthandtekening
+    // Toont instructie voor klant
     private void GoToSignature()
     {
         if (worksite is null)
@@ -443,14 +462,14 @@ else
         Nav.NavigateTo($"/worksite/{worksite.Id}/signature");
     }
 
-
- // TODO: make the map work
+    // Opent werkplaats-adres in Google Maps in nieuw tabblad
     private async Task OpenMapsDetail()
     {
         if (worksite is null) return;
         await Maps.OpenMapsForAddress(worksite.Address, worksite.PostalCode, worksite.City);
     }
 
+    // Registreert aankomst-tijd op werkplaats
     private void RegisterArrival()
     {
         if (worksite is null)
@@ -462,6 +481,7 @@ else
         NotificationService.ShowSuccess("Arrival time registered");
     }
 
+    // Registreert vertrek-tijd van werkplaats
     private void RegisterDeparture()
     {
         if (worksite is null)
@@ -473,12 +493,14 @@ else
         NotificationService.ShowSuccess("Departure time registered");
     }
 
+    // Berekent tijdsduur tussen aankomst en vertrek als leesbares format (nh Xm)
     private string CalculateDuration(DateTime arrival, DateTime departure)
     {
         var duration = departure - arrival;
         return $"{(int)duration.TotalHours}h {duration.Minutes}m";
     }
 
+    // Verwijdert alle geregistreerde aankomst- en vertrek-tijden
     private void ClearAllTimes()
     {
         if (worksite is null)
@@ -490,21 +512,26 @@ else
         NotificationService.ShowSuccess("All times cleared");
     }
 
+    // Geeft unieke verdiepingen van werkplaats-items voor filterdropdown
     private List<string> GetUniqueFloors()
     {
         return worksite?.Items.Select(i => i.Floor).Distinct().OrderBy(f => f).ToList() ?? [];
     }
 
+    // Geeft unieke artikeltypes van werkplaats-items voor filterdropdown
     private List<ItemType> GetUniqueTypes()
     {
         return worksite?.Items.Select(i => i.Type).Distinct().OrderBy(t => t).ToList() ?? [];
     }
 
+    // Geeft unieke status-waarden van werkplaats-items voor filterdropdown
     private List<ItemStatus> GetUniqueStatuses()
     {
         return worksite?.Items.Select(i => i.Status).Distinct().OrderBy(s => s).ToList() ?? [];
     }
 
+    // Filtert en sorteert werkplaats-items op basis van gebruikersselectie
+    // Ondersteunt drie filtertypen (verdieping, type, status) en vier sorteeropties
     private List<InstallationItem> GetFilteredAndSortedItems()
     {
         if (worksite is null)
@@ -512,7 +539,7 @@ else
 
         var filtered = worksite.Items.AsEnumerable();
 
-        // Apply filters
+        // Pas filters toe (elk filter is optioneel)
         if (!string.IsNullOrEmpty(selectedFloorFilter))
         {
             filtered = filtered.Where(i => i.Floor == selectedFloorFilter);
@@ -528,13 +555,13 @@ else
             filtered = filtered.Where(i => i.Status.ToString() == selectedStatusFilter);
         }
 
-        // Apply sort
+        // Pas sortering toe in vier mogelijke orden
         var sorted = selectedSort switch
         {
-            "type" => filtered.OrderBy(i => i.Type).ThenBy(i => i.Floor).ToList(),
-            "status" => filtered.OrderBy(i => i.Status).ThenBy(i => i.Floor).ToList(),
-            "location" => filtered.OrderBy(i => i.Location).ThenBy(i => i.Floor).ToList(),
-            _ => filtered.OrderBy(i => i.Floor).ThenBy(i => i.Location).ToList()
+            "type" => filtered.OrderBy(i => i.Type).ThenBy(i => i.Floor).ToList(),        // Eerst type, dan verdieping
+            "status" => filtered.OrderBy(i => i.Status).ThenBy(i => i.Floor).ToList(),    // Eerst status, dan verdieping
+            "location" => filtered.OrderBy(i => i.Location).ThenBy(i => i.Floor).ToList(), // Eerst locatie, dan verdieping
+            _ => filtered.OrderBy(i => i.Floor).ThenBy(i => i.Location).ToList()          // Standaard: verdieping, dan locatie
         };
 
         return sorted;

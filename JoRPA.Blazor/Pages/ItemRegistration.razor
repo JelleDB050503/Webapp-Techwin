@@ -90,23 +90,30 @@ else
     private string remark = string.Empty;
     private List<Photo> capturedPhotos = [];
 
+    // Wordt aangeroepen bij laden/wijziging van routes-parameters
+    // Laadt werkplaats en item, en vult huidige waarden in
     protected override void OnParametersSet()
     {
+        // Load werkplaats uit route-parameter
         worksite = State.GetWorksite(Id);
+        // Find specifieke item in werkplaats
         item = worksite?.Items.FirstOrDefault(i => i.Id == ItemId);
         if (item is null)
         {
             return;
         }
 
+        // Laad huidge item-waarden in lokale formulier-variabelen
         status = item.Status;
         floor = item.Floor;
         remark = item.Remark ?? string.Empty;
         
-        // Load photos from AppState
+        // Laad bestaande fotografieën van AppState
         capturedPhotos = [.. State.GetPhotos(worksite!.Id, item.Id)];
     }
 
+    // Callback wanneer camera een foto heeft vastgelegd
+    // Voegt foto toe aan AppState en ververst UI-galerij
     private void HandlePhotoCaptured(string imageData)
     {
         if (worksite is null || item is null)
@@ -114,16 +121,17 @@ else
             return;
         }
 
-        // Add photo to AppState
+        // Opslag foto in AppState (koppelt aan worksite en item)
         State.AddPhoto(worksite.Id, item.Id, imageData);
         
-        // Refresh the photo list
+        // Vernieuws locale foto-lijst van AppState
         capturedPhotos = [.. State.GetPhotos(worksite.Id, item.Id)];
         
-        // Show success notification with localized message
+        // Toont succesmelding met aantal momenteel geregistreerde foto!
         NotificationService.ShowSuccess(L10n.Format("Notify.PhotoCaptured", capturedPhotos.Count));
     }
 
+    // Verwijdert een foto uit item-galerij
     private void DeletePhoto(string photoId)
     {
         if (worksite is null || item is null)
@@ -132,10 +140,13 @@ else
         }
 
         State.DeletePhoto(worksite.Id, item.Id, photoId);
+        // Vernieuws galerij
         capturedPhotos = [.. State.GetPhotos(worksite.Id, item.Id)];
         NotificationService.ShowInfo("Photo deleted");
     }
 
+    // Slaat item-registratie op (status, verdieping, opmerkingen)
+    // Navigeert terug naar werkplaats-pagina
     private void Save()
     {
         if (worksite is null || item is null)
@@ -143,9 +154,12 @@ else
             return;
         }
 
+        // Update item-veld (verdieping kan zijn gewijzigd)
         item.Floor = floor;
+        // Slaat item-status en opmerkingen op in AppState
         State.UpdateItemStatus(worksite.Id, item.Id, status, remark, []);
         NotificationService.ShowSuccess("Registration saved successfully!");
+        // Navigeert terug naar werkplaats-detailpagina
         Nav.NavigateTo($"/worksite/{worksite.Id}");
     }
 }

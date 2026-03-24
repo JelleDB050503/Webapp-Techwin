@@ -28,53 +28,66 @@
     private List<Notification> notifications = [];
     private Dictionary<string, Task?> dismissTasks = [];
 
+    // Abonneer op meldingsgebeurtenissen wanneer component initializeert
     protected override void OnInitialized()
     {
         NotificationService.OnNotificationAdded += HandleNotificationAdded;
     }
 
+    // Callback wanneer nieuwe melding wordt toegevoegd aan service
+    // Ververst UI en plant auto-verwijdering in
     private void HandleNotificationAdded()
     {
+        // Haal alle meldingen op van service
         notifications = NotificationService.GetNotifications();
         StateHasChanged();
 
-        // Schedule auto-dismiss
+        // Planautomatische verwijdering voor elke melding op basis van duur
         foreach (var notification in notifications)
         {
             if (!dismissTasks.ContainsKey(notification.Id))
             {
+                // Plant taak in die na DurationMs milliseconden verwijdering triggert
                 dismissTasks[notification.Id] = Task.Delay(notification.DurationMs)
                     .ContinueWith(_ => RemoveNotification(notification.Id));
             }
         }
     }
 
+    // Handmatig verwijdert melding en ververst UI
     private void RemoveNotification(string id)
     {
+        // Verwijder uit service
         NotificationService.RemoveNotification(id);
+        // Cancel geplande taak
         dismissTasks.Remove(id);
+        // Ververs UI
         notifications = NotificationService.GetNotifications();
         StateHasChanged();
     }
 
+    // Bepaalt CSS-klasse op basis van meldingstype
+    // Gebruikt voor styling (kleur, pictogram)
     private string GetNotificationClass(NotificationType type) => type switch
     {
-        NotificationType.Success => "notification--success",
-        NotificationType.Error => "notification--error",
-        NotificationType.Warning => "notification--warning",
-        NotificationType.Info => "notification--info",
+        NotificationType.Success => "notification--success",  // Groene melding
+        NotificationType.Error => "notification--error",      // Rode melding
+        NotificationType.Warning => "notification--warning",  // Oranje melding
+        NotificationType.Info => "notification--info",        // Blauwe melding
         _ => string.Empty
     };
 
+    // Bepaalt emoji-pictogram op basis van meldingstype
     private string GetNotificationIcon(NotificationType type) => type switch
     {
-        NotificationType.Success => "✓",
-        NotificationType.Error => "✕",
-        NotificationType.Warning => "⚠",
-        NotificationType.Info => "ℹ",
+        NotificationType.Success => "✓",   // Vinkje
+        NotificationType.Error => "✕",     // Kruisje
+        NotificationType.Warning => "⚠",   // Waarschuwing-teken
+        NotificationType.Info => "ℹ",      // Info-teken
         _ => string.Empty
     };
 
+    // Cleanup: verwijder event-abonnement bij component vernietiging
     async ValueTask IAsyncDisposable.DisposeAsync()
     {
         NotificationService.OnNotificationAdded -= HandleNotificationAdded;

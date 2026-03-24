@@ -28,12 +28,16 @@ public sealed class MapsService
     {
         try
         {
+            // Combineer address-onderdelen tot één volledige adresstring
             var fullAddress = $"{address}, {postalCode} {city}";
+            // Maak Google Maps URL met URL-encoded adres (replace spaties enspeciale karakters)
             var mapsUrl = $"https://maps.google.com/?q={Uri.EscapeDataString(fullAddress)}";
+            // Roep JavaScript aan om URL in nieuw tabblad te openen
             await _js.InvokeVoidAsync("window.open", mapsUrl, "_blank");
         }
         catch (Exception ex)
         {
+            // Logisluit fouten stil (alleen naar console)
             Console.WriteLine($"Error opening maps: {ex.Message}");
         }
     }
@@ -46,11 +50,14 @@ public sealed class MapsService
     {
         try
         {
+            // Maak Google Maps URL met het volledige adres
             var mapsUrl = $"https://maps.google.com/?q={Uri.EscapeDataString(fullAddress)}";
+            // Open de URL in een nieuw browser-tab
             await _js.InvokeVoidAsync("window.open", mapsUrl, "_blank");
         }
         catch (Exception ex)
         {
+            // Logisluit fouten stil (alleen naar console)
             Console.WriteLine($"Error opening maps: {ex.Message}");
         }
     }

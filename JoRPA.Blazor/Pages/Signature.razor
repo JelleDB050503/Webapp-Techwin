@@ -136,20 +136,28 @@ else
     private DateTime signingTime = DateTime.Now;
     private SignaturePad? signaturePad;
 
+    // Property die bepaalt of bevestiging-button actief is
+    // Vereist: klantennaam, acceptatie, en handtekening
     private bool CanConfirm => !string.IsNullOrWhiteSpace(customerName) && acceptanceConfirmed && hasSignature;
 
+    // Wordt aangeroepen bij laden/wijziging van routes-parameters
+    // Laadt werkplaats en vult klantennaam in
     protected override void OnParametersSet()
     {
         worksite = State.GetWorksite(Id);
         customerName = worksite?.CustomerName ?? string.Empty;
     }
 
+    // Update handtekening-status wanneer klant wijzigingen maakt
+    // Triggeert UI-refresh om bevestiging-button te activeren/deactiveren
     private void HandleSignatureChanged(bool hasSig)
     {
         hasSignature = hasSig;
         StateHasChanged();
     }
 
+    // Wist huidige handtekening van canvas
+    // Stelt hasSignature ook op false
     private async Task ClearSignature()
     {
         if (signaturePad != null)
@@ -159,6 +167,11 @@ else
         }
     }
 
+    // Finaliseert werkafronding met klantgoedkeuring
+    // 1. Haalt handtekening-afbeelding op (base64 PNG)
+    // 2. Slaat handtekening op met klantennaam
+    // 3. Markeert werkplaats als voltooid
+    // 4. Toont bevestigingsoverlays en notification
     private async Task Confirm()
     {
         if (worksite is null || !CanConfirm || signaturePad is null)
@@ -166,19 +179,23 @@ else
             return;
         }
 
-        // Get signature image data from pad
+        // Haalt handtekening-afbeelding op van canvas (base64 PNG)
         var signatureData = await signaturePad.GetSignatureData();
 
-        // Save the signature (image data as base64 PNG)
+        // Slaat volledige handtekeningsgegevens op (afbeelding + klantennaam)
         State.SaveSignature(worksite.Id, customerName.Trim(), signatureData);
+        
+        // Markeert werkplaats als voltooid (sluit workflow)
         State.UpdateWorksiteStatus(worksite.Id, WorksiteStatus.Completed);
         
+        // Toont afrondings-overlay
         signingTime = DateTime.Now;
         showConfirmation = true;
         
         NotificationService.ShowSuccess($"Work signed off by {customerName}!");
     }
 
+    // Navigeert naar rapportpagina
     private void GoToReport()
     {
         if (worksite is null) return;

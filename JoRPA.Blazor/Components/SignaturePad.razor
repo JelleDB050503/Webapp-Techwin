@@ -34,18 +34,22 @@
     private double lastX = 0;
     private double lastY = 0;
 
+    // Voer initialisatie uit na eerste render
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        // Initialiseer canvas alleen bij eerste render (niet bij updates)
         if (firstRender)
         {
             await InitializeCanvas();
         }
     }
 
+    // Zet canvas op en laad JavaScript SignaturePad library
     private async Task InitializeCanvas()
     {
         try
         {
+            // Roep JS-functie aan om canvas te configureren (DPI, event listeners, etc.)
             await JS.InvokeVoidAsync("SignaturePad.initializeCanvas", canvasElement);
         }
         catch (Exception ex)

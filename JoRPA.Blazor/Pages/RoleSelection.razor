@@ -41,8 +41,10 @@
 </section>
 
 @code {
+    // Property die beschikbare rollen voor huiderge gebruiker geeft
     private List<string> AvailableRoles => State.CurrentUser?.Roles ?? [];
 
+    // Bescherm pagina: redirect naar login als niet geverifieerd
     protected override void OnInitialized()
     {
         if (State.CurrentUser is null)
@@ -51,33 +53,39 @@
         }
     }
 
+    // Stelt geselecteerde rol in en oriënteert naar dashboard
     private void SelectRole(string role, string localizedRoleName)
     {
+        // Slaat huiderge rol op in AppState
         State.SetCurrentRole(role);
         NotificationService.ShowInfo(L10n.Format("Notify.RoleSet", localizedRoleName));
+        // Navigeert naar dashboard (nu met actieve rol)
         Nav.NavigateTo("/dashboard");
     }
 
+    // Meldt huiderge gebruiker af en keert terug naar login
     private void BackToLogin()
     {
         State.Logout();
         Nav.NavigateTo("/", replace: true);
     }
 
+    // Vertaalt rolnaam naar gelokalizeerde tekenreeks
     private string GetLocalizedRoleName(string role) => role switch
     {
-        "Installer" => L10n.GetString("Role.Installer"),
-        "Team Leader" => L10n.GetString("Role.TeamLeader"),
-        "Backoffice" => L10n.GetString("Role.Backoffice"),
-        _ => role
+        "Installer" => L10n.GetString("Role.Installer"),          // Installateur
+        "Team Leader" => L10n.GetString("Role.TeamLeader"),        // Teamleider
+        "Backoffice" => L10n.GetString("Role.Backoffice"),         // Backoffice
+        _ => role                                                  // Fallback: originele roldnaam
     };
 
+    // Bepaalt emoji-pictogram voor roldisplay
     private string GetRoleEmoji(string role) => role switch
     {
-        "Installer" => "👷",
-        "Team Leader" => "👔",
-        "Backoffice" => "💼",
-        _ => "👤"
+        "Installer" => "👷",      // Arbeider
+        "Team Leader" => "👔",    // Zakenman
+        "Backoffice" => "💼",     // Aktentas
+        _ => "👤"                 // Standaard gebruiker
     };
 }
 

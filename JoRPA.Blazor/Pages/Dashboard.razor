@@ -66,36 +66,46 @@
     private const string Today = "2026-03-13";
     private const string Tomorrow = "2026-03-14";
 
+    // LINQ-keten voor gefilterde werkplaatsen: eerst datumfilter, dan zoekfilter toepassen
     private IEnumerable<Worksite> FilteredWorksites => State.Worksites.Where(MatchesFilter).Where(MatchesSearch);
 
     protected override void OnInitialized()
     {
+        // Bescherm dashboard-pagina: als geen gebruiker ingelogd is, terug naar login
         if (State.CurrentUser is null)
         {
             Nav.NavigateTo("/");
         }
     }
 
+    // Filtert werkplaatsen op geselecteerde datumfilter
+    // Vergelijkt werkplaatsdatum met huidige datum (hardcoded reference-data "Vandaag", "Morgen")
+    // Geeft true als werkplaats overeenkomt met filter-criteria
     private bool MatchesFilter(Worksite ws) => activeFilter switch
     {
-        "Today" => ws.Date == Today,
-        "Tomorrow" => ws.Date == Tomorrow,
-        "Upcoming" => string.CompareOrdinal(ws.Date, Tomorrow) > 0,
-        _ => true
+        "Today" => ws.Date == Today,                                    // Exact vandaag
+        "Tomorrow" => ws.Date == Tomorrow,                              // Exact morgen
+        "Upcoming" => string.CompareOrdinal(ws.Date, Tomorrow) > 0,    // Na morgen (toekomstige werkplaatsen)
+        _ => true                                                       // Alles (standaard: alle werkplaatsen)
     };
 
+    // Filtert werkplaatsen op basis van zoekopdracht
+    // Zoekt case-insensitive in adres, stad en contactpersoon
     private bool MatchesSearch(Worksite ws)
     {
+        // Geen zoekopdracht = alles tonen
         if (string.IsNullOrWhiteSpace(searchQuery))
         {
             return true;
         }
 
+        // Geeft true als werkplaats overeenkomt met zoekopdracht in enig veld
         return ws.Address.Contains(searchQuery, StringComparison.OrdinalIgnoreCase)
             || ws.City.Contains(searchQuery, StringComparison.OrdinalIgnoreCase)
             || ws.ContactPerson.Contains(searchQuery, StringComparison.OrdinalIgnoreCase);
     }
 
+    // Opent geselecteerde werkplaats-adres in Google Maps in nieuw tabblad
     private async Task OpenMaps(Worksite worksite)
     {
         await Maps.OpenMapsForAddress(worksite.Address, worksite.PostalCode, worksite.City);

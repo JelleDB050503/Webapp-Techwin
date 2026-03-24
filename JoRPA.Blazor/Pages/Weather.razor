@@ -44,11 +44,14 @@ else
 @code {
     private WeatherForecast[]? forecasts;
 
+    // Laadt weersverwachtingsgegevens van JSON-bestand bij component-initialisatie
     protected override async Task OnInitializedAsync()
     {
+        // Haalt weersverwachtings-array op via HttpClient
         forecasts = await Http.GetFromJsonAsync<WeatherForecast[]>("sample-data/weather.json");
     }
 
+    // Model voor weersvoorspellingen met datum- en temperatuur-gegevens
     public class WeatherForecast
     {
         public DateOnly Date { get; set; }
@@ -57,6 +60,7 @@ else
 
         public string? Summary { get; set; }
 
+        // Bereken Fahrenheit van Celsius: (C / 0.5556) + 32
         public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
     }
 }
