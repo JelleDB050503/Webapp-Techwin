@@ -1,0 +1,228 @@
+.acceptance-form {
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.acceptance-header {
+    background: linear-gradient(135deg, #123567 0%, #244c86 100%);
+    color: white;
+    padding: 1.5rem;
+    border-radius: 12px;
+    margin-bottom: 1.5rem;
+    text-align: center;
+}
+
+.acceptance-header h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1.5rem;
+}
+
+.acceptance-header p {
+    margin: 0;
+    opacity: 0.9;
+}
+
+.work-summary {
+    background: #f9fafb;
+    padding: 1rem;
+    border-radius: 12px;
+    margin-bottom: 1.5rem;
+}
+
+.work-summary h3 {
+    margin: 0 0 1rem;
+    color: var(--ink);
+}
+
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+}
+
+.summary-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.summary-item .label {
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+    font-weight: 500;
+}
+
+.summary-item .value {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--primary);
+}
+
+@media (max-width: 480px) {
+    .summary-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.items-checklist {
+    margin-bottom: 1.5rem;
+}
+
+.items-checklist h3 {
+    margin: 0 0 1rem;
+}
+
+.checklist {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.checklist-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    background: #f0fdf4;
+    border-radius: 8px;
+}
+
+.checklist-item .check {
+    color: #22c55e;
+    font-weight: bold;
+    font-size: 1.2rem;
+}
+
+.customer-section h3 {
+    margin-top: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.customer-section label {
+    display: block;
+    margin-bottom: 0.75rem;
+    font-weight: 500;
+}
+
+.signature-input {
+    margin-bottom: 1rem;
+}
+
+.checkbox-group {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 1rem;
+    background: #f0f9ff;
+    border-radius: 8px;
+    border-left: 4px solid #3b82f6;
+    margin-bottom: 1.5rem;
+}
+
+.checkbox-group input[type="checkbox"] {
+    margin-top: 0.25rem;
+    cursor: pointer;
+    width: 18px;
+    height: 18px;
+    min-width: 18px;
+}
+
+.checkbox-label {
+    margin: 0;
+    cursor: pointer;
+}
+
+.signature-section {
+    margin: 1.5rem 0;
+    padding: 1rem;
+    background: #fafafa;
+    border-radius: 12px;
+    border: 2px solid var(--border);
+}
+
+.signature-section h3 {
+    margin: 0 0 0.5rem;
+}
+
+.signature-hint {
+    color: var(--ink-soft);
+    margin: 0 0 1rem;
+    font-size: 0.9rem;
+}
+
+.signature-canvas {
+    width: 100%;
+    height: 200px;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    background: white;
+    cursor: crosshair;
+    display: block;
+    margin-bottom: 0.75rem;
+    touch-action: none;
+}
+
+.confirmation-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 1rem;
+}
+
+.confirmation-card {
+    background: white;
+    border-radius: 16px;
+    padding: 2rem;
+    text-align: center;
+    max-width: 400px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+    animation: slideUp 0.3s ease-out;
+}
+
+.confirmation-card h2 {
+    color: #22c55e;
+    margin: 0 0 1rem;
+    font-size: 1.8rem;
+}
+
+.confirmation-card p {
+    margin: 0 0 0.5rem;
+    color: var(--ink-soft);
+}
+
+.timestamp {
+    font-weight: 600;
+    color: var(--primary);
+    margin-bottom: 1.5rem !important;
+}
+
+@keyframes slideUp {
+    from {
+        transform: translateY(30px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+@media (max-width: 480px) {
+    .signature-canvas {
+        height: 250px;
+    }
+    
+    .confirmation-card {
+        padding: 1.5rem;
+    }
+}
