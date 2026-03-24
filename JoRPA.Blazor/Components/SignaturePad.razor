@@ -1,14 +1,31 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
+@* SignaturePad-component
+    Canvas-gebaseerde handtekeningtekening-component met muis- en aanraakondersteuning
+    Functies:
+    - Muisgebeurtenissen voor tekenonderzoek
+    - Aanraakgebeurtenissen voor mobiel/tablet-tekening
+    - DPI-awareness-rendering voor schermen met hoge resolutie
+    - Handtekeningstatustracering en export
+    - Stelt oudercomponent op de hoogte wanneer inhoud van handtekening wijzigt
+*@
+
 <canvas @ref="canvasElement" id="@CanvasId" class="signature-canvas"
         @onmousedown="HandleMouseDown" @onmousemove="HandleMouseMove" @onmouseup="HandleMouseUp" @onmouseleave="HandleMouseUp"
         @ontouchstart="HandleTouchStart" @ontouchmove="HandleTouchMove" @ontouchend="HandleTouchEnd" />
 
 @code {
+    /// <summary>
+    /// HTML element ID for the canvas. Used for styling and JS interop
+    /// </summary>
     [Parameter]
     public string CanvasId { get; set; } = "signatureCanvas";
 
+    /// <summary>
+    /// Callback event fired when the signature content changes
+    /// Parameter indicates whether the signature has content (true when drawing)
+    /// </summary>
     [Parameter]
     public EventCallback<bool> OnSignatureChanged { get; set; }
 

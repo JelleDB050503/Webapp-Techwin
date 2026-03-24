@@ -1,14 +1,28 @@
 /**
- * Signature Pad - Canvas-based signature drawing
- * Supports both mouse and touch input for desktop and mobile
+ * SignaturePad
+ * Canvas-based signature drawing module for Blazor
+ * Supports mouse (desktop) and touch (mobile) input with DPI-aware rendering
+ * 
+ * Features:
+ * - High-resolution drawing with device pixel ratio scaling
+ * - Stateful drawing state management for multiple canvases
+ * - Touch and mouse event support
+ * - Base64 PNG export for storage and transmission
+ * - Drawing state tracking (active drawing, has content)
  */
 
 window.SignaturePad = {
-    // Store drawing state
+    // Store drawing state per canvas element
     _drawingState: new Map(),
 
     /**
-     * Initialize canvas for drawing
+     * Initializes canvas for drawing with DPI-aware scaling
+     * Sets up stroke style, line properties, and drawing state
+     * Must be called before any drawing operations
+     * @param {HTMLCanvasElement} canvasElement - The canvas element to initialize
+     * @example
+     * const canvas = document.getElementById('signaturePad');
+     * SignaturePad.initializeCanvas(canvas);
      */
     initializeCanvas: function (canvasElement) {
         if (!canvasElement) return;
@@ -34,7 +48,13 @@ window.SignaturePad = {
     },
 
     /**
-     * Start drawing at point
+     * Begins a drawing stroke at the specified coordinates
+     * Marks canvas as having signature content
+     * @param {HTMLCanvasElement} canvasElement - The canvas element
+     * @param {number} clientX - X coordinate (relative to viewport)
+     * @param {number} clientY - Y coordinate (relative to viewport)
+     * @example
+     * SignaturePad.startDrawing(canvas, event.clientX, event.clientY);
      */
     startDrawing: function (canvasElement, clientX, clientY) {
         if (!canvasElement) return;
@@ -54,7 +74,13 @@ window.SignaturePad = {
     },
 
     /**
-     * Draw line to point
+     * Draws a line from the current position to the specified coordinates
+     * Only draws if actively in a drawing stroke (startDrawing called)
+     * @param {HTMLCanvasElement} canvasElement - The canvas element
+     * @param {number} clientX - X coordinate (relative to viewport)
+     * @param {number} clientY - Y coordinate (relative to viewport)
+     * @example
+     * SignaturePad.draw(canvas, event.clientX, event.clientY);
      */
     draw: function (canvasElement, clientX, clientY) {
         if (!canvasElement) return;
@@ -72,7 +98,10 @@ window.SignaturePad = {
     },
 
     /**
-     * End drawing
+     * Ends the current drawing stroke and closes the path
+     * @param {HTMLCanvasElement} canvasElement - The canvas element
+     * @example
+     * SignaturePad.endDrawing(canvas);
      */
     endDrawing: function (canvasElement) {
         if (!canvasElement) return;
@@ -88,7 +117,12 @@ window.SignaturePad = {
     },
 
     /**
-     * Get signature data as base64 PNG
+     * Exports the signature as a base64-encoded PNG image
+     * @param {HTMLCanvasElement} canvasElement - The canvas element
+     * @returns {string} Base64-encoded PNG data URL (data:image/png;base64,...)
+     * @example
+     * const signatureImage = SignaturePad.getSignatureData(canvas);
+     * console.log(signatureImage); // "data:image/png;base64,..."
      */
     getSignatureData: function (canvasElement) {
         if (!canvasElement) return '';
@@ -96,7 +130,10 @@ window.SignaturePad = {
     },
 
     /**
-     * Clear the canvas
+     * Clears the canvas drawing surface and resets signature state
+     * @param {HTMLCanvasElement} canvasElement - The canvas element
+     * @example
+     * SignaturePad.clearCanvas(canvas);
      */
     clearCanvas: function (canvasElement) {
         if (!canvasElement) return;
@@ -114,7 +151,13 @@ window.SignaturePad = {
     },
 
     /**
-     * Check if canvas has signature data
+     * Checks if the canvas has active signature content
+     * @param {HTMLCanvasElement} canvasElement - The canvas element
+     * @returns {boolean} True if canvas has signature data, false if empty
+     * @example
+     * if (SignaturePad.hasSignature(canvas)) {
+     *   const data = SignaturePad.getSignatureData(canvas);
+     * }
      */
     hasSignature: function (canvasElement) {
         if (!canvasElement) return false;

@@ -2,27 +2,58 @@ using JoRPA.Blazor.Models;
 
 namespace JoRPA.Blazor.Services;
 
+/// <summary>
+/// Singleton-service die globale applicatiestatus beheert
+/// Behandelt gebruikersauthenticatie, werkplaatsgegevens en itemupdates
+/// Opmerking: Dit is een in-memory implementatie; gegevens gaan verloren wanneer de app opnieuw wordt opgestart
+/// </summary>
 public sealed class AppState
 {
+    /// <summary>
+    /// Haalt de huoven geverifieerde gebruiker op (null als niet aangemeld)
+    /// </summary>
     public User? CurrentUser { get; private set; }
+    
+    /// <summary>
+    /// Haalt de huidden geselecteerde gebruikersrol op (null als niet geselecteerd)
+    /// </summary>
     public string? CurrentRole { get; private set; }
+    
+    /// <summary>
+    /// Haalt de lijst met alle werfsites op die uit seed-gegevens zijn ge\u00efnitialiseerd
+    /// </summary>
     public List<Worksite> Worksites { get; } = SeedData.CreateWorksites();
     
     // In-memory photo storage (base64 strings)
     private readonly Dictionary<string, List<Photo>> _photos = [];
 
+    /// <summary>
+    /// Stelt de hulingen geverifieerde gebruiker in
+    /// </summary>
     public void SetCurrentUser(User? user) => CurrentUser = user;
 
+    /// <summary>
+    /// Stelt de huidden gebruikersrol in
+    /// </summary>
     public void SetCurrentRole(string? role) => CurrentRole = role;
 
+    /// <summary>
+    /// Wist de authenticatiestatus en meldt de gebruiker af
+    /// </summary>
     public void Logout()
     {
         CurrentUser = null;
         CurrentRole = null;
     }
 
+    /// <summary>
+    /// Haalt een werkplaats op basis van ID op
+    /// </summary>
     public Worksite? GetWorksite(string id) => Worksites.FirstOrDefault(x => x.Id == id);
 
+    /// <summary>
+    /// Werkt de status van een installatieitem op een werkplaats bij
+    /// </summary>
     public void UpdateItemStatus(string worksiteId, string itemId, ItemStatus status, string? remark, List<string>? photos)
     {
         var worksite = GetWorksite(worksiteId);
@@ -40,6 +71,9 @@ public sealed class AppState
         }
     }
 
+    /// <summary>
+    /// Voegt een nieuwe notitie of vervolgproces aan een werkplaats toe
+    /// </summary>
     public void AddNote(string worksiteId, string text, string author, bool isFollowUp, string? assignedTo)
     {
         var worksite = GetWorksite(worksiteId);
@@ -59,6 +93,9 @@ public sealed class AppState
         });
     }
 
+    /// <summary>
+    /// Voegt een materiaal/artikel aan de materiaallijst van een werkplaats toe
+    /// </summary>
     public void AddMaterial(string worksiteId, Article article, int quantity)
     {
         var worksite = GetWorksite(worksiteId);
@@ -78,6 +115,9 @@ public sealed class AppState
         });
     }
 
+    /// <summary>
+    /// Verwijdert een materiaal uit de materiaallijst van een werkplaats
+    /// </summary>
     public void RemoveMaterial(string worksiteId, string materialId)
     {
         var worksite = GetWorksite(worksiteId);
@@ -90,6 +130,9 @@ public sealed class AppState
         worksite.Materials.Remove(material);
     }
 
+    /// <summary>
+    /// Registreert gewerkte uren die door een werknemer op een werkplaats zijn geregistreerd
+    /// </summary>
     public void AddWorkedHours(string worksiteId, string worker, decimal hours, string role, string? description = null)
     {
         var worksite = GetWorksite(worksiteId);
@@ -108,6 +151,9 @@ public sealed class AppState
         });
     }
 
+    /// <summary>
+    /// Verwijdert een werkuurvermelding van een werkplaats
+    /// </summary>
     public void RemoveWorkedHours(string worksiteId, string workedHoursId)
     {
         var worksite = GetWorksite(worksiteId);
@@ -120,6 +166,9 @@ public sealed class AppState
         worksite.WorkedHours.Remove(workedHours);
     }
 
+    /// <summary>
+    /// Registreert de aankomsttijd voor een werkplaats
+    /// </summary>
     public void RegisterArrival(string worksiteId, DateTime arrivalTime)
     {
         var worksite = GetWorksite(worksiteId);
@@ -143,6 +192,9 @@ public sealed class AppState
         }
     }
 
+    /// <summary>
+    /// Registreert de vertrektijd voor een werkplaats
+    /// </summary>
     public void RegisterDeparture(string worksiteId, DateTime departureTime)
     {
         var worksite = GetWorksite(worksiteId);
@@ -166,6 +218,9 @@ public sealed class AppState
         }
     }
 
+    /// <summary>
+    /// Wist aanwezigheidsrecords voor een werkplaats
+    /// </summary>
     public void ClearAttendance(string worksiteId)
     {
         var worksite = GetWorksite(worksiteId);
@@ -177,6 +232,9 @@ public sealed class AppState
         worksite.Attendance = null;
     }
 
+    /// <summary>
+    /// Bewaart klanthandtekening en markeert werkplaats als voltooid
+    /// </summary>
     public void SaveSignature(string worksiteId, string customerName, string signatureData)
     {
         var worksite = GetWorksite(worksiteId);
@@ -190,6 +248,9 @@ public sealed class AppState
         worksite.Status = WorksiteStatus.Completed;
     }
 
+    /// <summary>
+    /// Werkt de totale status van een werkplaats bij
+    /// </summary>
     public void UpdateWorksiteStatus(string worksiteId, WorksiteStatus status)
     {
         var worksite = GetWorksite(worksiteId);

@@ -1,4 +1,12 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
+﻿@* NAVIGATIEMENURECOMPONENT
+    Secundaire navigatiecomponent (momenteel minimaal)
+    Functies:
+    - Inklapbare navigatiebalk
+    - Koppelingen naar demopagina's (Home, Counter, Weather)
+    - Responsieve menutoggelen
+    - Opmerking: Belangrijkste navigatie wordt behandeld via directe pageroutering
+*@
+<div class="top-row ps-3 navbar navbar-dark">
     <div class="container-fluid">
         <a class="navbar-brand" href="">JoRPA.Blazor</a>
         <button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu">

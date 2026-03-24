@@ -1,10 +1,21 @@
 namespace JoRPA.Blazor.Services;
 
+/// <summary>
+/// Service voor het beheren van meertalige stringbronnen
+/// Ondersteunt Engels (en), Frans (fr) en Nederlands (nl)
+/// </summary>
 public sealed class LocalizationService
 {
     private string _currentLanguage = "en";
+    /// <summary>
+    /// Treedt op wanneer de huidden taal is gewijzigd
+    /// </summary>
     public event Action? OnLanguageChanged;
 
+    /// <summary>
+    /// Haalt de huidden actieve taalcode op of stelt deze in (standaard: "en")
+    /// Verhoogt OnLanguageChanged-event bij wijziging
+    /// </summary>
     public string CurrentLanguage
     {
         get => _currentLanguage;
@@ -18,8 +29,19 @@ public sealed class LocalizationService
         }
     }
 
+    /// <summary>
+    /// Haalt een gelokaliseerde string op met behulp van de huidden taal
+    /// </summary>
+    /// <param name="key">De sleutel van de stringbron</param>
+    /// <returns>De gelokaliseerde string, of de sleutel zelf als niet gevonden</returns>
     public string GetString(string key) => GetString(key, _currentLanguage);
 
+    /// <summary>
+    /// Haalt een gelokaliseerde string op voor een bepaalde taal
+    /// </summary>
+    /// <param name="key">De sleutel van de stringbron</param>
+    /// <param name="language">De taalcode ("en", "fr" of "nl")</param>
+    /// <returns>De gelokaliseerde string, of de sleutel zelf als niet gevonden</returns>
     public string GetString(string key, string language) => (language, key) switch
     {
         // LOGIN PAGE - English
@@ -375,7 +397,7 @@ public sealed class LocalizationService
         ("nl", "Report.Yes") => "Ja",
         ("nl", "Report.No") => "Nee",
 
-        _ => key // Return key if translation not found
+        _ => key // Geef sleutel terug als vertaling niet gevonden
     };
 
     public string Format(string key, params object[] args)

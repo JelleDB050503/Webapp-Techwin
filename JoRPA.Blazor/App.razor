@@ -1,4 +1,12 @@
-﻿<Router AppAssembly="@typeof(App).Assembly">
+﻿@* ROOT APP-COMPONENT
+    Belangrijkste toepassingsshell die instelt:
+    - Router voor paginanavigatie
+    - Standaardlay-out (MainLayout)
+    - Focusbeheer bij navigatie
+    - 404-foutpaginaterugval
+    - Initialisatie en opschoning van laadscherm
+*@
+<Router AppAssembly="@typeof(App).Assembly">
     <Found Context="routeData">
         <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
         <FocusOnNavigate RouteData="@routeData" Selector="h1" />
@@ -14,8 +22,8 @@
 @code {
     protected override async Task OnInitializedAsync()
     {
-        // Hide the loading screen when the app is initialized
-        await Task.Delay(200); // Small delay to ensure DOM is fully loaded
+        // Verberg het laadscherm wanneer de app is ge\u00efnitialiseerd
+        await Task.Delay(200); // Kleine vertraging om zeker te zijn dat DOM volledig is geladen
         
         try
         {
@@ -23,7 +31,7 @@
         }
         catch
         {
-            // If JS interop fails, the timeout in loading.js will handle it
+            // Indien JS interop mislukt, wordt de timeout in loading.js dit afhandelen
         }
     }
 

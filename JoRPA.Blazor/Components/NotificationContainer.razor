@@ -2,6 +2,15 @@
 @inject NotificationService NotificationService
 @using JoRPA.Blazor.Services
 
+@* NotificationContainer-component
+    Geeft toastmeldingen weer van de NotificationService
+    Functies:
+    - Auto-verwijdering op basis van meldingsduur
+    - Meerdere gelijktijdige meldingen
+    - Opmaak naar meldingstype (Succes/Fout/Waarschuwing/Info)
+    - Handmatige sluitknop
+*@
+
 <div class="notification-container">
     @foreach (var notification in notifications)
     {

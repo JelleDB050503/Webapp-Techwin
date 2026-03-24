@@ -1,4 +1,13 @@
-﻿@inherits LayoutComponentBase
+﻿@* HOOFD LAYOUT-COMPONENT
+    Standaardlay-out voor alle pagina's in de applicatie
+    Functies:
+    - Header met rolschakelaar en uitlogknop
+    - Voorwaardelijk scherm op basis van authenticatiestatus
+    - Verberg besturingselementen op login- en rolselectiepagina's
+    - Meldingscontainer voor toastberichten
+    - Responsieve headerbesturingselementen
+*@
+@inherits LayoutComponentBase
 @implements IDisposable
 @using Microsoft.AspNetCore.Components.Routing
 @using JoRPA.Blazor.Components

@@ -1,4 +1,9 @@
-// Loading Screen Progress Handler
+/**
+ * Loading Screen Progress Handler
+ * Manages the application loading screen with animated progress bar
+ * Features realistic progress timing and auto-dismissal
+ */
+
 let currentProgress = 0;
 let progressInterval = null;
 
@@ -6,7 +11,12 @@ const loadingBar = document.querySelector('.loading-bar-fill');
 const loadingPercentage = document.querySelector('.loading-percentage');
 const loadingScreen = document.querySelector('.loading-screen');
 
-// Update the progress bar and percentage display
+/**
+ * Updates the progress bar and percentage display
+ * @param {number} progress - Progress value from 0 to 100
+ * @example
+ * updateProgress(50); // Sets progress bar to 50%
+ */
 function updateProgress(progress) {
     currentProgress = Math.min(progress, 100);
     const percentage = Math.round(currentProgress);
@@ -20,7 +30,13 @@ function updateProgress(progress) {
     }
 }
 
-// Simulate progress with realistic timing
+/**
+ * Simulates realistic progress with variable timing
+ * - Slower at beginning and end (0-30%, 95-100%)
+ * - Medium speed in middle (30-70%)
+ * - Gradual slowdown toward completion (70-95%)
+ * Prevents reaching 100% until app is fully loaded
+ */
 function startProgressSimulation() {
     progressInterval = setInterval(() => {
         // Slower progress at the beginning and end
@@ -41,7 +57,16 @@ function startProgressSimulation() {
     }, 300);
 }
 
-// Hide the loading screen
+/**
+ * Hides the loading screen with fade-out animation
+ * - Stops progress simulation
+ * - Completes progress bar to 100%
+ * - Fades out with CSS transition (500ms)
+ * - Removes element from DOM
+ * @async
+ * @example
+ * await hideLoadingScreen(); // Hide and remove loading screen
+ */
 export function hideLoadingScreen() {
     if (progressInterval) {
         clearInterval(progressInterval);
@@ -63,7 +88,10 @@ export function hideLoadingScreen() {
     }, 300);
 }
 
-// Start simulation immediately when script loads
+/**
+ * INITIALIZATION
+ * Starts simulation immediately when script loads or DOM is ready
+ */
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
         startProgressSimulation();
@@ -72,10 +100,14 @@ if (document.readyState === 'loading') {
     startProgressSimulation();
 }
 
-// Expose function globally for direct calls
+// Expose hideLoadingScreen globally for Blazor interop
 window.hideLoadingScreen = hideLoadingScreen;
 
-// Fallback: hide after a maximum time (in case Blazor doesn't call it)
+/**
+ * SAFETY FALLBACK
+ * Auto-hides loading screen after 30 seconds as a safety net
+ * in case Blazor fails to call hideLoadingScreen()
+ */
 setTimeout(() => {
     if (currentProgress < 100 && loadingScreen && loadingScreen.parentElement) {
         hideLoadingScreen();

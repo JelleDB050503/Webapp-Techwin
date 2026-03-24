@@ -1,3 +1,14 @@
+@* HANDTEKENING / KLANTGOEDKEURING PAGINA
+    Route: /worksite/{Id}/signature
+    Doel: Klantgoedkeuring en acceptatie van werk
+    Functies:
+    - Werksamenvattingsweergave (locatie, datum, itemtelling)
+    - Handtekeningopname (SignaturePad-component)
+    - Acceptatie van voorwaarden en bepalingen
+    - Invoer klantennaam
+    - Uiteindelijke indiening met afdrukvoorbeeld
+    - Laastste stap in workflow van projectafronding
+*@
 @page "/worksite/{Id}/signature"
 @using JoRPA.Blazor.Models
 @using JoRPA.Blazor.Services
@@ -31,7 +42,7 @@ else
                 <p>@L10n.GetString("Signature.Subtitle")</p>
             </div>
 
-            <!-- Work Summary -->
+            <!-- Werksameventing -->
             <div class="work-summary">
                 <h3>@L10n.GetString("Signature.Summary")</h3>
                 <div class="summary-grid">
@@ -54,7 +65,7 @@ else
                 </div>
             </div>
 
-            <!-- Items Checklist -->
+            <!-- Controlelijst items -->
             @if (worksite.Items.Any())
             {
                 <div class="items-checklist">
@@ -71,7 +82,7 @@ else
                 </div>
             }
 
-            <!-- Customer Information -->
+            <!-- Klantgegevens -->
             <div class="customer-section">
                 <h3>@L10n.GetString("Signature.CustomerInfo")</h3>
                 <label>@L10n.GetString("Signature.FullName") *</label>
@@ -84,7 +95,7 @@ else
                 </div>
             </div>
 
-            <!-- Signature Canvas -->
+            <!-- Handtekeningcanvas -->
             @if (acceptanceConfirmed)
             {
                 <div class="signature-section">

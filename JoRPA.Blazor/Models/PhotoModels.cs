@@ -1,5 +1,9 @@
 namespace JoRPA.Blazor.Models;
 
+/// <summary>
+/// Vertegenwoordigt een foto gekoppeld aan een werkplaats of installatieitem
+/// Slaat metagegevens en base64-gecodeerde afbeeldingsgegevens op
+/// </summary>
 public sealed class Photo
 {
     public required string Id { get; init; }

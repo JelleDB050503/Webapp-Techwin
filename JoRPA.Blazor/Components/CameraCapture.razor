@@ -5,6 +5,15 @@
 @using JoRPA.Blazor.Services
 @using JoRPA.Blazor.Models
 
+@* CameraCapture-component
+    Biedt fotograbfunctionaliteit met beide camera- en galerij-oploadopties
+    Functies:
+    - Live cameravoorvertoning met opnameknop
+    - Bestandskiezer voor galerij-upload alternatief
+    - Fotovoorvertoning met bevestiging/opnieuw nemen van besturingselementen
+    - Verzendt vastgelegde afbeelding als base64 PNG via OnPhotoCapture callback
+*@
+
 <div class="camera-container">
     @if (!IsCapturing && CapturedImage == null)
     {
@@ -44,6 +53,10 @@
 </div>
 
 @code {
+    /// <summary>
+    /// Callback event fired when a photo is successfully captured or selected
+    /// Returns the base64-encoded PNG image data
+    /// </summary>
     [Parameter]
     public EventCallback<string> OnPhotoCapture { get; set; }
 
@@ -102,7 +115,11 @@
         {
             await JS.InvokeAsync<CameraResult>("CameraInterop.stopCamera", "videoElement");
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // Cleanup operation - log but don't disrupt user flow
+            System.Diagnostics.Debug.WriteLine($"Failed to stop camera: {ex.Message}");
+        }
     }
 
     private async Task ConfirmPhoto()

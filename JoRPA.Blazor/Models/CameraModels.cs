@@ -2,6 +2,10 @@ using System.Text.Json.Serialization;
 
 namespace JoRPA.Blazor.Models;
 
+/// <summary>
+/// Vertegenwoordigt het resultaat van een camerabewerking van JavaScript interop
+/// Wordt gebruikt als de geretourneerde waarde van camera-opname- en uploadbewerkingen
+/// </summary>
 public sealed class CameraResult
 {
     [JsonPropertyName("success")]

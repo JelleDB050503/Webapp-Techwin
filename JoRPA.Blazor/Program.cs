@@ -4,15 +4,31 @@ using DevExpress.Blazor;
 using JoRPA.Blazor;
 using JoRPA.Blazor.Services;
 
+/// <summary>
+/// Configuratie van het opstarten van de applicatie
+/// Configureert Blazor WebAssembly-host met:
+/// - Root-component (App.razor) gekoppeld aan #app
+/// - Serviceregistratie (Singleton en Scoped)
+/// - HTTP-clientconfiguratie
+/// - DevExpress Blazor-componenten
+/// </summary>
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
+// HTTP-verzoeken met standaardadres inschakelen
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
-builder.Services.AddSingleton<AppState>();
-builder.Services.AddSingleton<NotificationService>();
-builder.Services.AddSingleton<LocalizationService>();
-builder.Services.AddScoped<MapsService>();
+
+// Registereer applicatieservices
+// Singleton-services (gedeelde staat voor hele app-lifetime)
+builder.Services.AddSingleton<AppState>();        // Globaal state management
+builder.Services.AddSingleton<NotificationService>(); // Toast-meldingen
+builder.Services.AddSingleton<LocalizationService>(); // Meertalige stringbronnen
+
+// Scoped-services (één exemplaar per componentenstructuur)
+builder.Services.AddScoped<MapsService>();         // Google Maps-integratie
+
+// Third-party componentbibliotheken
 builder.Services.AddDevExpressBlazor();
 
 await builder.Build().RunAsync();

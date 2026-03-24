@@ -1,4 +1,14 @@
-﻿@page "/"
+﻿@* STARTPAGINA / INLOGGEN
+    Route: /
+    Doel: Gebruikersauthenticatie en taalselektie
+    Functies:
+    - Taalselektie (Engels, Frans, Nederlands)
+    - Gebruikersselectie uit seed-gegevens
+    - PIN-gebaseerde authenticatie (hint: 1234)
+    - Gebruikersinitialen badgeweergave
+    - Omleiden naar rolselectie bij succesvol inloggen
+*@
+@page "/"
 @using JoRPA.Blazor.Models
 @using JoRPA.Blazor.Services
 @inject AppState State
@@ -48,7 +58,7 @@
 				<h2>@L10n.GetString("Login.EnterPin")</h2>
 				<p class="hint">@L10n.GetString("Login.PinHint")</p>
 
-				<!-- PIN dots display -->
+				<!-- PIN puntweergave -->
 				<div class="pin-dots">
 					@for (int i = 0; i < 4; i++)
 					{
@@ -56,7 +66,7 @@
 					}
 				</div>
 
-				<!-- Numeric keypad -->
+				<!-- Numerieke toetsenbord -->
 				<div class="keypad">
 					<div class="keypad-row">
 						<button class="key-btn" @onclick="Press1">1</button>

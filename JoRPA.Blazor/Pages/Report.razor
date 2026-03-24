@@ -1,3 +1,15 @@
+@* RAPPORTPAGINA
+    Route: /worksite/{Id}/report
+    Doel: Werkplaatsafsluitingsrapport en samenvatting
+    Functies:
+    - Statusbanner (Ingepland, In uitvoering, Voltooid)
+    - Voortgangsmetrieken (geïnstalleerde items, kostentotalen, gewerkte uren)
+    - Detailsecties voor items, materialen en werknemers
+    - Tijdlijnweergave van werkafronding
+    - Google Maps-knop voor locatie
+    - Afdrukvriendelijke indeling
+    - Aggregeert alle werkplaatsgegevens voor rapportage
+*@
 @page "/worksite/{Id}/report"
 @using JoRPA.Blazor.Models
 @using JoRPA.Blazor.Services
@@ -24,7 +36,7 @@ else
             <button class="maps-header-btn" @onclick="@(async () => await OpenMapsReport())" title="Open in Google Maps">📍</button>
         </header>
 
-        <!-- Status Banner -->
+        <!-- Statusbanner -->
         <div class="status-banner @($"status-{worksite.Status.ToString().ToLower()}")">
             <span class="status-icon">@GetStatusIcon(worksite.Status)</span>
             <div>
@@ -33,7 +45,7 @@ else
             </div>
         </div>
 
-        <!-- Completion Summary -->
+        <!-- Afsluitingssamenvatting -->
         <div class="report-grid">
             <div class="report-card">
                 <div class="metric-icon items">📦</div>
@@ -65,7 +77,7 @@ else
             </div>
         </div>
 
-        <!-- Details Tabs -->
+        <!-- Detailtabbladen -->
         <div class="report-tabs">
             <button class="tab @(activeTab == "items" ? "active" : "")" @onclick='() => activeTab = "items"'>
                 @L10n.GetString("Worksite.Items") (@worksite.Items.Count)
@@ -78,7 +90,7 @@ else
             </button>
         </div>
 
-        <!-- Items Section -->
+        <!-- Itemssectie -->
         @if (activeTab == "items")
         {
             <div class="report-section">
@@ -116,7 +128,7 @@ else
             </div>
         }
 
-        <!-- Materials Section -->
+        <!-- Materiaalensectie -->
         @if (activeTab == "materials")
         {
             <div class="report-section">
@@ -153,7 +165,7 @@ else
             </div>
         }
 
-        <!-- Notes Section -->
+        <!-- Notitieseactie -->
         @if (activeTab == "notes")
         {
             <div class="report-section">
@@ -183,7 +195,7 @@ else
             </div>
         }
 
-        <!-- Customer Sign-off Section -->
+        <!-- Klantgoedkeuringssectie -->
         @if (!string.IsNullOrWhiteSpace(worksite.SignatureData))
         {
             <div class="signoff-section">

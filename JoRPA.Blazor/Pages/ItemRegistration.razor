@@ -1,3 +1,15 @@
+@* ITEMREGISTRATIEPAGINA
+    Route: /worksite/{Id}/items/{ItemId}
+    Doel: Registreer installatie-item status met fotografering
+    Functies:
+    - Statusselektie (In behandeling, Geïnstalleerd, Probleem)
+    - Locatie- en verdiepingeninformatie
+    - Opmerkingen/notities voor problemen of kwaliteitsbedenkeningun
+    - Fotografie-integratie (CameraCapture-component)
+    - Beheer meerdere foto's met voorvertoning en verwijdering
+    - Formulierindiening en validatie
+    - Fotoopslag met itemkoppelingang
+*@
 @page "/worksite/{Id}/items/{ItemId}"
 @using JoRPA.Blazor.Models
 @using JoRPA.Blazor.Services

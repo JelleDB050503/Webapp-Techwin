@@ -1,5 +1,8 @@
 namespace JoRPA.Blazor.Models;
 
+/// <summary>
+/// Vertegenwoordigt een geverifieerde gebruiker in het systeem
+/// </summary>
 public sealed class User
 {
     public required string Id { get; init; }
@@ -9,6 +12,9 @@ public sealed class User
     public required List<string> Roles { get; init; }
 }
 
+/// <summary>
+/// Vertegenwoordigt een bouwprojecttype
+/// </summary>
 public enum ProjectType
 {
     NewBuild,
@@ -16,6 +22,9 @@ public enum ProjectType
     Inspection
 }
 
+/// <summary>
+/// Vertegenwoordigt de huidige status van een werkplaats
+/// </summary>
 public enum WorksiteStatus
 {
     Scheduled,
@@ -23,6 +32,9 @@ public enum WorksiteStatus
     Completed
 }
 
+/// <summary>
+/// Vertegenwoordigt de installatiestatus van een werkplaatsitem
+/// </summary>
 public enum ItemStatus
 {
     Pending,
@@ -30,6 +42,9 @@ public enum ItemStatus
     Issue
 }
 
+/// <summary>
+/// Vertegenwoordigt het type installatieitem (Raam, Deur, enz.)
+/// </summary>
 public enum ItemType
 {
     Window,
@@ -38,6 +53,10 @@ public enum ItemType
     BayWindow
 }
 
+/// <summary>
+/// Vertegenwoordigt een bouwitem dat op een werkplaats moet worden geïnstalleerd
+/// Houdt status, locatie, hoeveelheid en bijbehorende foto's bij
+/// </summary>
 public sealed class InstallationItem
 {
     public required string Id { get; init; }
@@ -51,6 +70,9 @@ public sealed class InstallationItem
     public List<string> Photos { get; set; } = [];
 }
 
+/// <summary>
+/// Vertegenwoordigt een notitie of vervolgproces gekoppeld aan een werkplaats
+/// </summary>
 public sealed class Note
 {
     public required string Id { get; init; }
@@ -61,6 +83,10 @@ public sealed class Note
     public string? AssignedTo { get; init; }
 }
 
+/// <summary>
+/// Vertegenwoordigt een materiaal of artikel dat op een werkplaats wordt gebruikt
+/// Houdt hoeveelheid, eenheidstype en kostgegevens bij
+/// </summary>
 public sealed class Material
 {
     public required string Id { get; init; }
@@ -71,6 +97,9 @@ public sealed class Material
     public required decimal PricePerUnit { get; init; }
 }
 
+/// <summary>
+/// Vertegenwoordigt gewerkte uren geregistreerd door een werknemer op een werkplaats
+/// </summary>
 public sealed class WorkedHours
 {
     public required string Id { get; init; }
@@ -80,6 +109,9 @@ public sealed class WorkedHours
     public string? Description { get; init; }
 }
 
+/// <summary>
+/// Vertegenwoordigt aanwezig- en afmaalpunten voor het bijhouden van werktijden op een werkplaats
+/// </summary>
 public sealed class WorksiteAttendance
 {
     public required string Id { get; init; }
@@ -87,6 +119,10 @@ public sealed class WorksiteAttendance
     public DateTime? DepartureTime { get; set; }
 }
 
+/// <summary>
+/// Vertegenwoordigt een bouwwerkplaats met alle bijbehorende gegevens
+/// Houdt items, notities, materialen, werkuren, aanwezigheid en klanthandtekening bij
+/// </summary>
 public sealed class Worksite
 {
     public required string Id { get; init; }
@@ -108,6 +144,9 @@ public sealed class Worksite
     public string? SignatureData { get; set; }
 }
 
+/// <summary>
+/// Vertegenwoordigt een catalogusartikel/materiaal dat op een werkplaats kan worden gebruikt
+/// </summary>
 public sealed class Article
 {
     public required string Code { get; init; }

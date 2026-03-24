@@ -1,3 +1,16 @@
+@* WERKPLAATSDETAILPAGINA
+    Route: /worksite/{Id}
+    Doel: Uitgebreid werkplaatsbeheer met meerdere datasecties
+    Tabbladen: Items, Notities, Materialen, Gewerkte uren, Aanwezigheid, Vervolgvakken
+    Functies:
+    - Filtering per verdieping en locatie
+    - Item-statustracering met foto's en opmerkingen
+    - Materiaal- en kostentracering
+    - Registratie werknemerstijd
+    - Toewijzing vervolgproces
+    - Google Maps-integratie
+    - Complex state management voor meerdere gegevensbereiken
+*@
 @page "/worksite/{Id}"
 @using JoRPA.Blazor.Models
 @using JoRPA.Blazor.Services
@@ -281,7 +294,7 @@ else
             </div>
         }
 
-        <!-- Completion Status -->
+        <!-- Afsluitingsstatus -->
         <div class="completion-status">
             <div class="status-row">
                 <span>Work Status:</span>
@@ -295,7 +308,7 @@ else
             </div>
         </div>
 
-        <!-- Action Buttons -->
+        <!-- Actieknoppen -->
         <div class="actions completion-actions">
             @if (worksite.Status != WorksiteStatus.Completed)
             {

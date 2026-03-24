@@ -2,18 +2,28 @@ using Microsoft.JSInterop;
 
 namespace JoRPA.Blazor.Services;
 
+/// <summary>
+/// Service voor het integreren van Google Maps-functionaliteit
+/// Opent Google Maps met werkplaatsadressen in nieuwe browsertabbladen
+/// </summary>
 public sealed class MapsService
 {
     private readonly IJSRuntime _js;
 
+    /// <summary>
+    /// Initialiseert de MapsService met JavaScript interop runtime
+    /// </summary>
     public MapsService(IJSRuntime js)
     {
         _js = js;
     }
 
     /// <summary>
-    /// Opens Google Maps with route to the specified address in a new tab
+    /// Opent Google Maps met route naar de opgegeven adresonderdelen in een nieuw tabblad
     /// </summary>
+    /// <param name="address">Het straatadres</param>
+    /// <param name="postalCode">De postcode</param>
+    /// <param name="city">De stadnaam</param>
     public async Task OpenMapsForAddress(string address, string postalCode, string city)
     {
         try
@@ -29,8 +39,9 @@ public sealed class MapsService
     }
 
     /// <summary>
-    /// Opens Google Maps with route to the specified full address in a new tab
+    /// Opent Google Maps met route naar het opgegeven volledige adres in een nieuw tabblad
     /// </summary>
+    /// <param name="fullAddress">De volledige adresreeks</param>
     public async Task OpenMapsForAddress(string fullAddress)
     {
         try
