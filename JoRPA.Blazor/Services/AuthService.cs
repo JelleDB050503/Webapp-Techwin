@@ -26,6 +26,10 @@ public sealed class AuthService
     /// </summary>
     public bool VerifyPin(string plainPin, string hashedPin)
     {
+        // Null safety
+        if (string.IsNullOrEmpty(plainPin) || string.IsNullOrEmpty(hashedPin))
+            return false;
+
         var hashOfInput = HashPin(plainPin);
         return hashOfInput == hashedPin;
     }
