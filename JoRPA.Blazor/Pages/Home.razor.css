@@ -62,3 +62,96 @@
         width: 24px;
     }
 }
+
+/* PIN Setup Section (First Time Login) */
+.pin-setup-section {
+    margin-top: 2rem;
+    padding: 2rem;
+    border: 2px solid var(--secondary);
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(33, 150, 243, 0.05), rgba(76, 175, 80, 0.05));
+}
+
+.pin-setup-section h2 {
+    color: var(--secondary);
+    margin-bottom: 0.5rem;
+    font-size: 1.1rem;
+}
+
+.pin-setup-section .subtitle {
+    color: #666;
+    font-size: 0.9rem;
+    margin-bottom: 1.5rem;
+}
+
+.pin-setup-warning {
+    background: #fff3cd;
+    border-left: 4px solid #ffc107;
+    padding: 1rem;
+    border-radius: 4px;
+    margin-bottom: 1.5rem;
+    font-size: 0.9rem;
+    color: #856404;
+}
+
+.pin-setup-info {
+    background: #d1ecf1;
+    border-left: 4px solid #17a2b8;
+    padding: 1rem;
+    border-radius: 4px;
+    margin-bottom: 1.5rem;
+    font-size: 0.9rem;
+    color: #0c5460;
+}
+
+/* PIN Confirmation Section */
+.pin-confirmation-section {
+    background: #f5f5f5;
+    padding: 1.5rem;
+    border-radius: 8px;
+    margin-top: 1rem;
+    border: 1px solid #e0e0e0;
+}
+
+.pin-match-indicator {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 1rem 0;
+    font-size: 0.95rem;
+}
+
+.pin-match-indicator.match .status-dot {
+    background: #4caf50;
+}
+
+.pin-match-indicator.mismatch .status-dot {
+    background: #f44336;
+}
+
+.pin-match-indicator .status-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    transition: background 0.3s;
+}
+
+.setup-buttons {
+    display: flex;
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+
+.setup-buttons button {
+    flex: 1;
+}
+
+.setup-buttons .cancel-btn {
+    background: #f5f5f5;
+    color: #666;
+    border: 1px solid #ddd;
+}
+
+.setup-buttons .cancel-btn:hover {
+    background: #eeeeee;
+}

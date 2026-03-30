@@ -8,7 +8,8 @@ public sealed class User
     public required string Id { get; init; }
     public required string Name { get; init; }
     public required string Initials { get; init; }
-    public required string Pin { get; init; }
+    public string? HashedPin { get; set; }  // Gehasht PIN (SHA256)
+    public bool HasSetupPin { get; set; }   // True als gebruiker PIN heeft ingesteld
     public required List<string> Roles { get; init; }
 }
 
@@ -159,10 +160,10 @@ public static class SeedData
 {
     public static readonly IReadOnlyList<User> Users =
     [
-        new() { Id = "1", Name = "Jan Pieters", Initials = "JP", Pin = "1234", Roles = ["Installer", "Team Leader"] },
-        new() { Id = "2", Name = "Marc Dubois", Initials = "MD", Pin = "1234", Roles = ["Installer"] },
-        new() { Id = "3", Name = "Lisa Claeys", Initials = "LC", Pin = "1234", Roles = ["Installer", "Team Leader", "Backoffice"] },
-        new() { Id = "4", Name = "Tom Vandenberghe", Initials = "TV", Pin = "1234", Roles = ["Team Leader", "Backoffice"] }
+        new() { Id = "1", Name = "Jan Pieters", Initials = "JP", HashedPin = null, HasSetupPin = false, Roles = ["Installer", "Team Leader"] },
+        new() { Id = "2", Name = "Marc Dubois", Initials = "MD", HashedPin = null, HasSetupPin = false, Roles = ["Installer"] },
+        new() { Id = "3", Name = "Lisa Claeys", Initials = "LC", HashedPin = null, HasSetupPin = false, Roles = ["Installer", "Team Leader", "Backoffice"] },
+        new() { Id = "4", Name = "Tom Vandenberghe", Initials = "TV", HashedPin = null, HasSetupPin = false, Roles = ["Team Leader", "Backoffice"] }
     ];
 
     public static readonly IReadOnlyList<Article> Articles =

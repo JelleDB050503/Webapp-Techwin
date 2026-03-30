@@ -27,6 +27,7 @@ builder.Services.AddSingleton<LocalizationService>(); // Meertalige stringbronne
 
 // Scoped-services (één exemplaar per componentenstructuur)
 builder.Services.AddScoped<MapsService>();         // Google Maps-integratie
+builder.Services.AddScoped<AuthService>();         // Authenticatie en PIN hashing
 
 // Third-party componentbibliotheken
 builder.Services.AddDevExpressBlazor();

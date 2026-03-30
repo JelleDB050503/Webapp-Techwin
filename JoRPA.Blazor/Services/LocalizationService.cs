@@ -53,25 +53,52 @@ public sealed class LocalizationService
         ("en", "Login.Title") => "JoRPA site registration",
         ("en", "Login.Subtitle") => "Construction Site Registration",
         ("en", "Login.SelectUser") => "Select user",
-        ("en", "Login.PinHint") => "PIN hint: 1234",
         ("en", "Login.EnterPin") => "Enter PIN",
         ("en", "Login.SignIn") => "Sign In",
+        ("en", "Login.FirstTime") => "First Time Login",
+        ("en", "Login.CreatePin") => "Create a 4-digit PIN for security",
+        ("en", "Login.EnterNewPin") => "Enter your new PIN",
+        ("en", "Login.ConfirmPin") => "Confirm your PIN",
+        ("en", "Login.SetupComplete") => "Setup Complete",
 
         // LOGIN PAGE - French
         ("fr", "Login.Title") => "JoRPA inscription sur le site",
         ("fr", "Login.Subtitle") => "Inscription du Site de Construction",
         ("fr", "Login.SelectUser") => "Sélectionner l'utilisateur",
-        ("fr", "Login.PinHint") => "Indice PIN: 1234",
         ("fr", "Login.EnterPin") => "Entrer le PIN",
         ("fr", "Login.SignIn") => "Se Connecter",
+        ("fr", "Login.FirstTime") => "Première Connexion",
+        ("fr", "Login.CreatePin") => "Créer un PIN à 4 chiffres pour la sécurité",
+        ("fr", "Login.EnterNewPin") => "Entrez votre nouveau PIN",
+        ("fr", "Login.ConfirmPin") => "Confirmez votre PIN",
+        ("fr", "Login.SetupComplete") => "Configuration Terminée",
 
         // LOGIN PAGE - Dutch
         ("nl", "Login.Title") => "JoRPA werfregistratie",
         ("nl", "Login.Subtitle") => "Registratie Werkplaats",
         ("nl", "Login.SelectUser") => "Selecteer gebruiker",
-        ("nl", "Login.PinHint") => "PIN-hint: 1234",
         ("nl", "Login.EnterPin") => "Voer PIN in",
         ("nl", "Login.SignIn") => "Inloggen",
+        ("nl", "Login.FirstTime") => "Eerste Keer Inloggen",
+        ("nl", "Login.CreatePin") => "Maak een 4-cijferige PIN voor beveiliging",
+        ("nl", "Login.EnterNewPin") => "Voer uw nieuwe PIN in",
+        ("nl", "Login.ConfirmPin") => "Bevestig uw PIN",
+        ("nl", "Login.SetupComplete") => "Setup Voltooid",
+
+        // COMMON - English
+        ("en", "Common.Next") => "Next",
+        ("en", "Common.Back") => "Back",
+        ("en", "Common.Cancel") => "Cancel",
+
+        // COMMON - French
+        ("fr", "Common.Next") => "Suivant",
+        ("fr", "Common.Back") => "Retour",
+        ("fr", "Common.Cancel") => "Annuler",
+
+        // COMMON - Dutch
+        ("nl", "Common.Next") => "Volgende",
+        ("nl", "Common.Back") => "Terug",
+        ("nl", "Common.Cancel") => "Annuleren",
 
         // DASHBOARD - English
         ("en", "Dashboard.Title") => "My Worksites",

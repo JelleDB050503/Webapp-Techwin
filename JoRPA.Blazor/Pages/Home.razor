@@ -1,17 +1,18 @@
 ﻿@* STARTPAGINA / INLOGGEN
     Route: /
-    Doel: Gebruikersauthenticatie en taalselektie
+    Doel: Gebruikersauthenticatie met PIN setup
     Functies:
-    - Taalselektie (Engels, Frans, Nederlands)
-    - Gebruikersselectie uit seed-gegevens
-    - PIN-gebaseerde authenticatie (hint: 1234)
-    - Gebruikersinitialen badgeweergave
-    - Omleiden naar rolselectie bij succesvol inloggen
+    - Taalselektie
+    - Gebruikersselectie
+    - PIN-inlog (bestaande gebruikers)
+    - PIN setup (eerste keer login)
+    - Hashed PIN storage
 *@
 @page "/"
 @using JoRPA.Blazor.Models
 @using JoRPA.Blazor.Services
 @inject AppState State
+@inject AuthService AuthService
 @inject NotificationService NotificationService
 @inject LocalizationService L10n
 @inject NavigationManager Nav
@@ -52,11 +53,11 @@
 			}
 		</div>
 
-		@if (selectedUser is not null)
+		<!-- LOGIN MODE: Bestaande gebruikers -->
+		@if (selectedUser is not null && selectedUser.HasSetupPin)
 		{
 			<div class="pin-entry-section">
 				<h2>@L10n.GetString("Login.EnterPin")</h2>
-				<p class="hint">@L10n.GetString("Login.PinHint")</p>
 
 				<!-- PIN puntweergave -->
 				<div class="pin-dots">
@@ -93,52 +94,176 @@
 				<button class="primary-btn" @onclick="Login" disabled="@(pin.Length < 4)">@L10n.GetString("Login.SignIn")</button>
 			</div>
 		}
+
+		<!-- SETUP MODE: Eerste keer login (geen PIN ingesteld) -->
+		@if (selectedUser is not null && !selectedUser.HasSetupPin)
+		{
+			<div class="pin-setup-section">
+				<h2>🔐 @L10n.GetString("Login.FirstTime")</h2>
+				<p class="subtitle">@L10n.GetString("Login.CreatePin")</p>
+
+				<div class="pin-setup-info">
+					<strong>ℹ️ Info:</strong> U bent voor het eerst aan het inloggen. Maak een veilige PIN van 4 cijfers aan.
+				</div>
+
+				<!-- STAP 1: Voer PIN in -->
+				@if (setupStep == SetupStep.EnterPin)
+				{
+					<div>
+						<h3 style="margin-top: 0;">@L10n.GetString("Login.EnterNewPin")</h3>
+						<div class="pin-dots">
+							@for (int i = 0; i < 4; i++)
+							{
+								<div class="dot @(i < pin.Length ? "filled" : string.Empty)"></div>
+							}
+						</div>
+
+						<div class="keypad">
+							<div class="keypad-row">
+								<button class="key-btn" @onclick="Press1">1</button>
+								<button class="key-btn" @onclick="Press2">2</button>
+								<button class="key-btn" @onclick="Press3">3</button>
+							</div>
+							<div class="keypad-row">
+								<button class="key-btn" @onclick="Press4">4</button>
+								<button class="key-btn" @onclick="Press5">5</button>
+								<button class="key-btn" @onclick="Press6">6</button>
+							</div>
+							<div class="keypad-row">
+								<button class="key-btn" @onclick="Press7">7</button>
+								<button class="key-btn" @onclick="Press8">8</button>
+								<button class="key-btn" @onclick="Press9">9</button>
+							</div>
+							<div class="keypad-row">
+								<button class="key-btn delete-btn" @onclick="DeletePin">←</button>
+								<button class="key-btn" @onclick="Press0">0</button>
+								<div></div>
+							</div>
+						</div>
+
+						<div class="setup-buttons">
+							<button class="primary-btn" @onclick="MoveToConfirmPin" disabled="@(pin.Length < 4)">
+								@L10n.GetString("Common.Next")
+							</button>
+							<button class="cancel-btn" @onclick="CancelSetup">
+								@L10n.GetString("Common.Cancel")
+							</button>
+						</div>
+					</div>
+				}
+
+				<!-- STAP 2: Bevestig PIN -->
+				@if (setupStep == SetupStep.ConfirmPin)
+				{
+					<div>
+						<h3 style="margin-top: 0;">@L10n.GetString("Login.ConfirmPin")</h3>
+
+						<div class="pin-confirmation-section">
+							<p><strong>PIN ingevoerd:</strong> •••• (4 cijfers)</p>
+							<p>Voer dezelfde PIN opnieuw in ter bevestiging:</p>
+						</div>
+
+						<div class="pin-dots">
+							@for (int i = 0; i < 4; i++)
+							{
+								<div class="dot @(i < confirmPin.Length ? "filled" : string.Empty)"></div>
+							}
+						</div>
+
+						<!-- PIN Match Indicator -->
+						@if (confirmPin.Length > 0)
+						{
+							<div class="pin-match-indicator @(pin == confirmPin ? "match" : "mismatch")">
+								<div class="status-dot"></div>
+								<span>@(pin == confirmPin ? "✓ PIN's komen overeen" : "✗ PIN's komen NIET overeen")</span>
+							</div>
+						}
+
+						<div class="keypad">
+							<div class="keypad-row">
+								<button class="key-btn" @onclick="PressConfirm1">1</button>
+								<button class="key-btn" @onclick="PressConfirm2">2</button>
+								<button class="key-btn" @onclick="PressConfirm3">3</button>
+							</div>
+							<div class="keypad-row">
+								<button class="key-btn" @onclick="PressConfirm4">4</button>
+								<button class="key-btn" @onclick="PressConfirm5">5</button>
+								<button class="key-btn" @onclick="PressConfirm6">6</button>
+							</div>
+							<div class="keypad-row">
+								<button class="key-btn" @onclick="PressConfirm7">7</button>
+								<button class="key-btn" @onclick="PressConfirm8">8</button>
+								<button class="key-btn" @onclick="PressConfirm9">9</button>
+							</div>
+							<div class="keypad-row">
+								<button class="key-btn delete-btn" @onclick="DeleteConfirmPin">←</button>
+								<button class="key-btn" @onclick="PressConfirm0">0</button>
+								<div></div>
+							</div>
+						</div>
+
+						<div class="setup-buttons">
+							<button class="primary-btn" @onclick="CompleteSetup" disabled="@(pin != confirmPin || pin.Length < 4)">
+								@L10n.GetString("Login.SetupComplete")
+							</button>
+							<button class="cancel-btn" @onclick="BackToEnterPin">
+								@L10n.GetString("Common.Back")
+							</button>
+						</div>
+					</div>
+				}
+			</div>
+		}
 	</div>
 </section>
 
 @code {
+	private enum SetupStep
+	{
+		EnterPin,
+		ConfirmPin
+	}
+
 	private User? selectedUser;
 	private string pin = string.Empty;
+	private string confirmPin = string.Empty;
+	private SetupStep setupStep = SetupStep.EnterPin;
 
-	// Wijzigt de huige taal en vernieuwt de UI
+	// Wijzigt de huiidge taal en vernieuwt de UI
 	private async Task SetLanguageAndUpdate(string language)
 	{
-		// Wijzig de taal in de LocalizationService
 		L10n.CurrentLanguage = language;
-		// Vernieuw de component weergave met de nieuwe taal
 		await InvokeAsync(StateHasChanged);
 	}
 
-	// Taal selectie helpers (delegeren naar SetLanguageAndUpdate)
+	// Taal selectie helpers
 	private async Task SelectEnglish() => await SetLanguageAndUpdate("en");
 	private async Task SelectFrench() => await SetLanguageAndUpdate("fr");
 	private async Task SelectDutch() => await SetLanguageAndUpdate("nl");
 
-	// Gebruiker selecteren en PIN invoer initialiseren
+	// Gebruiker selecteren
 	private void SelectUser(User user)
 	{
-		// Zet de geselecteerde gebruiker
 		selectedUser = user;
-		// Reset PIN (nieuwe gebruiker start avec lege PIN)
 		pin = string.Empty;
-		// Toon bevestigingsbericht
+		confirmPin = string.Empty;
+		setupStep = SetupStep.EnterPin;
 		NotificationService.ShowInfo(L10n.Format("Notify.UserSelected", user.Name));
 	}
 
-	// Voeg een cijfer toe aan de PIN (maximaal 4 cijfers)
+	// ========== LOGIN MODE (bestaande gebruikers) ==========
+
+	// Voeg cijfer toe aan PIN (max 4)
 	private void PressDigit(string digit)
 	{
-		// Valideer dat PIN niet langer is dan 4 tekens
 		if (pin.Length >= 4)
 		{
 			NotificationService.ShowWarning(L10n.GetString("Notify.MaxDigits"));
 			return;
 		}
-		// Voeg het nieuwe cijfer toe aan de PIN string
 		pin += digit;
 	}
 
-	// Toetsenbord nummers (0-9)
 	private void Press0() => PressDigit("0");
 	private void Press1() => PressDigit("1");
 	private void Press2() => PressDigit("2");
@@ -150,35 +275,32 @@
 	private void Press8() => PressDigit("8");
 	private void Press9() => PressDigit("9");
 
-	// Verwijder het lastName cijfer van de PIN (backspace)
+	// Verwijder laatste cijfer
 	private void DeletePin()
 	{
 		if (pin.Length > 0)
 		{
-			// Verwijder het LastPrijfter
 			pin = pin.Substring(0, pin.Length - 1);
 		}
 	}
 
-	// Login functie: valideer PIN en zet gebruiker in state
+	// Login met PIN verificatie
 	private void Login()
 	{
-		// Controleer of gebruiker is geselecteerd
 		if (selectedUser is null)
 		{
 			NotificationService.ShowError(L10n.GetString("Notify.SelectUser"));
 			return;
 		}
 
-		// Controleer of PIN volledig is (4 cijfers)
 		if (pin.Length < 4)
 		{
 			NotificationService.ShowWarning(L10n.GetString("Notify.CheckPin"));
 			return;
 		}
 
-		// Controleer of ingevoerde PIN overeenkomt met gebruiker PIN
-		if (pin != selectedUser.Pin)
+		// Controleer PIN tegen hashed PIN
+		if (selectedUser.HashedPin is null || !AuthService.VerifyPin(pin, selectedUser.HashedPin))
 		{
 			NotificationService.ShowError(L10n.GetString("Notify.IncorrectPin"));
 			pin = string.Empty;
@@ -187,6 +309,105 @@
 
 		State.SetCurrentUser(selectedUser);
 		NotificationService.ShowSuccess(L10n.Format("Notify.Welcome", selectedUser.Name));
-		Nav.NavigateTo(AppRoutes.RoleSelection);
+		Nav.NavigateTo("/role");
+	}
+
+	// ========== SETUP MODE (eerste keer login) ==========
+
+	// Stap 1 → Stap 2
+	private void MoveToConfirmPin()
+	{
+		if (pin.Length < 4)
+		{
+			NotificationService.ShowWarning("PIN moet 4 cijfers zijn");
+			return;
+		}
+		setupStep = SetupStep.ConfirmPin;
+		confirmPin = string.Empty;
+	}
+
+	// Stap 2 → Stap 1
+	private void BackToEnterPin()
+	{
+		setupStep = SetupStep.EnterPin;
+		confirmPin = string.Empty;
+	}
+
+	// Cancel setup
+	private void CancelSetup()
+	{
+		selectedUser = null;
+		pin = string.Empty;
+		confirmPin = string.Empty;
+		setupStep = SetupStep.EnterPin;
+		NotificationService.ShowInfo("PIN setup geannuleerd");
+	}
+
+	// Confirm PIN digit methods
+	private void PressConfirmDigit(string digit)
+	{
+		if (confirmPin.Length >= 4)
+		{
+			NotificationService.ShowWarning(L10n.GetString("Notify.MaxDigits"));
+			return;
+		}
+		confirmPin += digit;
+	}
+
+	private void PressConfirm0() => PressConfirmDigit("0");
+	private void PressConfirm1() => PressConfirmDigit("1");
+	private void PressConfirm2() => PressConfirmDigit("2");
+	private void PressConfirm3() => PressConfirmDigit("3");
+	private void PressConfirm4() => PressConfirmDigit("4");
+	private void PressConfirm5() => PressConfirmDigit("5");
+	private void PressConfirm6() => PressConfirmDigit("6");
+	private void PressConfirm7() => PressConfirmDigit("7");
+	private void PressConfirm8() => PressConfirmDigit("8");
+	private void PressConfirm9() => PressConfirmDigit("9");
+
+	// Delete from confirm PIN
+	private void DeleteConfirmPin()
+	{
+		if (confirmPin.Length > 0)
+		{
+			confirmPin = confirmPin.Substring(0, confirmPin.Length - 1);
+		}
+	}
+
+	// Voltooi PIN setup
+	private async Task CompleteSetup()
+	{
+		if (selectedUser is null)
+		{
+			NotificationService.ShowError(L10n.GetString("Notify.SelectUser"));
+			return;
+		}
+
+		if (pin != confirmPin || pin.Length < 4)
+		{
+			NotificationService.ShowError("PIN's komen niet overeen of zijn onvolledig");
+			return;
+		}
+
+		// Hash de PIN
+		var hashedPin = AuthService.HashPin(pin);
+
+		// Update user object
+		selectedUser.HashedPin = hashedPin;
+		selectedUser.HasSetupPin = true;
+
+		// Stuur naar API (optional - als backend beschikbaar is)
+		var apiSuccess = await AuthService.RegisterNewPinAsync(selectedUser.Id, pin);
+
+		if (!apiSuccess)
+		{
+			NotificationService.ShowWarning("PIN opgeslagen lokaal (server onbereikbaar)");
+		}
+
+		NotificationService.ShowSuccess("PIN succesvol ingesteld! U bent nu aangemeld.");
+		State.SetCurrentUser(selectedUser);
+		Nav.NavigateTo("/role");
 	}
 }
+
+
