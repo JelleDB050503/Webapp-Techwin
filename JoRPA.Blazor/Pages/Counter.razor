@@ -4,21 +4,90 @@
     Functies: Klik-teller met verhogingsknop
 *@
 @page "/counter"
+@using JoRPA.Blazor.Services
+@inject ErrorService ErrorService
 
 <PageTitle>Counter</PageTitle>
+
+<!-- ERROR BANNER -->
+@if (hasError)
+{
+    <div class="error-banner">
+        <div class="error-content">
+            <span class="error-icon">⚠️</span>
+            <div>
+                <h3>@errorTitle</h3>
+                <p>@errorMessage</p>
+            </div>
+        </div>
+        <button class="close-btn" @onclick="ClearError">✕</button>
+    </div>
+}
 
 <h1>Counter</h1>
 
 <p role="status">Current count: @currentCount</p>
 
 <button class="btn btn-primary" @onclick="IncrementCount">Click me</button>
+<button class="btn btn-secondary" @onclick="ResetCount">Reset</button>
 
 @code {
     private int currentCount = 0;
 
+    // Error handling
+    private bool hasError = false;
+    private string errorTitle = string.Empty;
+    private string errorMessage = string.Empty;
+
+    private void SetError(string title, string message)
+    {
+        hasError = true;
+        errorTitle = title;
+        errorMessage = message;
+        StateHasChanged();
+    }
+
+    private void ClearError()
+    {
+        hasError = false;
+        StateHasChanged();
+    }
+
     // Verhoogt teller met één en update UI
     private void IncrementCount()
     {
-        currentCount++;
+        try
+        {
+            if (currentCount >= int.MaxValue)
+            {
+                var error = ErrorService.CreateValidationError("Count");
+                ErrorService.HandleError(error);
+                SetError("Counter Error", "Counter is at maximum value");
+                return;
+            }
+            currentCount++;
+            hasError = false;
+        }
+        catch (Exception ex)
+        {
+            var error = ErrorService.CreateExceptionError(ex, "Failed to increment counter");
+            ErrorService.HandleError(error);
+            SetError(error.Title, error.Message);
+        }
+    }
+
+    private void ResetCount()
+    {
+        try
+        {
+            currentCount = 0;
+            hasError = false;
+        }
+        catch (Exception ex)
+        {
+            var error = ErrorService.CreateExceptionError(ex, "Failed to reset counter");
+            ErrorService.HandleError(error);
+            SetError(error.Title, error.Message);
+        }
     }
 }

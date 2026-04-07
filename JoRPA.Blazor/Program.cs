@@ -29,6 +29,15 @@ builder.Services.AddSingleton<LocalizationService>(); // Meertalige stringbronne
 builder.Services.AddScoped<MapsService>();         // Google Maps-integratie
 builder.Services.AddScoped<AuthService>();         // Authenticatie en PIN hashing
 builder.Services.AddScoped<LoadingService>();      // Loading states management
+builder.Services.AddScoped(sp => new ErrorService(
+    sp.GetRequiredService<NotificationService>(),
+    sp.GetRequiredService<LocalizationService>()
+));  // Fout afhandeling
+builder.Services.AddScoped(sp => new HttpClientFactory(
+    sp.GetRequiredService<HttpClient>(),
+    sp.GetRequiredService<ErrorService>(),
+    sp.GetRequiredService<LocalizationService>()
+)); // HTTP Client factory met retry logica
 
 // Third-party componentbibliotheken
 builder.Services.AddDevExpressBlazor();

@@ -1,16 +1,7 @@
-@* ROLSELECTIEPAGINA
-    Route: /role
-    Doel: Gebruikersrolselectie na authenticatie
-    Functies:
-    - Geeft beschikbare rollen voor geverifieerde gebruiker weer
-    - Rol emoji-pictogrammen voor visuele identificatie
-    - Gelokaliseerde roldnamen en beschrijvingen
-    - Knop Terug naar inloggen
-    - Omleiden naar dashboard na rolselectie
-*@
 @page "/role"
 @using JoRPA.Blazor.Services
 @inject AppState State
+@inject ErrorService ErrorService
 @inject NotificationService NotificationService
 @inject NavigationManager Nav
 @inject LocalizationService L10n
@@ -21,6 +12,21 @@
     <div class="auth-card role-card">
         <h1>@(State.CurrentUser?.Name ?? "User")</h1>
         <p class="subtitle">@L10n.GetString("Role.Title")</p>
+
+        <!-- ERROR BANNER -->
+        @if (hasError)
+        {
+            <div class="error-banner">
+                <div class="error-content">
+                    <span class="error-icon">⚠️</span>
+                    <div>
+                        <h3>@errorTitle</h3>
+                        <p>@errorMessage</p>
+                    </div>
+                </div>
+                <button class="close-btn" @onclick="ClearError">✕</button>
+            </div>
+        }
 
         @if (AvailableRoles.Any())
         {
@@ -33,7 +39,7 @@
         }
         else
         {
-            <p class="no-roles">No roles available</p>
+            <p class="no-roles">@L10n.GetString("Error.RoleRequired")</p>
         }
 
         <button class="ghost-btn" @onclick="BackToLogin">@L10n.GetString("Role.BackToLogin")</button>
@@ -41,51 +47,106 @@
 </section>
 
 @code {
+    private bool hasError = false;
+    private string errorTitle = string.Empty;
+    private string errorMessage = string.Empty;
+
     // Property die beschikbare rollen voor huiderge gebruiker geeft
     private List<string> AvailableRoles => State.CurrentUser?.Roles ?? [];
 
     // Bescherm pagina: redirect naar login als niet geverifieerd
     protected override void OnInitialized()
     {
-        if (State.CurrentUser is null)
+        try
         {
-            Nav.NavigateTo(AppRoutes.Dashboard);
+            if (State.CurrentUser is null)
+            {
+                var error = ErrorService.CreateValidationError("User");
+                ErrorService.HandleError(error);
+                Nav.NavigateTo(AppRoutes.Dashboard);
+            }
         }
+        catch (Exception ex)
+        {
+            var error = ErrorService.CreateExceptionError(ex, "Role selection initialization failed");
+            ErrorService.HandleError(error);
+            SetError(error.Title, error.Message);
+        }
+    }
+
+    private void SetError(string title, string message)
+    {
+        hasError = true;
+        errorTitle = title;
+        errorMessage = message;
+        StateHasChanged();
+    }
+
+    private void ClearError()
+    {
+        hasError = false;
+        StateHasChanged();
     }
 
     // Stelt geselecteerde rol in en oriënteert naar dashboard
     private void SelectRole(string role, string localizedRoleName)
     {
-        // Slaat huiderge rol op in AppState
-        State.SetCurrentRole(role);
-        NotificationService.ShowInfo(L10n.Format("Notify.RoleSet", localizedRoleName));
-        // Navigeert naar dashboard (nu met actieve rol)
-        Nav.NavigateTo("/dashboard");
+        try
+        {
+            if (string.IsNullOrEmpty(role))
+            {
+                var error = ErrorService.CreateValidationError("Role");
+                ErrorService.HandleError(error);
+                SetError(L10n.GetString("Error.Title"), L10n.GetString("Error.RoleRequired"));
+                return;
+            }
+
+            // Slaat huiderge rol op in AppState
+            State.SetCurrentRole(role);
+            NotificationService.ShowInfo(L10n.Format("Notify.RoleSet", localizedRoleName));
+            // Navigeert naar dashboard (nu met actieve rol)
+            Nav.NavigateTo("/dashboard");
+        }
+        catch (Exception ex)
+        {
+            var error = ErrorService.CreateExceptionError(ex, "Failed to set role");
+            ErrorService.HandleError(error);
+            SetError(error.Title, error.Message);
+        }
     }
 
     // Meldt huiderge gebruiker af en keert terug naar login
     private void BackToLogin()
     {
-        State.Logout();
-        Nav.NavigateTo("/", replace: true);
+        try
+        {
+            State.Logout();
+            NotificationService.ShowInfo(L10n.GetString("Notify.LoggedOut"));
+            Nav.NavigateTo("/", replace: true);
+        }
+        catch (Exception ex)
+        {
+            var error = ErrorService.CreateExceptionError(ex, "Logout failed");
+            ErrorService.HandleError(error);
+            SetError(error.Title, error.Message);
+        }
     }
 
-    // Vertaalt rolnaam naar gelokalizeerde tekenreeks
+    // ...existing code...
     private string GetLocalizedRoleName(string role) => role switch
     {
-        "Installer" => L10n.GetString("Role.Installer"),          // Installateur
-        "Team Leader" => L10n.GetString("Role.TeamLeader"),        // Teamleider
-        "Backoffice" => L10n.GetString("Role.Backoffice"),         // Backoffice
-        _ => role                                                  // Fallback: originele roldnaam
+        "Installer" => L10n.GetString("Role.Installer"),
+        "Team Leader" => L10n.GetString("Role.TeamLeader"),
+        "Backoffice" => L10n.GetString("Role.Backoffice"),
+        _ => role
     };
 
-    // Bepaalt emoji-pictogram voor roldisplay
     private string GetRoleEmoji(string role) => role switch
     {
-        "Installer" => "👷",      // Arbeider
-        "Team Leader" => "👔",    // Zakenman
-        "Backoffice" => "💼",     // Aktentas
-        _ => "👤"                 // Standaard gebruiker
+        "Installer" => "👷",
+        "Team Leader" => "👔",
+        "Backoffice" => "💼",
+        _ => "👤"
     };
 }
 

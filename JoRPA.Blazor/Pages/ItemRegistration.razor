@@ -1,20 +1,9 @@
-@* ITEMREGISTRATIEPAGINA
-    Route: /worksite/{Id}/items/{ItemId}
-    Doel: Registreer installatie-item status met fotografering
-    Functies:
-    - Statusselektie (In behandeling, Geïnstalleerd, Probleem)
-    - Locatie- en verdiepingeninformatie
-    - Opmerkingen/notities voor problemen of kwaliteitsbedenkeningun
-    - Fotografie-integratie (CameraCapture-component)
-    - Beheer meerdere foto's met voorvertoning en verwijdering
-    - Formulierindiening en validatie
-    - Fotoopslag met itemkoppelingang
-*@
 @page "/worksite/{Id}/items/{ItemId}"
 @using JoRPA.Blazor.Models
 @using JoRPA.Blazor.Services
 @using JoRPA.Blazor.Components
 @inject AppState State
+@inject ErrorService ErrorService
 @inject NotificationService NotificationService
 @inject NavigationManager Nav
 @inject LocalizationService L10n
@@ -23,10 +12,259 @@
 
 @if (worksite is null || item is null)
 {
-    <section class="screen app-screen"><p>@L10n.GetString("ItemReg.NotFound")</p></section>
+    <section class="screen app-screen">
+        <div class="error-container">
+            <h1>@L10n.GetString("Error.ItemNotFound")</h1>
+            <button class="primary-btn" @onclick='() => Nav.NavigateTo(AppRoutes.Dashboard)'>
+                @L10n.GetString("Error.GoHome")
+            </button>
+        </div>
+    </section>
 }
 else
 {
+    <section class="screen app-screen">
+        <header class="topbar">
+            <button class="ghost-btn" @onclick='() => Nav.NavigateTo(AppRoutes.WorksiteDetail(Id))'>@L10n.GetString("Worksite.Back")</button>
+            <div>
+                <h1>@item.Description</h1>
+                <p>@item.Location</p>
+            </div>
+            <span></span>
+        </header>
+
+        <!-- ERROR BANNER -->
+        @if (hasError)
+        {
+            <div class="error-banner">
+                <div class="error-content">
+                    <span class="error-icon">⚠️</span>
+                    <div>
+                        <h3>@errorTitle</h3>
+                        <p>@errorMessage</p>
+                    </div>
+                </div>
+                <button class="close-btn" @onclick="ClearError">✕</button>
+            </div>
+        }
+
+        <div class="card form-card">
+            <label>@L10n.GetString("ItemReg.Status")</label>
+            <select @bind="status">
+                @foreach (var value in Enum.GetValues<ItemStatus>())
+                {
+                    <option value="@value">@value</option>
+                }
+            </select>
+
+            <label>@L10n.GetString("ItemReg.Floor")</label>
+            <input @bind="floor" />
+
+            <label>@L10n.GetString("ItemReg.Remark")</label>
+            <textarea rows="3" @bind="remark"></textarea>
+
+            <label>@L10n.GetString("ItemReg.Photos")</label>
+            <div class="row-between">
+                <small>@capturedPhotos.Count @L10n.GetString("ItemReg.PhotoCount")</small>
+            </div>
+
+            <CameraCapture OnPhotoCapture="@HandlePhotoCaptured" />
+
+            @if (capturedPhotos.Count > 0)
+            {
+                <div class="photo-gallery">
+                    @foreach (var photo in capturedPhotos)
+                    {
+                        <div class="photo-card">
+                            <img src="@photo.ImageData" alt="Captured photo" />
+                            <p class="photo-info">@photo.CreatedAt.ToString("HH:mm")</p>
+                            <button class="ghost-btn delete-btn" @onclick="@(() => DeletePhoto(photo.Id))">✕</button>
+                        </div>
+                    }
+                </div>
+            }
+
+            <button class="primary-btn" @onclick="Save">@L10n.GetString("ItemReg.Save")</button>
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter] public string Id { get; set; } = string.Empty;
+    [Parameter] public string ItemId { get; set; } = string.Empty;
+
+    private Worksite? worksite;
+    private InstallationItem? item;
+
+    private ItemStatus status;
+    private string floor = string.Empty;
+    private string remark = string.Empty;
+    private List<Photo> capturedPhotos = [];
+
+    // Error handling
+    private bool hasError = false;
+    private string errorTitle = string.Empty;
+    private string errorMessage = string.Empty;
+
+    // Wordt aangeroepen bij laden/wijziging van routes-parameters
+    // Laadt werkplaats en item, en vult huidge waarden in
+    protected override void OnParametersSet()
+    {
+        try
+        {
+            // Load werkplaats uit route-parameter
+            worksite = State.GetWorksite(Id);
+
+            // Validate worksite
+            if (worksite is null)
+            {
+                var error = ErrorService.CreateValidationError("Worksite");
+                ErrorService.HandleError(error);
+                SetError(L10n.GetString("Error.Title"), L10n.GetString("Error.WorksiteNotFound"));
+                return;
+            }
+
+            // Find specifieke item in werkplaats
+            item = worksite.Items.FirstOrDefault(i => i.Id == ItemId);
+
+            // Validate item
+            if (item is null)
+            {
+                var error = ErrorService.CreateValidationError("Item");
+                ErrorService.HandleError(error);
+                SetError(L10n.GetString("Error.Title"), L10n.GetString("Error.ItemNotFound"));
+                return;
+            }
+
+            // Laad huidge item-waarden in lokale formulier-variabelen
+            status = item.Status;
+            floor = item.Floor;
+            remark = item.Remark ?? string.Empty;
+
+            // Laad bestaande fotografieën van AppState
+            capturedPhotos = [.. State.GetPhotos(worksite.Id, item.Id)];
+            hasError = false;
+        }
+        catch (Exception ex)
+        {
+            var error = ErrorService.CreateExceptionError(ex, "Failed to load item");
+            ErrorService.HandleError(error);
+            SetError(error.Title, error.Message);
+        }
+    }
+
+    private void SetError(string title, string message)
+    {
+        hasError = true;
+        errorTitle = title;
+        errorMessage = message;
+        StateHasChanged();
+    }
+
+    private void ClearError()
+    {
+        hasError = false;
+        StateHasChanged();
+    }
+
+    // Callback wanneer camera een foto heeft vastgelegd
+    // Voegt foto toe aan AppState en ververst UI-galerij
+    private void HandlePhotoCaptured(string imageData)
+    {
+        try
+        {
+            if (worksite is null || item is null)
+            {
+                var error = ErrorService.CreateValidationError("Worksite/Item");
+                ErrorService.HandleError(error);
+                return;
+            }
+
+            // Opslag foto in AppState (koppelt aan worksite en item)
+            State.AddPhoto(worksite.Id, item.Id, imageData);
+
+            // Vernieuws locale foto-lijst van AppState
+            capturedPhotos = [.. State.GetPhotos(worksite.Id, item.Id)];
+
+            // Toont succesmelding met aantal momenteel geregistreerde foto!
+            NotificationService.ShowSuccess(L10n.Format("Notify.PhotoCaptured", capturedPhotos.Count));
+            hasError = false;
+        }
+        catch (Exception ex)
+        {
+            var error = ErrorService.CreateExceptionError(ex, "Failed to capture photo");
+            ErrorService.HandleError(error);
+            SetError(error.Title, error.Message);
+        }
+    }
+
+    // Verwijdert een foto uit item-galerij
+    private void DeletePhoto(string photoId)
+    {
+        try
+        {
+            if (worksite is null || item is null)
+            {
+                var error = ErrorService.CreateValidationError("Worksite/Item");
+                ErrorService.HandleError(error);
+                return;
+            }
+
+            State.DeletePhoto(worksite.Id, item.Id, photoId);
+            // Vernieuws galerij
+            capturedPhotos = [.. State.GetPhotos(worksite.Id, item.Id)];
+            NotificationService.ShowInfo("Photo deleted");
+            hasError = false;
+        }
+        catch (Exception ex)
+        {
+            var error = ErrorService.CreateExceptionError(ex, "Failed to delete photo");
+            ErrorService.HandleError(error);
+            SetError(error.Title, error.Message);
+        }
+    }
+
+    // Slaat item-registratie op (status, verdieping, opmerkingen)
+    // Navigeert terug naar werkplaats-pagina
+    private void Save()
+    {
+        try
+        {
+            if (worksite is null || item is null)
+            {
+                var error = ErrorService.CreateValidationError("Worksite/Item");
+                ErrorService.HandleError(error);
+                SetError(L10n.GetString("Error.Title"), L10n.GetString("Error.WorksiteNotFound"));
+                return;
+            }
+
+            // Validate floor input
+            if (string.IsNullOrWhiteSpace(floor))
+            {
+                var error = ErrorService.CreateValidationError("Floor");
+                ErrorService.HandleError(error);
+                SetError(L10n.GetString("Error.Title"), L10n.GetString("Error.ValidationError"));
+                return;
+            }
+
+            // Update item-veld (verdieping kan zijn gewijzigd)
+            item.Floor = floor;
+            // Slaat item-status en opmerkingen op in AppState
+            State.UpdateItemStatus(worksite.Id, item.Id, status, remark, []);
+            NotificationService.ShowSuccess(L10n.GetString("ItemReg.Save") + " " + L10n.GetString("Notify.RegisterSaved"));
+            hasError = false;
+            // Navigeert terug naar werkplaats-detailpagina
+            Nav.NavigateTo(AppRoutes.WorksiteDetail(worksite.Id));
+        }
+        catch (Exception ex)
+        {
+            var error = ErrorService.CreateExceptionError(ex, "Failed to save registration");
+            ErrorService.HandleError(error);
+            SetError(error.Title, error.Message);
+        }
+    }
+}
+
     <section class="screen app-screen">
         <header class="topbar">
             <button class="ghost-btn" @onclick='() => Nav.NavigateTo(AppRoutes.WorksiteDetail(Id))'>@L10n.GetString("Worksite.Back")</button>

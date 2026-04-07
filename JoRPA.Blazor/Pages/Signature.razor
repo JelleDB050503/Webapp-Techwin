@@ -14,6 +14,7 @@
 @using JoRPA.Blazor.Services
 @using JoRPA.Blazor.Components
 @inject AppState State
+@inject ErrorService ErrorService
 @inject NotificationService NotificationService
 @inject NavigationManager Nav
 @inject LocalizationService L10n
@@ -22,7 +23,14 @@
 
 @if (worksite is null)
 {
-    <section class="screen app-screen"><p>@L10n.GetString("Worksite.NotFound")</p></section>
+    <section class="screen app-screen">
+        <div class="error-container">
+            <h1>@L10n.GetString("Error.WorksiteNotFound")</h1>
+            <button class="primary-btn" @onclick='() => Nav.NavigateTo(AppRoutes.Dashboard)'>
+                @L10n.GetString("Error.GoHome")
+            </button>
+        </div>
+    </section>
 }
 else
 {
@@ -174,31 +182,47 @@ else
     // 4. Toont bevestigingsoverlays en notification
     private async Task Confirm()
     {
-        if (worksite is null || !CanConfirm || signaturePad is null)
+        try
         {
-            return;
+            if (worksite is null || !CanConfirm || signaturePad is null)
+            {
+                return;
+            }
+
+            // Haalt handtekening-afbeelding op van canvas (base64 PNG)
+            var signatureData = await signaturePad.GetSignatureData();
+
+            // Slaat volledige handtekeningsgegevens op (afbeelding + klantennaam)
+            State.SaveSignature(worksite.Id, customerName.Trim(), signatureData);
+
+            // Markeert werkplaats als voltooid (sluit workflow)
+            State.UpdateWorksiteStatus(worksite.Id, WorksiteStatus.Completed);
+
+            // Toont afrondings-overlay
+            signingTime = DateTime.Now;
+            showConfirmation = true;
+
+            NotificationService.ShowSuccess($"Work signed off by {customerName}!");
         }
-
-        // Haalt handtekening-afbeelding op van canvas (base64 PNG)
-        var signatureData = await signaturePad.GetSignatureData();
-
-        // Slaat volledige handtekeningsgegevens op (afbeelding + klantennaam)
-        State.SaveSignature(worksite.Id, customerName.Trim(), signatureData);
-        
-        // Markeert werkplaats als voltooid (sluit workflow)
-        State.UpdateWorksiteStatus(worksite.Id, WorksiteStatus.Completed);
-        
-        // Toont afrondings-overlay
-        signingTime = DateTime.Now;
-        showConfirmation = true;
-        
-        NotificationService.ShowSuccess($"Work signed off by {customerName}!");
+        catch (Exception ex)
+        {
+            var error = ErrorService.CreateExceptionError(ex, "Failed to confirm signature");
+            ErrorService.HandleError(error);
+        }
     }
 
     // Navigeert naar rapportpagina
     private void GoToReport()
     {
-        if (worksite is null) return;
-        Nav.NavigateTo(AppRoutes.WorksiteReport(worksite.Id));
+        try
+        {
+            if (worksite is null) return;
+            Nav.NavigateTo(AppRoutes.WorksiteReport(worksite.Id));
+        }
+        catch (Exception ex)
+        {
+            var error = ErrorService.CreateExceptionError(ex, "Failed to navigate to report");
+            ErrorService.HandleError(error);
+        }
     }
 }

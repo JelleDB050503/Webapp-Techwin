@@ -13,6 +13,7 @@
 @using JoRPA.Blazor.Models
 @using JoRPA.Blazor.Services
 @inject AppState State
+@inject ErrorService ErrorService
 @inject NavigationManager Nav
 @inject LocalizationService L10n
 @inject MapsService Maps
@@ -27,6 +28,21 @@
         </div>
         <div class="user-pill">@State.CurrentUser?.Initials</div>
     </header>
+
+    <!-- ERROR BANNER -->
+    @if (hasError)
+    {
+        <div class="error-banner">
+            <div class="error-content">
+                <span class="error-icon">⚠️</span>
+                <div>
+                    <h3>@errorTitle</h3>
+                    <p>@errorMessage</p>
+                </div>
+            </div>
+            <button class="close-btn" @onclick="ClearError">✕</button>
+        </div>
+    }
 
     <div class="toolbar">
         <input placeholder='@L10n.GetString("Dashboard.SearchPlaceholder")' @bind="searchQuery" @bind:event="oninput" />
@@ -64,6 +80,11 @@
     private string activeFilter = "Today";
     private string searchQuery = string.Empty;
     
+    // Error handling
+    private bool hasError = false;
+    private string errorTitle = string.Empty;
+    private string errorMessage = string.Empty;
+
     // Dynamic date properties that update based on current date
     private string Today => DateTime.Today.ToString("yyyy-MM-dd");
     private string Tomorrow => DateTime.Today.AddDays(1).ToString("yyyy-MM-dd");
@@ -80,36 +101,53 @@
         }
     }
 
-    // Filtert werkplaatsen op geselecteerde datumfilter
-    // Vergelijkt werkplaatsdatum met huidige datum (hardcoded reference-data "Vandaag", "Morgen")
-    // Geeft true als werkplaats overeenkomt met filter-criteria
+    private void SetError(string title, string message)
+    {
+        hasError = true;
+        errorTitle = title;
+        errorMessage = message;
+        StateHasChanged();
+    }
+
+    private void ClearError()
+    {
+        hasError = false;
+        StateHasChanged();
+    }
+
+    // ...existing code...
     private bool MatchesFilter(Worksite ws) => activeFilter switch
     {
-        "Today" => ws.Date == Today,                                    // Exact vandaag
-        "Tomorrow" => ws.Date == Tomorrow,                              // Exact morgen
-        "Upcoming" => string.CompareOrdinal(ws.Date, Tomorrow) > 0,    // Na morgen (toekomstige werkplaatsen)
-        _ => true                                                       // Alles (standaard: alle werkplaatsen)
+        "Today" => ws.Date == Today,
+        "Tomorrow" => ws.Date == Tomorrow,
+        "Upcoming" => string.CompareOrdinal(ws.Date, Tomorrow) > 0,
+        _ => true
     };
 
-    // Filtert werkplaatsen op basis van zoekopdracht
-    // Zoekt case-insensitive in adres, stad en contactpersoon
     private bool MatchesSearch(Worksite ws)
     {
-        // Geen zoekopdracht = alles tonen
         if (string.IsNullOrWhiteSpace(searchQuery))
         {
             return true;
         }
 
-        // Geeft true als werkplaats overeenkomt met zoekopdracht in enig veld
         return ws.Address.Contains(searchQuery, StringComparison.OrdinalIgnoreCase)
             || ws.City.Contains(searchQuery, StringComparison.OrdinalIgnoreCase)
             || ws.ContactPerson.Contains(searchQuery, StringComparison.OrdinalIgnoreCase);
     }
 
-    // Opent geselecteerde werkplaats-adres in Google Maps in nieuw tabblad
     private async Task OpenMaps(Worksite worksite)
     {
-        await Maps.OpenMapsForAddress(worksite.Address, worksite.PostalCode, worksite.City);
+        try
+        {
+            await Maps.OpenMapsForAddress(worksite.Address, worksite.PostalCode, worksite.City);
+        }
+        catch (Exception ex)
+        {
+            var error = ErrorService.CreateExceptionError(ex, "Failed to open maps");
+            ErrorService.HandleError(error);
+            SetError(error.Title, error.Message);
+        }
     }
 }
+

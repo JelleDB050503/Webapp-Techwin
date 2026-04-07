@@ -1,0 +1,179 @@
+@* EXAMPLE: Dashboard met Error Handling
+    Dit voorbeeld toont hoe error handling moet worden geïmplementeerd
+    in pagina's met API calls
+*@
+@page "/dashboard-example"
+@using JoRPA.Blazor.Models
+@using JoRPA.Blazor.Services
+@inject AppState State
+@inject ErrorService ErrorService
+@inject HttpClientFactory HttpClientFactory
+@inject NavigationManager Nav
+@inject LocalizationService L10n
+
+<PageTitle>Dashboard Example</PageTitle>
+
+<section class="screen app-screen">
+    <header class="topbar">
+        <div>
+            <h1>@L10n.GetString("Dashboard.Title")</h1>
+            <p>@DateTime.Today.ToString("dddd, dd MMMM yyyy")</p>
+        </div>
+        <div class="user-pill">@State.CurrentUser?.Initials</div>
+    </header>
+
+    <!-- ERROR MESSAGE DISPLAY -->
+    @if (hasError)
+    {
+        <div class="error-banner">
+            <div class="error-content">
+                <span class="error-icon">⚠️</span>
+                <div>
+                    <h3>@errorTitle</h3>
+                    <p>@errorMessage</p>
+                </div>
+                <button class="close-btn" @onclick="ClearError">✕</button>
+            </div>
+            <button class="retry-btn" @onclick="RetryLoad">@L10n.GetString("Error.RetryButton")</button>
+        </div>
+    }
+
+    <!-- LOADING STATE -->
+    @if (isLoading)
+    {
+        <div class="loading-message">
+            <p>@L10n.GetString("Dashboard.Loading")</p>
+        </div>
+    }
+    else
+    {
+        <!-- CONTENT -->
+        <div class="toolbar">
+            <input placeholder='@L10n.GetString("Dashboard.SearchPlaceholder")'
+                   @bind="searchQuery" @bind:event="oninput" />
+            <select @bind="activeFilter">
+                <option value="Today">@L10n.GetString("Dashboard.Filter.Today")</option>
+                <option value="Tomorrow">@L10n.GetString("Dashboard.Filter.Tomorrow")</option>
+                <option value="Upcoming">@L10n.GetString("Dashboard.Filter.Upcoming")</option>
+                <option value="All">@L10n.GetString("Dashboard.Filter.All")</option>
+            </select>
+        </div>
+
+        <div class="cards">
+            @foreach (var worksite in FilteredWorksites)
+            {
+                <div class="card">
+                    <h3>@worksite.Address</h3>
+                    <p>@worksite.City</p>
+                </div>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    // State
+    private bool isLoading = false;
+    private bool hasError = false;
+    private string errorTitle = string.Empty;
+    private string errorMessage = string.Empty;
+    private string activeFilter = "Today";
+    private string searchQuery = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Protect route
+        if (State.CurrentUser is null)
+        {
+            Nav.NavigateTo(AppRoutes.RoleSelection);
+            return;
+        }
+
+        // Load data from API
+        await LoadDataAsync();
+    }
+
+    /// <summary>
+    /// Laad werkplaatsgegevens van API
+    /// </summary>
+    private async Task LoadDataAsync()
+    {
+        try
+        {
+            isLoading = true;
+            hasError = false;
+            StateHasChanged();
+
+            // Get HTTP client
+            var httpClient = HttpClientFactory.GetHttpClient();
+
+            // Make API call with error handling
+            var response = await HttpClientFactory.GetWithRetryAsync("/api/worksites");
+
+            if (response == null)
+            {
+                // Error already handled by HttpClientFactory
+                SetError("Load Failed", L10n.GetString("Error.LoadingFailed"));
+                return;
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var error = ErrorService.CreateHttpError(response, "Failed to load worksites");
+                ErrorService.HandleError(error);
+                SetError(error.Title, error.Message);
+                return;
+            }
+
+            // Parse response
+            var json = await response.Content.ReadAsStringAsync();
+            // Parse json en populate State.Worksites
+            // ...
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            var error = ErrorService.CreateExceptionError(ex, "Unexpected error loading data");
+            ErrorService.HandleError(error);
+            SetError(error.Title, error.Message);
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    /// <summary>
+    /// Set error state en toon message
+    /// </summary>
+    private void SetError(string title, string message)
+    {
+        hasError = true;
+        errorTitle = title;
+        errorMessage = message;
+        StateHasChanged();
+    }
+
+    /// <summary>
+    /// Wis error en refresh
+    /// </summary>
+    private void ClearError()
+    {
+        hasError = false;
+        StateHasChanged();
+    }
+
+    /// <summary>
+    /// Probeer data opnieuw te laden
+    /// </summary>
+    private async Task RetryLoad()
+    {
+        await LoadDataAsync();
+    }
+
+    // Filtered worksites based on search and filter
+    private IEnumerable<Worksite> FilteredWorksites =>
+        State.Worksites.Where(w => w.Address.Contains(searchQuery, StringComparison.OrdinalIgnoreCase));
+}
+

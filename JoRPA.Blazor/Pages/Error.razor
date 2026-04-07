@@ -1,0 +1,51 @@
+@* 500 SERVER ERROR PAGE
+    Route: /error
+    Doel: Toont wanneer een serverfout optreedt
+    Functies:
+    - Vriendelijke error message
+    - Retry optie
+    - Contact support link
+    - Meertalige content
+*@
+@page "/error"
+@using JoRPA.Blazor.Services
+@inject NavigationManager Nav
+@inject LocalizationService L10n
+
+<PageTitle>Server Error</PageTitle>
+
+<section class="screen error-screen">
+    <div class="error-container">
+        <div class="error-code">500</div>
+        <h1>@L10n.GetString("Error.ServerError")</h1>
+        <p class="error-message">@L10n.GetString("ServerError.Description")</p>
+        <p class="error-subtitle">@L10n.GetString("ServerError.TryAgain")</p>
+
+        <div class="error-actions">
+            <button class="primary-btn" @onclick="Retry">
+                @L10n.GetString("Error.RetryButton")
+            </button>
+            <button class="secondary-btn" @onclick="GoHome">
+                @L10n.GetString("Error.GoHome")
+            </button>
+        </div>
+
+        <div class="error-support">
+            <p>@L10n.GetString("ServerError.Support")</p>
+            <a href="mailto:support@jorpa.local" class="support-link">
+                @L10n.GetString("Error.ContactSupport")
+            </a>
+        </div>
+    </div>
+</section>
+
+@code {
+    private void Retry()
+    {
+        // Probeer naar vorige pagina terug te gaan
+        Nav.NavigateTo("javascript:history.back()", replace: true);
+    }
+
+    private void GoHome() => Nav.NavigateTo("/", replace: true);
+}
+

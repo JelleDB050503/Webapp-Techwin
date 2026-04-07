@@ -1,0 +1,104 @@
+@* ERROR BOUNDARY COMPONENT
+    Doel: Globale error handling voor alle child components
+    Functies:
+    - Caught exceptions in child components
+    - Toont error UI met retry optie
+    - Loggt errors naar ErrorService
+    - Meertalige error messages
+*@
+@using JoRPA.Blazor.Services
+@implements IAsyncDisposable
+@inject ErrorService ErrorService
+@inject NavigationManager Nav
+@inject LocalizationService L10n
+
+<!-- ERROR STATE: Component fout opgetreden -->
+@if (hasError)
+{
+    <section class="screen error-screen">
+        <div class="error-container">
+            <div class="error-icon">⚠️</div>
+            <h1>@L10n.GetString("Error.Title")</h1>
+            <p class="error-message">@errorMessage</p>
+
+            @if (!string.IsNullOrEmpty(errorDetails))
+            {
+                <details class="error-details">
+                    <summary>@L10n.GetString("Common.Details")</summary>
+                    <pre>@errorDetails</pre>
+                </details>
+            }
+
+            <div class="error-actions">
+                <button class="primary-btn" @onclick="Recover">
+                    @L10n.GetString("Error.RetryButton")
+                </button>
+                <button class="secondary-btn" @onclick="GoHome">
+                    @L10n.GetString("Error.GoHome")
+                </button>
+            </div>
+        </div>
+    </section>
+}
+else
+{
+    <!-- NORMAL STATE: Child content renderen -->
+    @ChildContent
+}
+
+@code {
+    [Parameter]
+    public required RenderFragment ChildContent { get; set; }
+
+    private bool hasError = false;
+    private string errorMessage = string.Empty;
+    private string errorDetails = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        // Subscribe op ErrorService events
+        ErrorService.OnErrorOccurred += HandleServiceError;
+    }
+
+    /// <summary>
+    /// Handles errors van ErrorService
+    /// </summary>
+    private void HandleServiceError(AppError error)
+    {
+        // Enkel ernstige errors tonen in ErrorBoundary
+        if (error.Type == ErrorType.ServerError)
+        {
+            hasError = true;
+            errorMessage = error.Message;
+            errorDetails = error.Details;
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>
+    /// Recover van error door de pagina opnieuw in te laden
+    /// </summary>
+    private void Recover()
+    {
+        hasError = false;
+        errorMessage = string.Empty;
+        errorDetails = string.Empty;
+        StateHasChanged();
+    }
+
+    /// <summary>
+    /// Navigeer naar home/dashboard
+    /// </summary>
+    private void GoHome()
+    {
+        Nav.NavigateTo("/", replace: true);
+    }
+
+    async ValueTask IAsyncDisposable.DisposeAsync()
+    {
+        // Unsubscribe op cleanup
+        ErrorService.OnErrorOccurred -= HandleServiceError;
+    }
+}
+
+

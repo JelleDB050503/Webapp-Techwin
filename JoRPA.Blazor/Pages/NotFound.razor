@@ -1,0 +1,37 @@
+@* 404 NOT FOUND PAGE
+    Route: /404
+    Doel: Toont wanneer een pagina niet gevonden is
+    Functies:
+    - Vriendelijke error message
+    - Links terug naar dashboard
+    - Meertalige content
+*@
+@page "/404"
+@using JoRPA.Blazor.Services
+@inject NavigationManager Nav
+@inject LocalizationService L10n
+
+<PageTitle>Page Not Found</PageTitle>
+
+<section class="screen error-screen">
+    <div class="error-container">
+        <div class="error-code">404</div>
+        <h1>@L10n.GetString("Error.NotFound")</h1>
+        <p class="error-message">@L10n.GetString("NotFound.Description")</p>
+
+        <div class="error-actions">
+            <button class="primary-btn" @onclick="GoHome">
+                @L10n.GetString("Error.GoHome")
+            </button>
+            <button class="secondary-btn" @onclick="GoBack">
+                @L10n.GetString("Error.GoBack")
+            </button>
+        </div>
+    </div>
+</section>
+
+@code {
+    private void GoHome() => Nav.NavigateTo("/", replace: true);
+    private void GoBack() => Nav.NavigateTo("javascript:history.back()", replace: true);
+}
+

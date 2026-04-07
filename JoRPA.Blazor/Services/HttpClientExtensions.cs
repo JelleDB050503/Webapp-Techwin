@@ -1,0 +1,217 @@
+using System.Net;
+
+namespace JoRPA.Blazor.Services;
+
+/// <summary>
+/// Extension methods voor HttpClient error handling
+/// Biedt hulpmethodes voor het verwerken van HTTP responses
+/// </summary>
+public static class HttpClientExtensions
+{
+    /// <summary>
+    /// Generic GET met error handling
+    /// </summary>
+    public static async Task<T?> SafeGetAsync<T>(
+        this HttpClient http,
+        string url,
+        ErrorService errorService,
+        string? errorMessage = null)
+    {
+        try
+        {
+            var response = await http.GetAsync(url);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var error = errorService.CreateHttpError(response, errorMessage);
+                errorService.HandleError(error);
+                return default;
+            }
+
+            return await response.Content.ReadAsAsync<T>();
+        }
+        catch (HttpRequestException ex)
+        {
+            var error = errorService.CreateExceptionError(ex, errorMessage ?? "Network error occurred");
+            errorService.HandleError(error);
+            return default;
+        }
+        catch (TaskCanceledException ex)
+        {
+            var error = errorService.CreateTimeoutError(errorMessage ?? "Request timed out");
+            errorService.HandleError(error);
+            return default;
+        }
+        catch (Exception ex)
+        {
+            var error = errorService.CreateExceptionError(ex, errorMessage);
+            errorService.HandleError(error);
+            return default;
+        }
+    }
+
+    /// <summary>
+    /// Generic POST met error handling
+    /// </summary>
+    public static async Task<T?> SafePostAsync<T>(
+        this HttpClient http,
+        string url,
+        HttpContent content,
+        ErrorService errorService,
+        string? errorMessage = null)
+    {
+        try
+        {
+            var response = await http.PostAsync(url, content);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var error = errorService.CreateHttpError(response, errorMessage);
+                errorService.HandleError(error);
+                return default;
+            }
+
+            return await response.Content.ReadAsAsync<T>();
+        }
+        catch (HttpRequestException ex)
+        {
+            var error = errorService.CreateExceptionError(ex, errorMessage ?? "Network error occurred");
+            errorService.HandleError(error);
+            return default;
+        }
+        catch (TaskCanceledException ex)
+        {
+            var error = errorService.CreateTimeoutError(errorMessage ?? "Request timed out");
+            errorService.HandleError(error);
+            return default;
+        }
+        catch (Exception ex)
+        {
+            var error = errorService.CreateExceptionError(ex, errorMessage);
+            errorService.HandleError(error);
+            return default;
+        }
+    }
+
+    /// <summary>
+    /// Generic DELETE met error handling
+    /// </summary>
+    public static async Task<bool> SafeDeleteAsync(
+        this HttpClient http,
+        string url,
+        ErrorService errorService,
+        string? errorMessage = null)
+    {
+        try
+        {
+            var response = await http.DeleteAsync(url);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var error = errorService.CreateHttpError(response, errorMessage);
+                errorService.HandleError(error);
+                return false;
+            }
+
+            return true;
+        }
+        catch (HttpRequestException ex)
+        {
+            var error = errorService.CreateExceptionError(ex, errorMessage ?? "Network error occurred");
+            errorService.HandleError(error);
+            return false;
+        }
+        catch (TaskCanceledException ex)
+        {
+            var error = errorService.CreateTimeoutError(errorMessage ?? "Request timed out");
+            errorService.HandleError(error);
+            return false;
+        }
+        catch (Exception ex)
+        {
+            var error = errorService.CreateExceptionError(ex, errorMessage);
+            errorService.HandleError(error);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Generic PATCH met error handling
+    /// </summary>
+    public static async Task<T?> SafePatchAsync<T>(
+        this HttpClient http,
+        string url,
+        HttpContent content,
+        ErrorService errorService,
+        string? errorMessage = null)
+    {
+        try
+        {
+            var request = new HttpRequestMessage(new HttpMethod("PATCH"), url)
+            {
+                Content = content
+            };
+
+            var response = await http.SendAsync(request);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var error = errorService.CreateHttpError(response, errorMessage);
+                errorService.HandleError(error);
+                return default;
+            }
+
+            return await response.Content.ReadAsAsync<T>();
+        }
+        catch (HttpRequestException ex)
+        {
+            var error = errorService.CreateExceptionError(ex, errorMessage ?? "Network error occurred");
+            errorService.HandleError(error);
+            return default;
+        }
+        catch (TaskCanceledException ex)
+        {
+            var error = errorService.CreateTimeoutError(errorMessage ?? "Request timed out");
+            errorService.HandleError(error);
+            return default;
+        }
+        catch (Exception ex)
+        {
+            var error = errorService.CreateExceptionError(ex, errorMessage);
+            errorService.HandleError(error);
+            return default;
+        }
+    }
+
+    /// <summary>
+    /// Check of response succesvol is, anders throw AppException
+    /// </summary>
+    public static async Task EnsureSuccessAsync(
+        this HttpResponseMessage response,
+        ErrorService errorService,
+        string? customMessage = null)
+    {
+        if (!response.IsSuccessStatusCode)
+        {
+            var error = errorService.CreateHttpError(response, customMessage);
+            errorService.HandleError(error);
+            throw new HttpRequestException($"HTTP {(int)response.StatusCode}: {response.ReasonPhrase}");
+        }
+    }
+
+    /// <summary>
+    /// Get response content als JSON
+    /// </summary>
+    public static async Task<T?> ReadAsAsync<T>(this HttpContent content)
+    {
+        try
+        {
+            return await content.ReadAsAsync<T>();
+        }
+        catch
+        {
+            return default;
+        }
+    }
+}
+

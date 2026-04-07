@@ -13,10 +13,12 @@ public sealed class AuthService
 {
     private readonly HttpClient _http;
     private readonly string _apiUrl;
+    private readonly ErrorService? _errorService;
 
-    public AuthService(HttpClient http)
+    public AuthService(HttpClient http, ErrorService? errorService = null)
     {
         _http = http;
+        _errorService = errorService;
         // In development: gebruik local API. In production: configure base address
         _apiUrl = "https://api.jorpa.internal/api";
     }
@@ -35,7 +37,7 @@ public sealed class AuthService
     }
 
     /// <summary>
-    /// Hasht een plaintext PIN met BCrypt-achtige hashing
+    /// Hasht een plaintext PIN met SHA256
     /// NOTA: Dit is client-side hashing - NIET veilig voor productie!
     /// Voor productie: moet server-side gehasht worden
     /// </summary>
@@ -65,12 +67,30 @@ public sealed class AuthService
                 return true;
             }
 
+            // Log HTTP error
+            var error = _errorService?.CreateHttpError(response, "Failed to register PIN");
+            _errorService?.HandleError(error!);
             return false;
         }
-        catch
+        catch (HttpRequestException ex)
         {
-            // Backend onbereikbaar? Fall back to local storage
-            // Dit is tijdelijk totdat backend operationeel is
+            // Network error
+            var error = _errorService?.CreateExceptionError(ex, "Network error while registering PIN");
+            _errorService?.HandleError(error!);
+            return true; // Fallback
+        }
+        catch (TaskCanceledException ex)
+        {
+            // Timeout
+            var error = _errorService?.CreateTimeoutError("PIN registration timed out");
+            _errorService?.HandleError(error!);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            // Generic error
+            var error = _errorService?.CreateExceptionError(ex, "Unexpected error while registering PIN");
+            _errorService?.HandleError(error!);
             return true;
         }
     }
@@ -87,14 +107,32 @@ public sealed class AuthService
             var request = new { userId, hashedPin };
             var response = await _http.PostAsJsonAsync($"{_apiUrl}/auth/verify-pin", request);
 
+            if (!response.IsSuccessStatusCode)
+            {
+                var error = _errorService?.CreateHttpError(response, "PIN verification failed");
+                _errorService?.HandleError(error!);
+            }
+
             return response.IsSuccessStatusCode;
         }
-        catch
+        catch (HttpRequestException ex)
         {
-            // Backend onbereikbaar? Fall back to local verification
+            var error = _errorService?.CreateExceptionError(ex, "Network error during PIN verification");
+            _errorService?.HandleError(error!);
+            return true; // Fallback
+        }
+        catch (TaskCanceledException ex)
+        {
+            var error = _errorService?.CreateTimeoutError("PIN verification timed out");
+            _errorService?.HandleError(error!);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            var error = _errorService?.CreateExceptionError(ex);
+            _errorService?.HandleError(error!);
             return true;
         }
     }
 }
-
 

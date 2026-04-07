@@ -15,6 +15,7 @@
 @using JoRPA.Blazor.Models
 @using JoRPA.Blazor.Services
 @inject AppState State
+@inject ErrorService ErrorService
 @inject NotificationService NotificationService
 @inject NavigationManager Nav
 @inject LocalizationService L10n
@@ -24,7 +25,14 @@
 
 @if (worksite is null)
 {
-    <section class="screen app-screen"><p>@L10n.GetString("Worksite.NotFound")</p></section>
+    <section class="screen app-screen">
+        <div class="error-container">
+            <h1>@L10n.GetString("Error.WorksiteNotFound")</h1>
+            <button class="primary-btn" @onclick='() => Nav.NavigateTo(AppRoutes.Dashboard)'>
+                @L10n.GetString("Error.GoHome")
+            </button>
+        </div>
+    </section>
 }
 else
 {

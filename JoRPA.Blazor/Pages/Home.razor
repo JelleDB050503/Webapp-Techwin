@@ -13,6 +13,7 @@
 @using JoRPA.Blazor.Services
 @inject AppState State
 @inject AuthService AuthService
+@inject ErrorService ErrorService
 @inject NotificationService NotificationService
 @inject LocalizationService L10n
 @inject NavigationManager Nav
@@ -41,6 +42,21 @@
 	<div class="auth-card">
 		<h1>@L10n.GetString("Login.Title")</h1>
 		<p class="subtitle">@L10n.GetString("Login.Subtitle")</p>
+
+		<!-- ERROR MESSAGE DISPLAY -->
+		@if (hasError)
+		{
+			<div class="error-banner">
+				<div class="error-content">
+					<span class="error-icon">⚠️</span>
+					<div>
+						<h3>@errorTitle</h3>
+						<p>@errorMessage</p>
+					</div>
+				</div>
+				<button class="close-btn" @onclick="ClearError">✕</button>
+			</div>
+		}
 
 		<h2>@L10n.GetString("Login.SelectUser")</h2>
 		<div class="user-grid">
@@ -229,7 +245,13 @@
 	private string confirmPin = string.Empty;
 	private SetupStep setupStep = SetupStep.EnterPin;
 
-	// Wijzigt de huiidge taal en vernieuwt de UI
+	// Error handling
+	private bool hasError = false;
+	private string errorTitle = string.Empty;
+	private string errorMessage = string.Empty;
+	private bool isLoading = false;
+
+	// ...existing code...
 	private async Task SetLanguageAndUpdate(string language)
 	{
 		L10n.CurrentLanguage = language;
@@ -248,7 +270,23 @@
 		pin = string.Empty;
 		confirmPin = string.Empty;
 		setupStep = SetupStep.EnterPin;
+		hasError = false;
 		NotificationService.ShowInfo(L10n.Format("Notify.UserSelected", user.Name));
+	}
+
+	// ========== ERROR HANDLING ==========
+	private void SetError(string title, string message)
+	{
+		hasError = true;
+		errorTitle = title;
+		errorMessage = message;
+		StateHasChanged();
+	}
+
+	private void ClearError()
+	{
+		hasError = false;
+		StateHasChanged();
 	}
 
 	// ========== LOGIN MODE (bestaande gebruikers) ==========
@@ -287,29 +325,46 @@
 	// Login met PIN verificatie
 	private void Login()
 	{
-		if (selectedUser is null)
+		try
 		{
-			NotificationService.ShowError(L10n.GetString("Notify.SelectUser"));
-			return;
-		}
+			hasError = false;
 
-		if (pin.Length < 4)
+			if (selectedUser is null)
+			{
+				var error = ErrorService.CreateValidationError("User");
+				ErrorService.HandleError(error);
+				SetError(L10n.GetString("Error.Title"), L10n.GetString("Error.UserNotSelected"));
+				return;
+			}
+
+			if (pin.Length < 4)
+			{
+				var error = ErrorService.CreateValidationError("PIN");
+				ErrorService.HandleError(error);
+				SetError(L10n.GetString("Error.Title"), L10n.GetString("Error.PinInvalid"));
+				return;
+			}
+
+			// Controleer PIN
+			if (selectedUser.HashedPin is null || !AuthService.VerifyPin(pin, selectedUser.HashedPin))
+			{
+				var error = ErrorService.CreateValidationError("PIN", "Incorrect PIN provided");
+				ErrorService.HandleError(error);
+				SetError(L10n.GetString("Error.Title"), L10n.GetString("Error.PinIncorrect"));
+				pin = string.Empty;
+				return;
+			}
+
+			State.SetCurrentUser(selectedUser);
+			NotificationService.ShowSuccess(L10n.Format("Notify.Welcome", selectedUser.Name));
+			Nav.NavigateTo("/role");
+		}
+		catch (Exception ex)
 		{
-			NotificationService.ShowWarning(L10n.GetString("Notify.CheckPin"));
-			return;
+			var error = ErrorService.CreateExceptionError(ex, "Login failed");
+			ErrorService.HandleError(error);
+			SetError(L10n.GetString("Error.Title"), L10n.GetString("Error.Generic"));
 		}
-
-		// Controleer PIN tegen hashed PIN
-		if (selectedUser.HashedPin is null || !AuthService.VerifyPin(pin, selectedUser.HashedPin))
-		{
-			NotificationService.ShowError(L10n.GetString("Notify.IncorrectPin"));
-			pin = string.Empty;
-			return;
-		}
-
-		State.SetCurrentUser(selectedUser);
-		NotificationService.ShowSuccess(L10n.Format("Notify.Welcome", selectedUser.Name));
-		Nav.NavigateTo("/role");
 	}
 
 	// ========== SETUP MODE (eerste keer login) ==========
@@ -377,36 +432,55 @@
 	// Voltooi PIN setup
 	private async Task CompleteSetup()
 	{
-		if (selectedUser is null)
+		try
 		{
-			NotificationService.ShowError(L10n.GetString("Notify.SelectUser"));
-			return;
-		}
+			isLoading = true;
+			hasError = false;
+			StateHasChanged();
 
-		if (pin != confirmPin || pin.Length < 4)
+			if (selectedUser is null)
+			{
+				var error = ErrorService.CreateValidationError("User");
+				ErrorService.HandleError(error);
+				SetError(L10n.GetString("Error.Title"), L10n.GetString("Error.UserNotSelected"));
+				return;
+			}
+
+			if (pin != confirmPin || pin.Length < 4)
+			{
+				var error = ErrorService.CreateValidationError("PIN", "PINs do not match");
+				ErrorService.HandleError(error);
+				SetError(L10n.GetString("Error.Title"), L10n.GetString("Error.PinMismatch"));
+				return;
+			}
+
+			var hashedPin = AuthService.HashPin(pin);
+			selectedUser.HashedPin = hashedPin;
+			selectedUser.HasSetupPin = true;
+
+			// Register PIN in backend
+			var apiSuccess = await AuthService.RegisterNewPinAsync(selectedUser.Id, pin);
+
+			if (!apiSuccess)
+			{
+				NotificationService.ShowWarning(L10n.GetString("Error.OfflineWorking"));
+			}
+
+			NotificationService.ShowSuccess(L10n.GetString("Login.SetupComplete"));
+			State.SetCurrentUser(selectedUser);
+			Nav.NavigateTo("/role");
+		}
+		catch (Exception ex)
 		{
-			NotificationService.ShowError("PIN's komen niet overeen of zijn onvolledig");
-			return;
+			var error = ErrorService.CreateExceptionError(ex, "PIN setup failed");
+			ErrorService.HandleError(error);
+			SetError(L10n.GetString("Error.Title"), L10n.GetString("Error.FormSaveFailed"));
 		}
-
-		// Hash de PIN
-		var hashedPin = AuthService.HashPin(pin);
-
-		// Update user object
-		selectedUser.HashedPin = hashedPin;
-		selectedUser.HasSetupPin = true;
-
-		// Stuur naar API (optional - als backend beschikbaar is)
-		var apiSuccess = await AuthService.RegisterNewPinAsync(selectedUser.Id, pin);
-
-		if (!apiSuccess)
+		finally
 		{
-			NotificationService.ShowWarning("PIN opgeslagen lokaal (server onbereikbaar)");
+			isLoading = false;
+			StateHasChanged();
 		}
-
-		NotificationService.ShowSuccess("PIN succesvol ingesteld! U bent nu aangemeld.");
-		State.SetCurrentUser(selectedUser);
-		Nav.NavigateTo("/role");
 	}
 }
 
