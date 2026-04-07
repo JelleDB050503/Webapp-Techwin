@@ -50,7 +50,7 @@ jobs:
         if: always()
         with:
           name: build-artifacts
-          path: '**/bin/${{ env.BUILD_CONFIGURATION }}'
+          path: '**/bin/Release'
           retention-days: 30
 
   # ====== UNIT TESTS JOB ======
@@ -67,7 +67,6 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
-          cache: true
 
       - name: Restore dependencies
         run: dotnet restore
@@ -114,7 +113,6 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
-          cache: true
 
       - name: Restore dependencies
         run: dotnet restore
@@ -147,7 +145,6 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
-          cache: true
 
       - name: Check for vulnerable dependencies
         run: dotnet list package --vulnerable
@@ -181,7 +178,6 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
-          cache: true
 
       - name: Restore dependencies
         run: dotnet restore
