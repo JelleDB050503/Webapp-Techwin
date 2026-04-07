@@ -264,14 +264,6 @@ else
         }
     }
 }
-
-    <section class="screen app-screen">
-        <header class="topbar">
-            <button class="ghost-btn" @onclick='() => Nav.NavigateTo(AppRoutes.WorksiteDetail(Id))'>@L10n.GetString("Worksite.Back")</button>
-            <div>
-                <h1>@item.Description</h1>
-                <p>@item.Location</p>
-            </div>
             <span></span>
         </header>
 
@@ -383,21 +375,41 @@ else
         NotificationService.ShowInfo("Photo deleted");
     }
 
-    // Slaat item-registratie op (status, verdieping, opmerkingen)
-    // Navigeert terug naar werkplaats-pagina
     private void Save()
     {
-        if (worksite is null || item is null)
+        try
         {
-            return;
-        }
+            if (worksite is null || item is null)
+            {
+                var error = ErrorService.CreateValidationError("Worksite/Item");
+                ErrorService.HandleError(error);
+                SetError(L10n.GetString("Error.Title"), L10n.GetString("Error.WorksiteNotFound"));
+                return;
+            }
 
-        // Update item-veld (verdieping kan zijn gewijzigd)
-        item.Floor = floor;
-        // Slaat item-status en opmerkingen op in AppState
-        State.UpdateItemStatus(worksite.Id, item.Id, status, remark, []);
-        NotificationService.ShowSuccess("Registration saved successfully!");
-        // Navigeert terug naar werkplaats-detailpagina
-        Nav.NavigateTo(AppRoutes.WorksiteDetail(worksite.Id));
+            // Validate floor input
+            if (string.IsNullOrWhiteSpace(floor))
+            {
+                var error = ErrorService.CreateValidationError("Floor");
+                ErrorService.HandleError(error);
+                SetError(L10n.GetString("Error.Title"), L10n.GetString("Error.ValidationError"));
+                return;
+            }
+
+            // Update item-veld (verdieping kan zijn gewijzigd)
+            item.Floor = floor;
+            // Slaat item-status en opmerkingen op in AppState
+            State.UpdateItemStatus(worksite.Id, item.Id, status, remark, []);
+            NotificationService.ShowSuccess(L10n.GetString("ItemReg.Save") + " " + L10n.GetString("Notify.RegisterSaved"));
+            hasError = false;
+            // Navigeert terug naar werkplaats-detailpagina
+            Nav.NavigateTo(AppRoutes.WorksiteDetail(worksite.Id));
+        }
+        catch (Exception ex)
+        {
+            var error = ErrorService.CreateExceptionError(ex, "Failed to save registration");
+            ErrorService.HandleError(error);
+            SetError(error.Title, error.Message);
+        }
     }
 }
