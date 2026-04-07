@@ -534,7 +534,6 @@ public sealed class LocalizationService
         ("nl", "Common.Details") => "Details",
         ("nl", "Common.Close") => "Sluiten",
 
-        ("nl", "Error.ContactSupport") => "Neem contact op met ondersteuning",
 
         ("en", "ItemReg.NotFound") => "Item not found.",
         ("en", "ItemReg.Status") => "Status",

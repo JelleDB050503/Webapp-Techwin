@@ -224,12 +224,12 @@ public sealed class ErrorService
 
     // === PRIVATE HELPERS ===
 
-    private void ShowErrorNotification(AppError error)
+   private void ShowErrorNotification(AppError error)
     {
         switch (error.Type)
         {
             case ErrorType.Validation:
-            case ErrorType.InvalidInput:
+
                 _notificationService.ShowWarning(error.Message);
                 break;
             case ErrorType.Offline:
