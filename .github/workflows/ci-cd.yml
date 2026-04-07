@@ -218,24 +218,6 @@ jobs:
             echo "emoji=✅" >> $GITHUB_OUTPUT
           fi
 
-      - name: Send Slack notification
-        uses: slackapi/slack-github-action@v1
-        if: always() && secrets.SLACK_WEBHOOK != ''
-        with:
-          webhook-url: ${{ secrets.SLACK_WEBHOOK }}
-          payload: |
-            {
-              "text": "${{ steps.status.outputs.emoji }} CI/CD Pipeline: ${{ steps.status.outputs.status }}",
-              "blocks": [
-                {
-                  "type": "section",
-                  "text": {
-                    "type": "mrkdwn",
-                    "text": "*JoRPA WebApp CI/CD Pipeline*\nBranch: ${{ github.ref }}\nCommit: ${{ github.sha }}\nStatus: ${{ steps.status.outputs.emoji }} ${{ steps.status.outputs.status }}"
-                  }
-                }
-              ]
-            }
 
       - name: Create GitHub issue on failure
         if: failure()
