@@ -46,7 +46,7 @@ jobs:
           fi
 
       - name: Upload build artifacts
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         if: always()
         with:
           name: build-artifacts
@@ -76,7 +76,7 @@ jobs:
         run: dotnet test ${{ env.TEST_PROJECT_PATH }} --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore --logger "trx;LogFileName=test-results.trx" --collect:"XPlat Code Coverage"
 
       - name: Upload test results
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         if: always()
         with:
           name: test-results
@@ -84,7 +84,7 @@ jobs:
           retention-days: 30
 
       - name: Upload coverage reports
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         if: always()
         with:
           name: coverage-reports
@@ -190,7 +190,7 @@ jobs:
         run: dotnet publish ${{ env.PROJECT_PATH }} --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore --output ./publish
 
       - name: Upload published artifact
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: published-app
           path: ./publish
@@ -220,7 +220,7 @@ jobs:
 
       - name: Send Slack notification
         uses: slackapi/slack-github-action@v1
-        if: always()
+        if: always() && secrets.SLACK_WEBHOOK != ''
         with:
           webhook-url: ${{ secrets.SLACK_WEBHOOK }}
           payload: |
