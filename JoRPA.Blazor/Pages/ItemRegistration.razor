@@ -25,7 +25,9 @@ else
 {
     <section class="screen app-screen">
         <header class="topbar">
-            <button class="ghost-btn" @onclick='() => Nav.NavigateTo(AppRoutes.WorksiteDetail(Id))'>@L10n.GetString("Worksite.Back")</button>
+            <button class="ghost-btn" @onclick='() => Nav.NavigateTo(AppRoutes.WorksiteDetail(Id))'>
+                @L10n.GetString("Worksite.Back")
+            </button>
             <div>
                 <h1>@item.Description</h1>
                 <p>@item.Location</p>
@@ -33,7 +35,6 @@ else
             <span></span>
         </header>
 
-        <!-- ERROR BANNER -->
         @if (hasError)
         {
             <div class="error-banner">
@@ -84,7 +85,9 @@ else
                 </div>
             }
 
-            <button class="primary-btn" @onclick="Save">@L10n.GetString("ItemReg.Save")</button>
+            <button class="primary-btn" @onclick="Save">
+                @L10n.GetString("ItemReg.Save")
+            </button>
         </div>
     </section>
 }
@@ -101,21 +104,16 @@ else
     private string remark = string.Empty;
     private List<Photo> capturedPhotos = [];
 
-    // Error handling
     private bool hasError = false;
     private string errorTitle = string.Empty;
     private string errorMessage = string.Empty;
 
-    // Wordt aangeroepen bij laden/wijziging van routes-parameters
-    // Laadt werkplaats en item, en vult huidge waarden in
     protected override void OnParametersSet()
     {
         try
         {
-            // Load werkplaats uit route-parameter
             worksite = State.GetWorksite(Id);
 
-            // Validate worksite
             if (worksite is null)
             {
                 var error = ErrorService.CreateValidationError("Worksite");
@@ -124,10 +122,8 @@ else
                 return;
             }
 
-            // Find specifieke item in werkplaats
             item = worksite.Items.FirstOrDefault(i => i.Id == ItemId);
 
-            // Validate item
             if (item is null)
             {
                 var error = ErrorService.CreateValidationError("Item");
@@ -136,12 +132,9 @@ else
                 return;
             }
 
-            // Laad huidge item-waarden in lokale formulier-variabelen
             status = item.Status;
             floor = item.Floor;
             remark = item.Remark ?? string.Empty;
-
-            // Laad bestaande fotografieën van AppState
             capturedPhotos = [.. State.GetPhotos(worksite.Id, item.Id)];
             hasError = false;
         }
@@ -167,8 +160,6 @@ else
         StateHasChanged();
     }
 
-    // Callback wanneer camera een foto heeft vastgelegd
-    // Voegt foto toe aan AppState en ververst UI-galerij
     private void HandlePhotoCaptured(string imageData)
     {
         try
@@ -180,13 +171,8 @@ else
                 return;
             }
 
-            // Opslag foto in AppState (koppelt aan worksite en item)
             State.AddPhoto(worksite.Id, item.Id, imageData);
-
-            // Vernieuws locale foto-lijst van AppState
             capturedPhotos = [.. State.GetPhotos(worksite.Id, item.Id)];
-
-            // Toont succesmelding met aantal momenteel geregistreerde foto!
             NotificationService.ShowSuccess(L10n.Format("Notify.PhotoCaptured", capturedPhotos.Count));
             hasError = false;
         }
@@ -198,7 +184,6 @@ else
         }
     }
 
-    // Verwijdert een foto uit item-galerij
     private void DeletePhoto(string photoId)
     {
         try
@@ -211,7 +196,6 @@ else
             }
 
             State.DeletePhoto(worksite.Id, item.Id, photoId);
-            // Vernieuws galerij
             capturedPhotos = [.. State.GetPhotos(worksite.Id, item.Id)];
             NotificationService.ShowInfo("Photo deleted");
             hasError = false;
@@ -224,8 +208,6 @@ else
         }
     }
 
-    // Slaat item-registratie op (status, verdieping, opmerkingen)
-    // Navigeert terug naar werkplaats-pagina
     private void Save()
     {
         try
@@ -238,7 +220,6 @@ else
                 return;
             }
 
-            // Validate floor input
             if (string.IsNullOrWhiteSpace(floor))
             {
                 var error = ErrorService.CreateValidationError("Floor");
@@ -247,162 +228,10 @@ else
                 return;
             }
 
-            // Update item-veld (verdieping kan zijn gewijzigd)
             item.Floor = floor;
-            // Slaat item-status en opmerkingen op in AppState
             State.UpdateItemStatus(worksite.Id, item.Id, status, remark, []);
             NotificationService.ShowSuccess(L10n.GetString("ItemReg.Save") + " " + L10n.GetString("Notify.RegisterSaved"));
             hasError = false;
-            // Navigeert terug naar werkplaats-detailpagina
-            Nav.NavigateTo(AppRoutes.WorksiteDetail(worksite.Id));
-        }
-        catch (Exception ex)
-        {
-            var error = ErrorService.CreateExceptionError(ex, "Failed to save registration");
-            ErrorService.HandleError(error);
-            SetError(error.Title, error.Message);
-        }
-    }
-}
-            <span></span>
-        </header>
-
-        <div class="card form-card">
-            <label>@L10n.GetString("ItemReg.Status")</label>
-            <select @bind="status">
-                @foreach (var value in Enum.GetValues<ItemStatus>())
-                {
-                    <option value="@value">@value</option>
-                }
-            </select>
-
-            <label>@L10n.GetString("ItemReg.Floor")</label>
-            <input @bind="floor" />
-
-            <label>@L10n.GetString("ItemReg.Remark")</label>
-            <textarea rows="3" @bind="remark"></textarea>
-
-            <label>@L10n.GetString("ItemReg.Photos")</label>
-            <div class="row-between">
-                <small>@capturedPhotos.Count @L10n.GetString("ItemReg.PhotoCount")</small>
-            </div>
-
-            <CameraCapture OnPhotoCapture="@HandlePhotoCaptured" />
-
-            @if (capturedPhotos.Count > 0)
-            {
-                <div class="photo-gallery">
-                    @foreach (var photo in capturedPhotos)
-                    {
-                        <div class="photo-card">
-                            <img src="@photo.ImageData" alt="Captured photo" />
-                            <p class="photo-info">@photo.CreatedAt.ToString("HH:mm")</p>
-                            <button class="ghost-btn delete-btn" @onclick="@(() => DeletePhoto(photo.Id))">✕</button>
-                        </div>
-                    }
-                </div>
-            }
-
-            <button class="primary-btn" @onclick="Save">@L10n.GetString("ItemReg.Save")</button>
-        </div>
-    </section>
-}
-
-@code {
-    [Parameter] public string Id { get; set; } = string.Empty;
-    [Parameter] public string ItemId { get; set; } = string.Empty;
-
-    private Worksite? worksite;
-    private InstallationItem? item;
-
-    private ItemStatus status;
-    private string floor = string.Empty;
-    private string remark = string.Empty;
-    private List<Photo> capturedPhotos = [];
-
-    // Wordt aangeroepen bij laden/wijziging van routes-parameters
-    // Laadt werkplaats en item, en vult huidige waarden in
-    protected override void OnParametersSet()
-    {
-        // Load werkplaats uit route-parameter
-        worksite = State.GetWorksite(Id);
-        // Find specifieke item in werkplaats
-        item = worksite?.Items.FirstOrDefault(i => i.Id == ItemId);
-        if (item is null)
-        {
-            return;
-        }
-
-        // Laad huidge item-waarden in lokale formulier-variabelen
-        status = item.Status;
-        floor = item.Floor;
-        remark = item.Remark ?? string.Empty;
-        
-        // Laad bestaande fotografieën van AppState
-        capturedPhotos = [.. State.GetPhotos(worksite!.Id, item.Id)];
-    }
-
-    // Callback wanneer camera een foto heeft vastgelegd
-    // Voegt foto toe aan AppState en ververst UI-galerij
-    private void HandlePhotoCaptured(string imageData)
-    {
-        if (worksite is null || item is null)
-        {
-            return;
-        }
-
-        // Opslag foto in AppState (koppelt aan worksite en item)
-        State.AddPhoto(worksite.Id, item.Id, imageData);
-        
-        // Vernieuws locale foto-lijst van AppState
-        capturedPhotos = [.. State.GetPhotos(worksite.Id, item.Id)];
-        
-        // Toont succesmelding met aantal momenteel geregistreerde foto!
-        NotificationService.ShowSuccess(L10n.Format("Notify.PhotoCaptured", capturedPhotos.Count));
-    }
-
-    // Verwijdert een foto uit item-galerij
-    private void DeletePhoto(string photoId)
-    {
-        if (worksite is null || item is null)
-        {
-            return;
-        }
-
-        State.DeletePhoto(worksite.Id, item.Id, photoId);
-        // Vernieuws galerij
-        capturedPhotos = [.. State.GetPhotos(worksite.Id, item.Id)];
-        NotificationService.ShowInfo("Photo deleted");
-    }
-
-    private void Save()
-    {
-        try
-        {
-            if (worksite is null || item is null)
-            {
-                var error = ErrorService.CreateValidationError("Worksite/Item");
-                ErrorService.HandleError(error);
-                SetError(L10n.GetString("Error.Title"), L10n.GetString("Error.WorksiteNotFound"));
-                return;
-            }
-
-            // Validate floor input
-            if (string.IsNullOrWhiteSpace(floor))
-            {
-                var error = ErrorService.CreateValidationError("Floor");
-                ErrorService.HandleError(error);
-                SetError(L10n.GetString("Error.Title"), L10n.GetString("Error.ValidationError"));
-                return;
-            }
-
-            // Update item-veld (verdieping kan zijn gewijzigd)
-            item.Floor = floor;
-            // Slaat item-status en opmerkingen op in AppState
-            State.UpdateItemStatus(worksite.Id, item.Id, status, remark, []);
-            NotificationService.ShowSuccess(L10n.GetString("ItemReg.Save") + " " + L10n.GetString("Notify.RegisterSaved"));
-            hasError = false;
-            // Navigeert terug naar werkplaats-detailpagina
             Nav.NavigateTo(AppRoutes.WorksiteDetail(worksite.Id));
         }
         catch (Exception ex)
