@@ -323,7 +323,7 @@
 	}
 
 	// Login met PIN verificatie
-	private void Login()
+	private async Task Login()
 	{
 		try
 		{
@@ -345,8 +345,9 @@
 				return;
 			}
 
-			// Controleer PIN
-			if (selectedUser.HashedPin is null || !AuthService.VerifyPin(pin, selectedUser.HashedPin))
+			// Controleer PIN met backend
+			var pinVerified = await AuthService.VerifyPinAsync(selectedUser.Id, pin);
+			if (!pinVerified)
 			{
 				var error = ErrorService.CreateValidationError("PIN", "Incorrect PIN provided");
 				ErrorService.HandleError(error);
@@ -446,29 +447,32 @@
 				return;
 			}
 
-			if (pin != confirmPin || pin.Length < 4)
-			{
-				var error = ErrorService.CreateValidationError("PIN", "PINs do not match");
-				ErrorService.HandleError(error);
-				SetError(L10n.GetString("Error.Title"), L10n.GetString("Error.PinMismatch"));
-				return;
-			}
+		if (pin != confirmPin || pin.Length < 4)
+		{
+			var error = ErrorService.CreateValidationError("PIN", "PINs do not match");
+			ErrorService.HandleError(error);
+			SetError(L10n.GetString("Error.Title"), L10n.GetString("Error.PinMismatch"));
+			return;
+		}
 
-			var hashedPin = AuthService.HashPin(pin);
-			selectedUser.HashedPin = hashedPin;
+		// Register PIN in backend (sends plaintext PIN over HTTPS)
+		var apiSuccess = await AuthService.RegisterNewPinAsync(selectedUser.Id, pin);
+
+		if (apiSuccess)
+		{
 			selectedUser.HasSetupPin = true;
+			// Note: PIN is not stored locally anymore - verified by backend on each login
+		}
 
-			// Register PIN in backend
-			var apiSuccess = await AuthService.RegisterNewPinAsync(selectedUser.Id, pin);
+		if (!apiSuccess)
+		{
+			NotificationService.ShowWarning(L10n.GetString("Error.OfflineWorking"));
+			return;
+		}
 
-			if (!apiSuccess)
-			{
-				NotificationService.ShowWarning(L10n.GetString("Error.OfflineWorking"));
-			}
-
-			NotificationService.ShowSuccess(L10n.GetString("Login.SetupComplete"));
-			State.SetCurrentUser(selectedUser);
-			Nav.NavigateTo("/role");
+		NotificationService.ShowSuccess(L10n.GetString("Login.SetupComplete"));
+		State.SetCurrentUser(selectedUser);
+		Nav.NavigateTo("/role");
 		}
 		catch (Exception ex)
 		{

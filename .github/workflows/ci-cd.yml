@@ -86,16 +86,7 @@ jobs:
       - name: Run code analysis
         run: dotnet build --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore /p:EnforceCodeStyleInBuild=true /p:EnableNETAnalyzers=true
 
-      - name: SonarCloud Scan (Optional)
-        uses: SonarSource/sonarcloud-github-action@master
-        if: github.event_name == 'push'
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SONARCLOUD_TOKEN: ${{ secrets.SONARCLOUD_TOKEN }}
-        with:
-          args: >
-            -Dsonar.projectKey=JoRPA_WebApp
-            -Dsonar.organization=your-org
+
 
   # ====== SECURITY SCAN JOB ======
   security-scan:

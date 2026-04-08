@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using System.Net.Http.Json;
 using JoRPA.Blazor.Models;
 
@@ -7,60 +5,50 @@ namespace JoRPA.Blazor.Services;
 
 /// <summary>
 /// Authenticatie service die PIN-gebaseerde inlog afhandelt
-/// Handles PIN hashing, verificatie en first-time setup
+/// Sends authentication requests to backend API for secure server-side PIN hashing
 /// </summary>
 public sealed class AuthService
 {
     private readonly HttpClient _http;
-    private readonly string _apiUrl;
+    private readonly IConfiguration? _config;
     private readonly ErrorService? _errorService;
 
-    public AuthService(HttpClient http, ErrorService? errorService = null)
+    public AuthService(HttpClient http, IConfiguration? config = null, ErrorService? errorService = null)
     {
         _http = http;
+        _config = config;
         _errorService = errorService;
-        // In development: gebruik local API. In production: configure base address
-        _apiUrl = "https://api.jorpa.internal/api";
     }
 
     /// <summary>
-    /// Controleert of ingevoerde PIN overeenkomt met hashed PIN
+    /// Gets the API base URL from configuration
     /// </summary>
-    public bool VerifyPin(string plainPin, string hashedPin)
+    private string GetApiUrl()
     {
-        // Null safety
-        if (string.IsNullOrEmpty(plainPin) || string.IsNullOrEmpty(hashedPin))
-            return false;
+        // Try to get from configuration first
+        if (_config != null)
+        {
+            var baseUrl = _config["ApiSettings:BaseUrl"];
+            if (!string.IsNullOrEmpty(baseUrl))
+                return baseUrl;
+        }
 
-        var hashOfInput = HashPin(plainPin);
-        return hashOfInput == hashedPin;
-    }
-
-    /// <summary>
-    /// Hasht een plaintext PIN met SHA256
-    /// NOTA: Dit is client-side hashing - NIET veilig voor productie!
-    /// Voor productie: moet server-side gehasht worden
-    /// </summary>
-    public string HashPin(string plainPin)
-    {
-        using var sha256 = SHA256.Create();
-        var hashedBytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(plainPin));
-        return Convert.ToBase64String(hashedBytes);
+        // Fallback to environment-based default
+        return "https://api.jorpa.internal";
     }
 
     /// <summary>
     /// Registreert een nieuwe PIN voor een gebruiker (FIRST LOGIN)
-    /// Stuurt hashed PIN naar backend API
+    /// Sends plaintext PIN over HTTPS to backend for secure server-side hashing
     /// </summary>
     public async Task<bool> RegisterNewPinAsync(string userId, string plainPin)
     {
         try
         {
-            var hashedPin = HashPin(plainPin);
-
-            // Stuur hashed PIN naar backend
-            var request = new { userId, hashedPin };
-            var response = await _http.PostAsJsonAsync($"{_apiUrl}/auth/register-pin", request);
+            // Send plaintext PIN over HTTPS - backend handles hashing securely
+            var request = new { userId, pin = plainPin };
+            var apiUrl = GetApiUrl();
+            var response = await _http.PostAsJsonAsync($"{apiUrl}/api/auth/register-pin", request);
 
             if (response.IsSuccessStatusCode)
             {
@@ -77,35 +65,36 @@ public sealed class AuthService
             // Network error
             var error = _errorService?.CreateExceptionError(ex, "Network error while registering PIN");
             _errorService?.HandleError(error!);
-            return true; // Fallback
+            return false;
         }
         catch (TaskCanceledException ex)
         {
             // Timeout
             var error = _errorService?.CreateTimeoutError("PIN registration timed out");
             _errorService?.HandleError(error!);
-            return true;
+            return false;
         }
         catch (Exception ex)
         {
             // Generic error
             var error = _errorService?.CreateExceptionError(ex, "Unexpected error while registering PIN");
             _errorService?.HandleError(error!);
-            return true;
+            return false;
         }
     }
 
     /// <summary>
     /// Verifieert PIN tegen backend
+    /// Sends plaintext PIN over HTTPS - backend validates securely
     /// </summary>
     public async Task<bool> VerifyPinAsync(string userId, string plainPin)
     {
         try
         {
-            var hashedPin = HashPin(plainPin);
-
-            var request = new { userId, hashedPin };
-            var response = await _http.PostAsJsonAsync($"{_apiUrl}/auth/verify-pin", request);
+            // Send plaintext PIN over HTTPS
+            var request = new { userId, pin = plainPin };
+            var apiUrl = GetApiUrl();
+            var response = await _http.PostAsJsonAsync($"{apiUrl}/api/auth/verify-pin", request);
 
             if (!response.IsSuccessStatusCode)
             {
@@ -119,19 +108,19 @@ public sealed class AuthService
         {
             var error = _errorService?.CreateExceptionError(ex, "Network error during PIN verification");
             _errorService?.HandleError(error!);
-            return true; // Fallback
+            return false;
         }
         catch (TaskCanceledException ex)
         {
             var error = _errorService?.CreateTimeoutError("PIN verification timed out");
             _errorService?.HandleError(error!);
-            return true;
+            return false;
         }
         catch (Exception ex)
         {
             var error = _errorService?.CreateExceptionError(ex);
             _errorService?.HandleError(error!);
-            return true;
+            return false;
         }
     }
 }
