@@ -11,6 +11,7 @@ using JoRPA.Blazor.Services;
 /// - Serviceregistratie (Singleton en Scoped)
 /// - HTTP-clientconfiguratie
 /// - DevExpress Blazor-componenten
+/// - Configuration loading from appsettings.json
 /// </summary>
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
@@ -27,7 +28,11 @@ builder.Services.AddSingleton<LocalizationService>(); // Meertalige stringbronne
 
 // Scoped-services (één exemplaar per componentenstructuur)
 builder.Services.AddScoped<MapsService>();         // Google Maps-integratie
-builder.Services.AddScoped<AuthService>();         // Authenticatie en PIN hashing
+builder.Services.AddScoped(sp => new AuthService(
+    sp.GetRequiredService<HttpClient>(),
+    builder.Configuration,
+    sp.GetRequiredService<ErrorService>()
+));                                                  // Authenticatie - now with config support
 builder.Services.AddScoped<LoadingService>();      // Loading states management
 builder.Services.AddScoped(sp => new ErrorService(
     sp.GetRequiredService<NotificationService>(),
