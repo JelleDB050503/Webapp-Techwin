@@ -102,10 +102,10 @@ public static class NotificationDurations
 
 /// <summary>
 /// API configuratie
+/// Note: BASE_URL is configured via appsettings.json (see ODataService and AuthService)
 /// </summary>
 public static class ApiConfig
 {
-    public const string BASE_URL = "https://api.jorpa.internal/api";
     public const int REQUEST_TIMEOUT_SECONDS = 30;
     public const int MAX_RETRIES = 3;
     public const int RETRY_DELAY_MS = 1000;

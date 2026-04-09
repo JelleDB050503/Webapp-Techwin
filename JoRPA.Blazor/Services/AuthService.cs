@@ -33,8 +33,14 @@ public sealed class AuthService
                 return baseUrl;
         }
 
-        // Fallback to environment-based default
-        return "https://api.jorpa.internal";
+        // Development/fallback handling
+#if DEBUG
+        // In debug mode, use localhost as fallback
+        return "http://localhost:8000";
+#else
+        // In production, configuration is required
+        throw new InvalidOperationException("ApiSettings:BaseUrl is required in production. Please configure the API base URL in appsettings.json.");
+#endif
     }
 
     /// <summary>

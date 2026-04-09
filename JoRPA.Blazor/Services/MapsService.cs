@@ -37,8 +37,8 @@ public sealed class MapsService
         }
         catch (Exception ex)
         {
-            // Logisluit fouten stil (alleen naar console)
-            Console.WriteLine($"Error opening maps: {ex.Message}");
+            // Log errors to debug output only (not console in production)
+            System.Diagnostics.Debug.WriteLine($"Error opening maps: {ex.Message}");
         }
     }
 
@@ -57,8 +57,8 @@ public sealed class MapsService
         }
         catch (Exception ex)
         {
-            // Logisluit fouten stil (alleen naar console)
-            Console.WriteLine($"Error opening maps: {ex.Message}");
+            // Log errors to debug output only (not console in production)
+            System.Diagnostics.Debug.WriteLine($"Error opening maps: {ex.Message}");
         }
     }
 }

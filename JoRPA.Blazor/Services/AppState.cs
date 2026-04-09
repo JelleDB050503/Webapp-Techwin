@@ -76,6 +76,23 @@ public sealed class AppState : IDisposable
     /// WAARSCHUWING: Alle _cached* operaties moeten in lock staan
     /// </summary>
     private readonly object _cacheLock = new object();
+
+    // ========== SESSION & SECURITY ==========
+    /// <summary>
+    /// Session timeout duration in minutes
+    /// </summary>
+    private const int SESSION_TIMEOUT_MINUTES = 15;
+
+    /// <summary>
+    /// Maximum photo size in MB (5 MB)
+    /// </summary>
+    private const int MAX_PHOTO_SIZE_MB = 5;
+    private const int MAX_PHOTO_SIZE_BYTES = MAX_PHOTO_SIZE_MB * 1024 * 1024;
+
+    /// <summary>
+    /// Last time user activity was recorded
+    /// </summary>
+    private DateTime _lastActivityTime = DateTime.UtcNow;
     // ========== EVENTS ==========
     /// <summary>
     /// Event dat afvuurt wanneer API data succesvol is geladen
@@ -91,6 +108,29 @@ public sealed class AppState : IDisposable
     /// Stelt de geselecteerde rol in
     /// </summary>
     public void SetCurrentRole(string? role) => CurrentRole = role;
+
+    /// <summary>
+    /// Update activity timestamp (call on every user action)
+    /// </summary>
+    public void UpdateActivityTime()
+    {
+        lock (_cacheLock)
+        {
+            _lastActivityTime = DateTime.UtcNow;
+        }
+    }
+
+    /// <summary>
+    /// Check if session has expired due to inactivity
+    /// </summary>
+    public bool IsSessionExpired()
+    {
+        lock (_cacheLock)
+        {
+            var elapsed = (DateTime.UtcNow - _lastActivityTime).TotalMinutes;
+            return elapsed > SESSION_TIMEOUT_MINUTES;
+        }
+    }
     /// <summary>
     /// KRITIEKE METHOD: Laadt alles API data in cache na succesvol inloggen
     /// 
@@ -268,11 +308,19 @@ public sealed class AppState : IDisposable
         }
     }
     /// <summary>
-    /// Voegt foto toe aan werkplaats-item
+    /// Voegt foto toe aan werkplaats-item met size validation
     /// Key format: "worksiteId|itemId"
     /// </summary>
     public void AddPhoto(string worksiteId, string itemId, string imageData)
     {
+        // Validate size
+        if (imageData.Length > MAX_PHOTO_SIZE_BYTES)
+        {
+            throw new InvalidOperationException(
+                $"Photo too large. Maximum size: {MAX_PHOTO_SIZE_MB}MB, " +
+                $"Actual size: {Math.Round(imageData.Length / (1024.0 * 1024), 2)}MB");
+        }
+
         lock (_cacheLock)
         {
             var key = $"{worksiteId}|{itemId}";
