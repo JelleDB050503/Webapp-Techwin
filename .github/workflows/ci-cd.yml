@@ -31,10 +31,10 @@ jobs:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Restore dependencies
-        run: dotnet restore JoRPA.sln
+        run: dotnet restore ${{ env.PROJECT_PATH }}/${{ env.PROJECT_PATH }}.csproj
 
       - name: Build project
-        run: dotnet build JoRPA.sln --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore -p:WarningLevel=4
+        run: dotnet build ${{ env.PROJECT_PATH }}/${{ env.PROJECT_PATH }}.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore -p:WarningLevel=4
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
@@ -60,7 +60,7 @@ jobs:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Restore dependencies
-        run: dotnet restore JoRPA.sln
+        run: dotnet restore ${{ env.TEST_PROJECT_PATH }}/${{ env.TEST_PROJECT_PATH }}.csproj
 
       - name: Run unit tests
         run: dotnet test ${{ env.TEST_PROJECT_PATH }} --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore --logger "trx;LogFileName=test-results.trx" --collect:"XPlat Code Coverage"
@@ -108,10 +108,10 @@ jobs:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Restore dependencies
-        run: dotnet restore JoRPA.sln
+        run: dotnet restore ${{ env.PROJECT_PATH }}/${{ env.PROJECT_PATH }}.csproj
 
       - name: Run code analysis
-        run: dotnet build JoRPA.sln --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore /p:EnforceCodeStyleInBuild=true /p:EnableNETAnalyzers=true
+        run: dotnet build ${{ env.PROJECT_PATH }}/${{ env.PROJECT_PATH }}.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore /p:EnforceCodeStyleInBuild=true /p:EnableNETAnalyzers=true
 
 
 
@@ -167,10 +167,10 @@ jobs:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Restore dependencies
-        run: dotnet restore JoRPA.sln
+        run: dotnet restore ${{ env.PROJECT_PATH }}/${{ env.PROJECT_PATH }}.csproj
 
       - name: Publish application
-        run: dotnet publish JoRPA.sln --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore --output ./publish
+        run: dotnet publish ${{ env.PROJECT_PATH }}/${{ env.PROJECT_PATH }}.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore --output ./publish
 
       - name: Upload published artifact
         uses: actions/upload-artifact@v4
