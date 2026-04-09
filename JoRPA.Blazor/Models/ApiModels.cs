@@ -250,14 +250,15 @@ public class ODataQueryOptions
     }
 }
 
-
-
-
-
-
-
-
-
-
-
-
+/// <summary>
+/// OData response wrapper - Contains collection of entities returned from OData API
+/// Standard OData response format: { "value": [...] }
+/// </summary>
+/// <typeparam name="T">Entity type in the response collection</typeparam>
+public sealed class ODataResponse<T>
+{
+    /// <summary>
+    /// Collection of entities returned by OData API
+    /// </summary>
+    public List<T>? Value { get; set; } = [];
+}

@@ -5,60 +5,90 @@ using JoRPA.Blazor;
 using JoRPA.Blazor.Services;
 
 /// <summary>
-/// Configuratie van het opstarten van de applicatie
-/// Configureert Blazor WebAssembly-host met:
-/// - Root-component (App.razor) gekoppeld aan #app
-/// - Serviceregistratie (Singleton en Scoped)
-/// - HTTP-clientconfiguratie
-/// - DevExpress Blazor-componenten
-/// - Configuration loading from appsettings.json
+/// Application Startup Configuration
+/// Configures Blazor WebAssembly with dependency injection, HTTP client, and third-party libraries
+///
+/// SERVICE ORGANIZATION:
+/// 1. Infrastructure services (HTTP, Configuration, Error handling)
+/// 2. Core application services (State, Notifications, Localization)
+/// 3. Data access services (OData base service)
+/// 4. Entity-specific services (CRUD operations per entity)
+/// 5. Third-party integrations (DevExpress)
 /// </summary>
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
-// HTTP-verzoeken met standaardadres inschakelen
-builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
+// ============================================================================
+// INFRASTRUCTURE SERVICES
+// ============================================================================
+// HTTP client with default base address for API communication
+builder.Services.AddScoped(sp => new HttpClient
+{
+    BaseAddress = new Uri(builder.HostEnvironment.BaseAddress)
+});
 
-// Registereer applicatieservices
-// Singleton-services (gedeelde staat voor hele app-lifetime)
-builder.Services.AddSingleton<AppState>();        // Globaal state management
-builder.Services.AddSingleton<NotificationService>(); // Toast-meldingen
-builder.Services.AddSingleton<LocalizationService>(); // Meertalige stringbronnen
+// ============================================================================
+// CORE APPLICATION SERVICES (Singleton - shared across entire application)
+// ============================================================================
+builder.Services.AddSingleton<AppState>();              // Global state management
+builder.Services.AddSingleton<NotificationService>();   // Toast notifications system
+builder.Services.AddSingleton<LocalizationService>();   // Multi-language support
 
-// Scoped-services (één exemplaar per componentenstructuur)
-builder.Services.AddScoped<MapsService>();         // Google Maps-integratie
-builder.Services.AddScoped<ConfigurationService>();// Applicatieconfiguratie
-builder.Services.AddScoped(sp => new AuthService(
-    sp.GetRequiredService<HttpClient>(),
-    builder.Configuration,
-    sp.GetRequiredService<ErrorService>()
-));                                                  // Authenticatie - now with config support
-builder.Services.AddScoped<LoadingService>();      // Loading states management
+// ============================================================================
+// SCOPED SERVICES (One instance per component hierarchy)
+// ============================================================================
+
+// Configuration & Error Handling
+builder.Services.AddScoped<ConfigurationService>();     // Application configuration
+builder.Services.AddScoped<LoadingService>();           // Loading states management
 builder.Services.AddScoped(sp => new ErrorService(
     sp.GetRequiredService<NotificationService>(),
     sp.GetRequiredService<LocalizationService>()
-));  // Fout afhandeling
+));                                                       // Centralized error handling
+
+// HTTP Communication
 builder.Services.AddScoped(sp => new HttpClientFactory(
     sp.GetRequiredService<HttpClient>(),
     sp.GetRequiredService<ErrorService>(),
     sp.GetRequiredService<LocalizationService>()
-)); // HTTP Client factory met retry logica
+));                                                       // HTTP client with retry logic
 
-// OData Services
-builder.Services.AddScoped<ODataService>();        // Base OData service
-builder.Services.AddScoped<UserService>();         // User entity operations
-builder.Services.AddScoped<ArticleService>();      // Article entity operations
-builder.Services.AddScoped<ProductionService>();   // Production entity operations
-builder.Services.AddScoped<SiteService>();         // Site entity operations
-builder.Services.AddScoped<CustomerService>();     // Customer entity operations
-builder.Services.AddScoped<ReviewService>();       // Review entity operations
-builder.Services.AddScoped<RequestService>();      // Request entity operations
-builder.Services.AddScoped<TeamService>();         // Team entity operations
-builder.Services.AddScoped<PlanningService>();     // Planning entity operations
-builder.Services.AddScoped<ToDoItemService>();     // ToDoItem entity operations
+// Authentication
+builder.Services.AddScoped(sp => new AuthService(
+    sp.GetRequiredService<HttpClient>(),
+    builder.Configuration,
+    sp.GetRequiredService<ErrorService>()
+));                                                       // PIN-based authentication
 
-// Third-party componentbibliotheken
+// External Integrations
+builder.Services.AddScoped<MapsService>();              // Google Maps integration
+
+// ============================================================================
+// DATA ACCESS SERVICES (OData operations)
+// ============================================================================
+
+// Base OData service for all API communication
+builder.Services.AddScoped<ODataService>();
+
+// Entity-specific services - CRUD operations for each entity type
+builder.Services.AddScoped<ProductionService>();        // Production entities
+builder.Services.AddScoped<SiteService>();              // Site entities
+builder.Services.AddScoped<CustomerService>();          // Customer entities
+builder.Services.AddScoped<ReviewService>();            // Review entities
+builder.Services.AddScoped<RequestService>();           // Request entities
+builder.Services.AddScoped<TeamService>();              // Team entities
+builder.Services.AddScoped<PlanningService>();          // Planning entities
+builder.Services.AddScoped<ToDoItemService>();          // ToDoItem entities
+
+// ============================================================================
+// THIRD-PARTY LIBRARIES
+// ============================================================================
 builder.Services.AddDevExpressBlazor();
 
+// ============================================================================
+// BUILD AND RUN
+// ============================================================================
 await builder.Build().RunAsync();
+
+
