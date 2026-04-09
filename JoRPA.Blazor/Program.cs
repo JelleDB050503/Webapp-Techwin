@@ -28,6 +28,7 @@ builder.Services.AddSingleton<LocalizationService>(); // Meertalige stringbronne
 
 // Scoped-services (één exemplaar per componentenstructuur)
 builder.Services.AddScoped<MapsService>();         // Google Maps-integratie
+builder.Services.AddScoped<ConfigurationService>();// Applicatieconfiguratie
 builder.Services.AddScoped(sp => new AuthService(
     sp.GetRequiredService<HttpClient>(),
     builder.Configuration,
@@ -46,6 +47,8 @@ builder.Services.AddScoped(sp => new HttpClientFactory(
 
 // OData Services
 builder.Services.AddScoped<ODataService>();        // Base OData service
+builder.Services.AddScoped<UserService>();         // User entity operations
+builder.Services.AddScoped<ArticleService>();      // Article entity operations
 builder.Services.AddScoped<ProductionService>();   // Production entity operations
 builder.Services.AddScoped<SiteService>();         // Site entity operations
 builder.Services.AddScoped<CustomerService>();     // Customer entity operations

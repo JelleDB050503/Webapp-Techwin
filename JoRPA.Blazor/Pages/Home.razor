@@ -15,6 +15,7 @@
 @inject AuthService AuthService
 @inject ErrorService ErrorService
 @inject NotificationService NotificationService
+@inject ConfigurationService Config
 @inject LocalizationService L10n
 @inject NavigationManager Nav
 
@@ -60,7 +61,7 @@
 
 		<h2>@L10n.GetString("Login.SelectUser")</h2>
 		<div class="user-grid">
-			@foreach (var user in SeedData.Users)
+			@foreach (var user in AvailableUsers)
 			{
 				<button class="user-btn @(selectedUser?.Id == user.Id ? "active" : string.Empty)" @onclick="() => SelectUser(user)">
 					<span>@user.Initials</span>
@@ -244,6 +245,7 @@
 	private string pin = string.Empty;
 	private string confirmPin = string.Empty;
 	private SetupStep setupStep = SetupStep.EnterPin;
+	private IReadOnlyList<User> AvailableUsers = [];
 
 	// Error handling
 	private bool hasError = false;
@@ -252,6 +254,14 @@
 #pragma warning disable CS0414 // Field is assigned but never used
 	private bool _isLoading = false;
 #pragma warning restore CS0414
+
+	/// <summary>
+	/// Laadt gebruikers van API wanneer component initialiseert
+	/// </summary>
+	protected override async Task OnInitializedAsync()
+	{
+		AvailableUsers = await Config.GetUsersAsync();
+	}
 
 	// ...existing code...
 	private async Task SetLanguageAndUpdate(string language)

@@ -17,6 +17,7 @@
 @inject AppState State
 @inject ErrorService ErrorService
 @inject NotificationService NotificationService
+@inject ConfigurationService Config
 @inject NavigationManager Nav
 @inject LocalizationService L10n
 @inject MapsService Maps
@@ -156,7 +157,7 @@ else
             <div class="card form-card">
                 <select @bind="selectedArticleCode">
                     <option value="">@L10n.GetString("Worksite.SelectArticle")</option>
-                    @foreach (var article in SeedData.Articles)
+                    @foreach (var article in AvailableArticles)
                     {
                         <option value="@article.Code">@article.Code - @article.Name (€@article.Price)</option>
                     }
@@ -338,6 +339,7 @@ else
     [Parameter] public string Id { get; set; } = string.Empty;
 
     private Worksite? worksite;
+    private IReadOnlyList<Article> AvailableArticles = [];
     private string activeTab = "items";
     private string newNote = string.Empty;
     private bool isFollowUp;
@@ -354,6 +356,14 @@ else
     private string selectedTypeFilter = string.Empty;
     private string selectedStatusFilter = string.Empty;
     private string selectedSort = "floor";
+
+    /// <summary>
+    /// Laadt artikelen van API wanneer component initialiseert
+    /// </summary>
+    protected override async Task OnInitializedAsync()
+    {
+        AvailableArticles = await Config.GetArticlesAsync();
+    }
 
     protected override void OnParametersSet()
     {
@@ -399,8 +409,8 @@ else
             return;
         }
 
-        // Zoek artikel in seed-data op code
-        var article = SeedData.Articles.FirstOrDefault(a => a.Code == selectedArticleCode);
+        // Zoek artikel in beschikbare artikelen op code
+        var article = AvailableArticles.FirstOrDefault(a => a.Code == selectedArticleCode);
         if (article is null)
         {
             return;

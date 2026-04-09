@@ -255,16 +255,6 @@ public sealed class AppState : IDisposable
         }
     }
     /// <summary>
-    /// Laadt seed data worksites na login
-    /// </summary>
-    public void LoadWorksites()
-    {
-        lock (_cacheLock)
-        {
-            _cachedWorksites = SeedData.CreateWorksites();
-        }
-    }
-    /// <summary>
     /// Zoekt werkplaats op basis van ID
     /// </summary>
     public Worksite? GetWorksite(string id)
