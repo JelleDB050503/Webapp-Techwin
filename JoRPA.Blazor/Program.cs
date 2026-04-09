@@ -54,6 +54,12 @@ builder.Services.AddScoped(sp => new HttpClientFactory(
     sp.GetRequiredService<LocalizationService>()
 ));                                                       // HTTP client with retry logic
 
+// HTTP service for safe HTTP operations
+builder.Services.AddScoped<IHttpService>(sp => new HttpService(
+    sp.GetRequiredService<HttpClient>(),
+    sp.GetRequiredService<ErrorService>()
+));                                                       // Safe HTTP operations with error handling
+
 // Authentication
 builder.Services.AddScoped(sp => new AuthService(
     sp.GetRequiredService<HttpClient>(),
