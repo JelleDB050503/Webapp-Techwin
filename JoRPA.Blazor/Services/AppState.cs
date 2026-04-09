@@ -1,4 +1,7 @@
 ﻿using JoRPA.Blazor.Models;
+
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("JoRPA.Blazor.Tests")]
+
 namespace JoRPA.Blazor.Services;
 /// <summary>
 /// Singleton-service die globale applicatiestatus beheert
@@ -428,6 +431,10 @@ public sealed class AppState : IDisposable
     /// </summary>
     public void AddWorkedHours(string worksiteId, string worker, decimal hours, string role, string? description = null)
     {
+        // Validation: don't add zero or negative hours
+        if (hours <= 0)
+            return;
+
         lock (_cacheLock)
         {
             var worksite = _cachedWorksites.FirstOrDefault(w => w.Id == worksiteId);
@@ -538,6 +545,8 @@ public sealed class AppState : IDisposable
             {
                 worksite.CustomerName = customerName;
                 worksite.SignatureData = signatureData;
+                // Mark worksite as completed when signature is saved
+                worksite.Status = WorksiteStatus.Completed;
             }
         }
     }
@@ -577,6 +586,55 @@ public sealed class AppState : IDisposable
         // Unsubscribe events
         OnDataUpdated = null;
     }
+
+    /// <summary>
+    /// Helper method to seed test data (only for unit tests)
+    /// Should NOT be used in production code
+    /// </summary>
+    internal void SeedTestData()
+    {
+        lock (_cacheLock)
+        {
+            // Create a sample worksite with items for testing
+            var testWorksite = new Worksite
+            {
+                Id = "worksite-1",
+                Address = "123 Test Street",
+                City = "Test City",
+                PostalCode = "12345",
+                ContactPerson = "Test Contact",
+                ContactPhone = "555-0123",
+                ProjectType = ProjectType.NewBuild,
+                Status = WorksiteStatus.Scheduled,
+                Date = DateTime.Now.ToString("yyyy-MM-dd"),
+                Crew = new List<string> { "John Doe", "Jane Smith" },
+                Items = new List<InstallationItem>
+                {
+                    new InstallationItem
+                    {
+                        Id = "item-1",
+                        Type = ItemType.Window,
+                        Description = "Test Window",
+                        Floor = "Ground",
+                        Location = "Living Room",
+                        Quantity = 1,
+                        Status = ItemStatus.Pending,
+                        Remark = null,
+                        Photos = []
+                    }
+                },
+                Notes = [],
+                Materials = [],
+                WorkedHours = [],
+                Attendance = null,
+                CustomerName = null,
+                SignatureData = null
+            };
+
+            _cachedWorksites.Add(testWorksite);
+        }
+    }
+
     /// <summary>
     /// IDisposable implementation voor proper cleanup
     /// </summary>

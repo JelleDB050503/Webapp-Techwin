@@ -178,7 +178,7 @@ public class LoadingServiceTests
         }
 
         // Act
-        string? returnedValue = await _service.ExecuteAsync(operation);
+        var returnedValue = await _service.ExecuteAsync(operation);
 
         // Assert
         Assert.Equal(resultValue, returnedValue);

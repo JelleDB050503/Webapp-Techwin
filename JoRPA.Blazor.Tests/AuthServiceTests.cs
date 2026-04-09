@@ -18,7 +18,7 @@ public class AuthServiceTests
     }
 
     [Fact]
-    public async Task RegisterNewPinAsync_WithValidData_IsAsync()
+    public void RegisterNewPinAsync_WithValidData_IsAsync()
     {
         // Verify the method is async and callable
         var userId = "user-123";
@@ -37,7 +37,7 @@ public class AuthServiceTests
     }
 
     [Fact]
-    public async Task VerifyPinAsync_WithValidData_IsAsync()
+    public void VerifyPinAsync_WithValidData_IsAsync()
     {
         // Verify the method is async and callable
         var userId = "user-123";

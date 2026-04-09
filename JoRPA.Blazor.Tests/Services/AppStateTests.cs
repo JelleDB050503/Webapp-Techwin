@@ -14,6 +14,7 @@ public class AppStateTests
     public AppStateTests()
     {
         _appState = new AppState();
+        _appState.SeedTestData();
     }
 
     #region User Management Tests
@@ -290,4 +291,5 @@ public class AppStateTests
 
     #endregion
 }
+
 

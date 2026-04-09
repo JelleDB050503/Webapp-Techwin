@@ -186,7 +186,7 @@ public static class HttpClientExtensions
     /// <summary>
     /// Check of response succesvol is, anders throw AppException
     /// </summary>
-    public static async Task EnsureSuccessAsync(
+    public static Task EnsureSuccessAsync(
         this HttpResponseMessage response,
         ErrorService errorService,
         string? customMessage = null)
@@ -197,6 +197,7 @@ public static class HttpClientExtensions
             errorService.HandleError(error);
             throw new HttpRequestException($"HTTP {(int)response.StatusCode}: {response.ReasonPhrase}");
         }
+        return Task.CompletedTask;
     }
 
     /// <summary>

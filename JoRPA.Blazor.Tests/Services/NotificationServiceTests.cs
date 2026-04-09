@@ -116,7 +116,7 @@ public class NotificationServiceTests
         // Assert
         var notifications = _service.GetNotifications();
         Assert.Single(notifications);
-        Assert.True(!notifications.Any(n => n.Id == notificationId));
+        Assert.DoesNotContain(notifications, n => n.Id == notificationId);
     }
 
     [Fact]
