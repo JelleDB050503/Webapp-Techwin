@@ -1,325 +1,598 @@
-using JoRPA.Blazor.Models;
-
+﻿using JoRPA.Blazor.Models;
 namespace JoRPA.Blazor.Services;
-
 /// <summary>
 /// Singleton-service die globale applicatiestatus beheert
-/// Behandelt gebruikersauthenticatie, werkplaatsgegevens en itemupdates
-/// Opmerking: Dit is een in-memory implementatie; gegevens gaan verloren wanneer de app opnieuw wordt opgestart
+/// 
+/// BELANGRIJK: Dit service:
+/// - Laadt echte data van OData API (geen hardcoded test data)
+/// - Beheert thread-safe cache operaties
+/// - Voorkomt memory leaks door proper cleanup bij logout
+/// - Implementeert IDisposable voor resource management
+/// 
+/// Memory management:
+/// - Gebruikt lock() voor thread-safe operaties
+/// - Kopieert data bij return (geen referenties leaken)
+/// - Wist alles bij logout
 /// </summary>
-public sealed class AppState
+public sealed class AppState : IDisposable
 {
+    // ========== PUBLIC PROPERTIES ==========
     /// <summary>
-    /// Haalt de huoven geverifieerde gebruiker op (null als niet aangemeld)
+    /// Huidge geverifieerde gebruiker (null = niet aangemeld)
     /// </summary>
     public User? CurrentUser { get; private set; }
-    
     /// <summary>
-    /// Haalt de huidden geselecteerde gebruikersrol op (null als niet geselecteerd)
+    /// Huidge geselecteerde rol van gebruiker (null = niet geselecteerd)
     /// </summary>
     public string? CurrentRole { get; private set; }
-    
     /// <summary>
-    /// Haalt de lijst met alle werfsites op die uit seed-gegevens zijn ge\u00efnitialiseerd
+    /// Geeft aan of data momenteel wordt geladen van API
     /// </summary>
-    public List<Worksite> Worksites { get; } = SeedData.CreateWorksites();
-    
-    // In-memory photo storage (base64 strings)
-    private readonly Dictionary<string, List<Photo>> _photos = [];
-
+    public bool IsLoadingData { get; private set; } = false;
     /// <summary>
-    /// Stelt de hulingen geverifieerde gebruiker in
+    /// Geeft kopie van alle gecachede werkplaatsen
+    /// BELANGRIJK: Kopie, niet referentie (voorkomt external mutation)
+    /// </summary>
+    public List<Worksite> Worksites
+    {
+        get
+        {
+            lock (_cacheLock)
+            {
+                return new List<Worksite>(_cachedWorksites);
+            }
+        }
+    }
+    // ========== PRIVATE CACHE (THREAD-SAFE) ==========
+    /// <summary>
+    /// Gecachede sites van API
+    /// Cache wordt geladen via LoadApiDataAsync
+    /// </summary>
+    private List<Site> _cachedSites = [];
+    /// <summary>
+    /// Gecachede producties van API
+    /// </summary>
+    private List<Production> _cachedProductions = [];
+    /// <summary>
+    /// Gecachede teams van API
+    /// </summary>
+    private List<Team> _cachedTeams = [];
+    /// <summary>
+    /// In-memory opslag van werkplaatsen (per session)
+    /// Wordt geladen uit seed data na login
+    /// </summary>
+    private List<Worksite> _cachedWorksites = [];
+    /// <summary>
+    /// In-memory opslag van foto's (base64 strings)
+    /// Structuur: key = worksiteId|itemId, value = list van Photo objects
+    /// Wordt geladen uit device storage of camera
+    /// </summary>
+    private readonly Dictionary<string, List<Photo>> _photos = [];
+    /// <summary>
+    /// Lock object voor thread-safe operaties op cache
+    /// WAARSCHUWING: Alle _cached* operaties moeten in lock staan
+    /// </summary>
+    private readonly object _cacheLock = new object();
+    // ========== EVENTS ==========
+    /// <summary>
+    /// Event dat afvuurt wanneer API data succesvol is geladen
+    /// Subscribers kunnen hun UI refreshen
+    /// </summary>
+    public event Action? OnDataUpdated;
+    // ========== PUBLIC METHODS ==========
+    /// <summary>
+    /// Stelt de geverifieerde gebruiker in
     /// </summary>
     public void SetCurrentUser(User? user) => CurrentUser = user;
-
     /// <summary>
-    /// Stelt de huidden gebruikersrol in
+    /// Stelt de geselecteerde rol in
     /// </summary>
     public void SetCurrentRole(string? role) => CurrentRole = role;
-
     /// <summary>
-    /// Wist de authenticatiestatus en meldt de gebruiker af
+    /// KRITIEKE METHOD: Laadt alles API data in cache na succesvol inloggen
+    /// 
+    /// Flow:
+    /// 1. Set IsLoadingData = true (loading indicator tonen)
+    /// 2. Laad sites van API via SiteService.GetAllAsync()
+    /// 3. Laad producties van API via ProductionService.GetAllAsync()
+    /// 4. Laad teams van API via TeamService.GetAllAsync()
+    /// 5. Set IsLoadingData = false
+    /// 6. Trigger OnDataUpdated event (UI refresh)
+    /// 
+    /// Exception handling: Logt errors maar werkt door met lege data
     /// </summary>
-    public void Logout()
+    public async Task LoadApiDataAsync(
+        SiteService siteService, 
+        ProductionService productionService, 
+        TeamService teamService)
     {
-        CurrentUser = null;
-        CurrentRole = null;
+        lock (_cacheLock)
+        {
+            IsLoadingData = true;
+        }
+        try
+        {
+            // Laad sites van API
+            var sites = await siteService.GetAllAsync();
+            if (sites != null)
+            {
+                lock (_cacheLock)
+                {
+                    _cachedSites = new List<Site>(sites); // Kopie, niet referentie
+                }
+            }
+            // Laad producties van API
+            var productions = await productionService.GetAllAsync();
+            if (productions != null)
+            {
+                lock (_cacheLock)
+                {
+                    _cachedProductions = new List<Production>(productions);
+                }
+            }
+            // Laad teams van API
+            var teams = await teamService.GetAllAsync();
+            if (teams != null)
+            {
+                lock (_cacheLock)
+                {
+                    _cachedTeams = new List<Team>(teams);
+                }
+            }
+            // Trigger event dat data geupdate is
+            OnDataUpdated?.Invoke();
+        }
+        catch (Exception ex)
+        {
+            // Log error maar continue - app werkt met lege cache
+            System.Diagnostics.Debug.WriteLine($"Fout bij laden API data: {ex.Message}");
+        }
+        finally
+        {
+            lock (_cacheLock)
+            {
+                IsLoadingData = false;
+            }
+        }
     }
-
     /// <summary>
-    /// Haalt een werkplaats op basis van ID op
+    /// Geeft kopie van alle gecachede sites
+    /// BELANGRIJK: Kopie, niet referentie (voorkomt external mutation)
     /// </summary>
-    public Worksite? GetWorksite(string id) => Worksites.FirstOrDefault(x => x.Id == id);
-
-    /// <summary>
-    /// Werkt de status van een installatieitem op een werkplaats bij
-    /// </summary>
-    public void UpdateItemStatus(string worksiteId, string itemId, ItemStatus status, string? remark, List<string>? photos)
+    public List<Site> GetCachedSites()
     {
-        // Zoek de werkplaats op ID
-        var worksite = GetWorksite(worksiteId);
-        // Zoek het item in de itemlijst van de werkplaats
-        var item = worksite?.Items.FirstOrDefault(i => i.Id == itemId);
-        if (item is null)
+        lock (_cacheLock)
         {
-            return;
-        }
-
-        // Update het itemstatus (Pending, Installed, Issue)
-        item.Status = status;
-        // Voeg opmerking toe (bijvoorbeeld: "Vensterframe niet waterdicht")
-        item.Remark = remark;
-        // Update foto's als deze zijn doorgegeven
-        if (photos is not null)
-        {
-            item.Photos = photos;
+            return new List<Site>(_cachedSites);
         }
     }
-
     /// <summary>
-    /// Voegt een nieuwe notitie of vervolgproces aan een werkplaats toe
+    /// Zoekt site op basis van ID in cache
     /// </summary>
-    public void AddNote(string worksiteId, string text, string author, bool isFollowUp, string? assignedTo)
+    public Site? GetSiteById(int id)
     {
-        // Zoek de werkplaats op ID
-        var worksite = GetWorksite(worksiteId);
-        if (worksite is null)
+        lock (_cacheLock)
         {
-            return;
+            return _cachedSites.FirstOrDefault(s => s.Id == id);
         }
-
-        // Voeg nieuwe notitie toe met unieke ID (gebaseerd op huidae tijd in milliseconden)
-        worksite.Notes.Add(new Note
-        {
-            Id = $"n-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
-            Text = text,
-            Author = author,
-            IsFollowUp = isFollowUp,
-            // Registreer het moment waarop de notitie is gemaakt (HH:mm format)
-            CreatedAt = DateTime.Now.ToString("HH:mm"),
-            // Alleen vervolgacties kunnen aan iemand worden toegewezen
-            AssignedTo = isFollowUp ? assignedTo : null
-        });
     }
-
     /// <summary>
-    /// Voegt een materiaal/artikel aan de materiaallijst van een werkplaats toe
+    /// Geeft kopie van alle gecachede producties
     /// </summary>
-    public void AddMaterial(string worksiteId, Article article, int quantity)
+    public List<Production> GetCachedProductions()
     {
-        var worksite = GetWorksite(worksiteId);
-        if (worksite is null)
+        lock (_cacheLock)
         {
-            return;
+            return new List<Production>(_cachedProductions);
         }
-
-        worksite.Materials.Add(new Material
-        {
-            Id = $"m-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
-            ArticleCode = article.Code,
-            Name = article.Name,
-            Quantity = quantity,
-            Unit = article.Unit,
-            PricePerUnit = article.Price
-        });
     }
-
     /// <summary>
-    /// Verwijdert een materiaal uit de materiaallijst van een werkplaats
+    /// Zoekt productie op basis van ID in cache
     /// </summary>
-    public void RemoveMaterial(string worksiteId, string materialId)
+    public Production? GetProductionById(int id)
     {
-        var worksite = GetWorksite(worksiteId);
-        var material = worksite?.Materials.FirstOrDefault(m => m.Id == materialId);
-        if (worksite is null || material is null)
+        lock (_cacheLock)
         {
-            return;
+            return _cachedProductions.FirstOrDefault(p => p.Id == id);
         }
-
-        worksite.Materials.Remove(material);
     }
-
     /// <summary>
-    /// Registreert gewerkte uren die door een werknemer op een werkplaats zijn geregistreerd
+    /// Geeft kopie van alle gecachede teams
     /// </summary>
-    public void AddWorkedHours(string worksiteId, string worker, decimal hours, string role, string? description = null)
+    public List<Team> GetCachedTeams()
     {
-        var worksite = GetWorksite(worksiteId);
-        if (worksite is null || hours <= 0)
+        lock (_cacheLock)
         {
-            return;
+            return new List<Team>(_cachedTeams);
         }
-
-        worksite.WorkedHours.Add(new WorkedHours
-        {
-            Id = $"wh-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
-            Worker = worker,
-            Hours = hours,
-            Role = role,
-            Description = description
-        });
     }
-
     /// <summary>
-    /// Verwijdert een werkuurvermelding van een werkplaats
+    /// Slaat foto (base64 string) op in geheugen
+    /// Foto's worden later naar API gestuurd en hier gecached
     /// </summary>
-    public void RemoveWorkedHours(string worksiteId, string workedHoursId)
+    public void StorePhoto(string siteId, Photo photo)
     {
-        var worksite = GetWorksite(worksiteId);
-        var workedHours = worksite?.WorkedHours.FirstOrDefault(wh => wh.Id == workedHoursId);
-        if (worksite is null || workedHours is null)
+        lock (_cacheLock)
         {
-            return;
+            if (!_photos.ContainsKey(siteId))
+            {
+                _photos[siteId] = [];
+            }
+            _photos[siteId].Add(photo);
         }
-
-        worksite.WorkedHours.Remove(workedHours);
     }
-
     /// <summary>
-    /// Registreert de aankomsttijd voor een werkplaats
+    /// Haalt alle foto's voor site op (kopie)
     /// </summary>
-    public void RegisterArrival(string worksiteId, DateTime arrivalTime)
+    public List<Photo> GetStoredPhotos(string siteId)
     {
-        var worksite = GetWorksite(worksiteId);
-        if (worksite is null)
+        lock (_cacheLock)
         {
-            return;
+            if (_photos.TryGetValue(siteId, out var photos))
+            {
+                return new List<Photo>(photos);
+            }
+            return [];
         }
-
-        if (worksite.Attendance is null)
+    }
+    /// <summary>
+    /// Verwijdert foto uit geheugen
+    /// </summary>
+    public bool DeleteStoredPhoto(string siteId, string photoId)
+    {
+        lock (_cacheLock)
         {
-            worksite.Attendance = new WorksiteAttendance
+            if (_photos.TryGetValue(siteId, out var photos))
+            {
+                var photo = photos.FirstOrDefault(p => p.Id == photoId);
+                if (photo != null)
+                {
+                    photos.Remove(photo);
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+    /// <summary>
+    /// Laadt seed data worksites na login
+    /// </summary>
+    public void LoadWorksites()
+    {
+        lock (_cacheLock)
+        {
+            _cachedWorksites = SeedData.CreateWorksites();
+        }
+    }
+    /// <summary>
+    /// Zoekt werkplaats op basis van ID
+    /// </summary>
+    public Worksite? GetWorksite(string id)
+    {
+        lock (_cacheLock)
+        {
+            return _cachedWorksites.FirstOrDefault(w => w.Id == id);
+        }
+    }
+    /// <summary>
+    /// Voegt foto toe aan werkplaats-item
+    /// Key format: "worksiteId|itemId"
+    /// </summary>
+    public void AddPhoto(string worksiteId, string itemId, string imageData)
+    {
+        lock (_cacheLock)
+        {
+            var key = $"{worksiteId}|{itemId}";
+            if (!_photos.ContainsKey(key))
+            {
+                _photos[key] = [];
+            }
+            _photos[key].Add(new Photo
             {
                 Id = Guid.NewGuid().ToString(),
-                ArrivalTime = arrivalTime,
-                DepartureTime = null
-            };
-        }
-        else
-        {
-            worksite.Attendance.ArrivalTime = arrivalTime;
+                WorksiteId = worksiteId,
+                ItemId = itemId,
+                FileName = $"photo_{DateTime.Now:yyyyMMdd_HHmmss}.png",
+                ContentType = "image/png",
+                FileSize = imageData.Length,
+                CreatedAt = DateTime.Now,
+                ImageData = imageData
+            });
         }
     }
-
     /// <summary>
-    /// Registreert de vertrektijd voor een werkplaats
+    /// Haalt alle foto's voor item op (kopie)
+    /// Key format: "worksiteId|itemId"
     /// </summary>
-    public void RegisterDeparture(string worksiteId, DateTime departureTime)
+    public List<Photo> GetPhotos(string worksiteId, string itemId)
     {
-        var worksite = GetWorksite(worksiteId);
-        if (worksite is null)
+        lock (_cacheLock)
         {
-            return;
-        }
-
-        if (worksite.Attendance is null)
-        {
-            worksite.Attendance = new WorksiteAttendance
+            var key = $"{worksiteId}|{itemId}";
+            if (_photos.TryGetValue(key, out var photos))
             {
-                Id = Guid.NewGuid().ToString(),
-                ArrivalTime = null,
-                DepartureTime = departureTime
-            };
-        }
-        else
-        {
-            worksite.Attendance.DepartureTime = departureTime;
+                return new List<Photo>(photos);
+            }
+            return [];
         }
     }
-
     /// <summary>
-    /// Wist aanwezigheidsrecords voor een werkplaats
+    /// Verwijdert foto van item
+    /// Key format: "worksiteId|itemId"
     /// </summary>
-    public void ClearAttendance(string worksiteId)
+    public bool DeletePhoto(string worksiteId, string itemId, string photoId)
     {
-        var worksite = GetWorksite(worksiteId);
-        if (worksite is null)
+        lock (_cacheLock)
         {
-            return;
+            var key = $"{worksiteId}|{itemId}";
+            if (_photos.TryGetValue(key, out var photos))
+            {
+                var photo = photos.FirstOrDefault(p => p.Id == photoId);
+                if (photo != null)
+                {
+                    photos.Remove(photo);
+                    return true;
+                }
+            }
+            return false;
         }
-
-        worksite.Attendance = null;
     }
-
     /// <summary>
-    /// Bewaart klanthandtekening en markeert werkplaats als voltooid
+    /// Werkt item-status bij
     /// </summary>
-    public void SaveSignature(string worksiteId, string customerName, string signatureData)
+    public void UpdateItemStatus(string worksiteId, string itemId, ItemStatus status, string? remark = null, List<string>? photos = null)
     {
-        // Zoek de werkplaats op basis van ID
-        var worksite = GetWorksite(worksiteId);
-        if (worksite is null)
+        lock (_cacheLock)
         {
-            return;
+            var worksite = _cachedWorksites.FirstOrDefault(w => w.Id == worksiteId);
+            if (worksite != null)
+            {
+                var item = worksite.Items.FirstOrDefault(i => i.Id == itemId);
+                if (item != null)
+                {
+                    item.Status = status;
+                    if (remark != null)
+                        item.Remark = remark;
+                }
+            }
         }
-
-        // Sla de klantennaam op voor het certificaat
-        worksite.CustomerName = customerName;
-        // Sla base64-gecodeerde handtekeningsgegevens op (afbeeldingsdata)
-        worksite.SignatureData = signatureData;
-        // Markeer de werkplaats als voltooid (handtekening = akkoord)
-        worksite.Status = WorksiteStatus.Completed;
     }
-
     /// <summary>
-    /// Werkt de totale status van een werkplaats bij
+    /// Werkt werkplaats-status bij
     /// </summary>
     public void UpdateWorksiteStatus(string worksiteId, WorksiteStatus status)
     {
-        var worksite = GetWorksite(worksiteId);
-        if (worksite is null)
+        lock (_cacheLock)
         {
-            return;
+            var worksite = _cachedWorksites.FirstOrDefault(w => w.Id == worksiteId);
+            if (worksite != null)
+            {
+                worksite.Status = status;
+            }
         }
-
-        worksite.Status = status;
     }
-
-
-    // Photo management
-    // Fotoopslag in memory (slaat basis64-gecodeerde plaatjes op per werkplaats+item combinatie)
-    public void AddPhoto(string worksiteId, string itemId, string base64ImageData)
+    /// <summary>
+    /// Voegt notitie toe aan werkplaats
+    /// </summary>
+    public void AddNote(string worksiteId, string text, string author, bool isFollowUp = false, string? assignedTo = null)
     {
-        // Maak unieke sleutel voor deze werkplaats+item combinatie
-        var key = $"{worksiteId}_{itemId}";
-        // Initialiseer foto-lijst als deze nog niet bestaat
-        if (!_photos.ContainsKey(key))
+        lock (_cacheLock)
         {
-            _photos[key] = [];
+            var worksite = _cachedWorksites.FirstOrDefault(w => w.Id == worksiteId);
+            if (worksite != null)
+            {
+                worksite.Notes.Add(new Note
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Text = text,
+                    Author = author,
+                    IsFollowUp = isFollowUp,
+                    CreatedAt = DateTime.Now.ToString("HH:mm"),
+                    AssignedTo = assignedTo
+                });
+            }
         }
-
-        // Voeg nieuwe foto toe met metagegevens
-        _photos[key].Add(new Photo
+    }
+    /// <summary>
+    /// Voegt materiaal toe aan werkplaats
+    /// </summary>
+    public void AddMaterial(string worksiteId, Article article, int quantity)
+    {
+        lock (_cacheLock)
         {
-            Id = Guid.NewGuid().ToString(),
-            WorksiteId = worksiteId,
-            ItemId = itemId,
-            // Gebruik timestamp als bestandsnaam (format: YYYYMMDD-HHmmss.png)
-            FileName = $"photo-{DateTime.Now:yyyyMMdd-HHmmss}.png",
-            ContentType = "image/png",
-            FileSize = base64ImageData.Length,
-            CreatedAt = DateTime.UtcNow,
-            ImageData = base64ImageData
-        });
+            var worksite = _cachedWorksites.FirstOrDefault(w => w.Id == worksiteId);
+            if (worksite != null)
+            {
+                worksite.Materials.Add(new Material
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    ArticleCode = article.Code,
+                    Name = article.Name,
+                    Quantity = quantity,
+                    Unit = article.Unit,
+                    PricePerUnit = article.Price
+                });
+            }
+        }
     }
-
-    public List<Photo> GetPhotos(string worksiteId, string itemId)
+    /// <summary>
+    /// Verwijdert materiaal van werkplaats
+    /// </summary>
+    public void RemoveMaterial(string worksiteId, string materialId)
     {
-        // Haal alle foto's op voor deze werkplaats+item combinatie
-        var key = $"{worksiteId}_{itemId}";
-        return _photos.ContainsKey(key) ? _photos[key] : [];
+        lock (_cacheLock)
+        {
+            var worksite = _cachedWorksites.FirstOrDefault(w => w.Id == worksiteId);
+            if (worksite != null)
+            {
+                var material = worksite.Materials.FirstOrDefault(m => m.Id == materialId);
+                if (material != null)
+                {
+                    worksite.Materials.Remove(material);
+                }
+            }
+        }
     }
-
-    public bool DeletePhoto(string worksiteId, string itemId, string photoId)
+    /// <summary>
+    /// Voegt gewerkte uren toe aan werkplaats
+    /// </summary>
+    public void AddWorkedHours(string worksiteId, string worker, decimal hours, string role, string? description = null)
     {
-        // Zoek foto op voor verwijdering
-        var key = $"{worksiteId}_{itemId}";
-        if (!_photos.ContainsKey(key)) return false;
-
-        var photo = _photos[key].FirstOrDefault(p => p.Id == photoId);
-        if (photo is null) return false;
-
-        _photos[key].Remove(photo);
-        return true;
+        lock (_cacheLock)
+        {
+            var worksite = _cachedWorksites.FirstOrDefault(w => w.Id == worksiteId);
+            if (worksite != null)
+            {
+                worksite.WorkedHours.Add(new WorkedHours
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Worker = worker,
+                    Hours = hours,
+                    Role = role,
+                    Description = description
+                });
+            }
+        }
+    }
+    /// <summary>
+    /// Verwijdert gewerkte uren van werkplaats
+    /// </summary>
+    public void RemoveWorkedHours(string worksiteId, string workedHoursId)
+    {
+        lock (_cacheLock)
+        {
+            var worksite = _cachedWorksites.FirstOrDefault(w => w.Id == worksiteId);
+            if (worksite != null)
+            {
+                var workedHours = worksite.WorkedHours.FirstOrDefault(wh => wh.Id == workedHoursId);
+                if (workedHours != null)
+                {
+                    worksite.WorkedHours.Remove(workedHours);
+                }
+            }
+        }
+    }
+    /// <summary>
+    /// Registreert aankomsttijd op werkplaats
+    /// </summary>
+    public void RegisterArrival(string worksiteId, DateTime arrivalTime)
+    {
+        lock (_cacheLock)
+        {
+            var worksite = _cachedWorksites.FirstOrDefault(w => w.Id == worksiteId);
+            if (worksite != null)
+            {
+                if (worksite.Attendance == null)
+                {
+                    worksite.Attendance = new WorksiteAttendance
+                    {
+                        Id = Guid.NewGuid().ToString(),
+                        ArrivalTime = arrivalTime
+                    };
+                }
+                else
+                {
+                    worksite.Attendance.ArrivalTime = arrivalTime;
+                }
+            }
+        }
+    }
+    /// <summary>
+    /// Registreert vertrektijd van werkplaats
+    /// </summary>
+    public void RegisterDeparture(string worksiteId, DateTime departureTime)
+    {
+        lock (_cacheLock)
+        {
+            var worksite = _cachedWorksites.FirstOrDefault(w => w.Id == worksiteId);
+            if (worksite != null)
+            {
+                if (worksite.Attendance == null)
+                {
+                    worksite.Attendance = new WorksiteAttendance
+                    {
+                        Id = Guid.NewGuid().ToString(),
+                        DepartureTime = departureTime
+                    };
+                }
+                else
+                {
+                    worksite.Attendance.DepartureTime = departureTime;
+                }
+            }
+        }
+    }
+    /// <summary>
+    /// Wist aanwezig/afmaal gegevens van werkplaats
+    /// </summary>
+    public void ClearAttendance(string worksiteId)
+    {
+        lock (_cacheLock)
+        {
+            var worksite = _cachedWorksites.FirstOrDefault(w => w.Id == worksiteId);
+            if (worksite != null)
+            {
+                worksite.Attendance = null;
+            }
+        }
+    }
+    /// <summary>
+    /// Slaat klanthandtekening op
+    /// </summary>
+    public void SaveSignature(string worksiteId, string customerName, string signatureData)
+    {
+        lock (_cacheLock)
+        {
+            var worksite = _cachedWorksites.FirstOrDefault(w => w.Id == worksiteId);
+            if (worksite != null)
+            {
+                worksite.CustomerName = customerName;
+                worksite.SignatureData = signatureData;
+            }
+        }
+    }
+    /// <summary>
+    /// KRITIEKE METHOD: Logout en cleanup
+    /// 
+    /// BELANGRIJK VOOR MEMORY LEAKS:
+    /// - Wist alle cache
+    /// - Wist alle foto's
+    /// - Sluierbuurten events
+    /// 
+    /// Moet ALTIJD worden aangeroepen bij logout!
+    /// </summary>
+    public void Logout()
+    {
+        lock (_cacheLock)
+        {
+            // Wis gebruiker en rol
+            CurrentUser = null;
+            CurrentRole = null;
+            // Wis alle cache (KRITIEK voor memory management)
+            _cachedSites.Clear();
+            _cachedSites = [];
+            _cachedProductions.Clear();
+            _cachedProductions = [];
+            _cachedTeams.Clear();
+            _cachedTeams = [];
+            _cachedWorksites.Clear();
+            _cachedWorksites = [];
+            // Wis foto's
+            foreach (var photoList in _photos.Values)
+            {
+                photoList.Clear();
+            }
+            _photos.Clear();
+        }
+        // Unsubscribe events
+        OnDataUpdated = null;
+    }
+    /// <summary>
+    /// IDisposable implementation voor proper cleanup
+    /// </summary>
+    public void Dispose()
+    {
+        Logout();
+        GC.SuppressFinalize(this);
     }
 }

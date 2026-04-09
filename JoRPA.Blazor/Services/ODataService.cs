@@ -1,0 +1,186 @@
+namespace JoRPA.Blazor.Services;
+
+using System.Net.Http.Json;
+using JoRPA.Blazor.Models;
+
+/// <summary>
+/// Base OData Service - Foundation voor alle OData API communicatie
+///
+/// VERANTWOORDELIJKHEDEN:
+/// 1. Bouwen van OData URLs met querystring parameters
+/// 2. HTTP requests uitvoeren via HttpClientFactory
+/// 3. Error handling en retry logica
+/// 4. Thread-safe operaties
+///
+/// MEMORY MANAGEMENT:
+/// - HttpClientFactory beheert connection pooling
+/// - Response messages worden proper disposed
+/// - No static references of data
+///
+/// ODATA SUPPORT:
+/// - $filter - Server-side filtering
+/// - $orderby - Server-side sorting
+/// - $skip/$top - Pagination
+/// - $select - Column selection
+/// - $expand - Related entity loading
+/// - $count - Record counting
+///
+/// EXAMPLE:
+/// var options = new ODataQueryOptions
+/// {
+///     Filter = "Name eq 'Amsterdam'",
+///     OrderBy = "Name",
+///     Skip = 0,
+///     Top = 50
+/// };
+/// var response = await oDataService.GetAsync("Sites", options);
+/// </summary>
+public sealed class ODataService
+{
+    private readonly HttpClientFactory _httpClientFactory;
+    private readonly ErrorService _errorService;
+    private readonly string _apiBaseUrl;
+    private readonly string _odataRoot;
+
+    /// <summary>
+    /// Constructor - Injecteert dependencies
+    /// </summary>
+    public ODataService(
+        HttpClientFactory httpClientFactory,
+        ErrorService errorService,
+        IConfiguration configuration)
+    {
+        _httpClientFactory = httpClientFactory;
+        _errorService = errorService;
+
+        // Lees API configuratie uit appsettings.json
+        _apiBaseUrl = configuration["ApiSettings:BaseUrl"] ?? "http://localhost:8000";
+        _odataRoot = configuration["ApiSettings:ODataRoot"] ?? "OData";
+    }
+
+    /// <summary>
+    /// Bouwen van complete OData URL met query options
+    ///
+    /// Voorbeeld output:
+    /// http://localhost:8000/OData/Sites?$filter=City eq 'Amsterdam'&$top=50
+    ///
+    /// PARAMETERS:
+    /// - entitySet: Naam van OData entity set (bv: "Sites", "Productions")
+    /// - options: OData query opties (filter, sort, pagination, etc)
+    ///
+    /// RETURNS: Complete URL gereed voor HTTP request
+    /// </summary>
+    private string BuildODataUrl(string entitySet, ODataQueryOptions? options = null)
+    {
+        var baseUrl = $"{_apiBaseUrl}/{_odataRoot}/{entitySet}";
+        if (options != null)
+        {
+            return baseUrl + options.ToString();
+        }
+        return baseUrl;
+    }
+
+    /// <summary>
+    /// GET request met OData support
+    ///
+    /// FLOW:
+    /// 1. Build URL met OData options
+    /// 2. Execute GET via HttpClientFactory (met retry)
+    /// 3. Return response (caller deserializes)
+    ///
+    /// EXCEPTION HANDLING:
+    /// - Network errors → Retry 3x
+    /// - Timeout → Retry 3x
+    /// - HTTP errors (4xx, 5xx) → No retry
+    ///
+    /// MEMORY:
+    /// - Response moet disposed worden door caller!
+    ///
+    /// EXAMPLE:
+    /// var response = await oDataService.GetAsync("Sites");
+    /// if (response?.IsSuccessStatusCode == true)
+    /// {
+    ///     var json = await response.Content.ReadAsAsync<ODataResponse<Site>>();
+    /// }
+    /// </summary>
+    public async Task<HttpResponseMessage?> GetAsync(
+        string entitySet,
+        ODataQueryOptions? options = null)
+    {
+        var url = BuildODataUrl(entitySet, options);
+        return await _httpClientFactory.GetWithRetryAsync(url);
+    }
+
+    /// <summary>
+    /// GET single item by ID
+    ///
+    /// OData syntax: /OData/Sites(1)
+    ///
+    /// EXAMPLE:
+    /// var response = await oDataService.GetByIdAsync("Sites", 123);
+    /// var site = await response.Content.ReadAsAsync<Site>();
+    /// </summary>
+    public async Task<HttpResponseMessage?> GetByIdAsync(string entitySet, int id)
+    {
+        var url = $"{_apiBaseUrl}/{_odataRoot}/{entitySet}({id})";
+        return await _httpClientFactory.GetWithRetryAsync(url);
+    }
+
+    /// <summary>
+    /// PATCH (partial update) - Update subset van properties
+    ///
+    /// BEST PRACTICE: Gebruik PATCH voor updates (niet PUT)
+    /// - PATCH: Update enkele velden
+    /// - PUT: Replace hele entity
+    ///
+    /// EXAMPLE:
+    /// var siteUpdate = new { Name = "New Name" };
+    /// var response = await oDataService.PatchAsync("Sites", 1, siteUpdate);
+    ///
+    /// MEMORY:
+    /// - JsonContent disposed automatisch
+    /// </summary>
+    public async Task<HttpResponseMessage?> PatchAsync<T>(
+        string entitySet,
+        int id,
+        T data)
+    {
+        var url = $"{_apiBaseUrl}/{_odataRoot}/{entitySet}({id})";
+        var content = JsonContent.Create(data);
+        return await _httpClientFactory.PatchWithRetryAsync(url, content);
+    }
+
+    /// <summary>
+    /// POST (create new record)
+    ///
+    /// EXAMPLE:
+    /// var newSite = new Site { Name = "Amsterdam", Address = "..." };
+    /// var response = await oDataService.PostAsync("Sites", newSite);
+    ///
+    /// RETURNS: Response met Location header (nieuwe ID)
+    /// </summary>
+    public async Task<HttpResponseMessage?> PostAsync<T>(
+        string entitySet,
+        T data)
+    {
+        var url = $"{_apiBaseUrl}/{_odataRoot}/{entitySet}";
+        var content = JsonContent.Create(data);
+        return await _httpClientFactory.PostWithRetryAsync(url, content);
+    }
+
+    /// <summary>
+    /// DELETE (verwijder record)
+    ///
+    /// EXAMPLE:
+    /// var response = await oDataService.DeleteAsync("Sites", 1);
+    /// </summary>
+    public async Task<HttpResponseMessage?> DeleteAsync(
+        string entitySet,
+        int id)
+    {
+        var url = $"{_apiBaseUrl}/{_odataRoot}/{entitySet}({id})";
+        return await _httpClientFactory.DeleteWithRetryAsync(url);
+    }
+}
+
+

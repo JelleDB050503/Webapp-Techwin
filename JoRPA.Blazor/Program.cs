@@ -44,6 +44,17 @@ builder.Services.AddScoped(sp => new HttpClientFactory(
     sp.GetRequiredService<LocalizationService>()
 )); // HTTP Client factory met retry logica
 
+// OData Services
+builder.Services.AddScoped<ODataService>();        // Base OData service
+builder.Services.AddScoped<ProductionService>();   // Production entity operations
+builder.Services.AddScoped<SiteService>();         // Site entity operations
+builder.Services.AddScoped<CustomerService>();     // Customer entity operations
+builder.Services.AddScoped<ReviewService>();       // Review entity operations
+builder.Services.AddScoped<RequestService>();      // Request entity operations
+builder.Services.AddScoped<TeamService>();         // Team entity operations
+builder.Services.AddScoped<PlanningService>();     // Planning entity operations
+builder.Services.AddScoped<ToDoItemService>();     // ToDoItem entity operations
+
 // Third-party componentbibliotheken
 builder.Services.AddDevExpressBlazor();
 

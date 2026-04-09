@@ -36,7 +36,7 @@ public static class HttpClientExtensions
             errorService.HandleError(error);
             return default;
         }
-        catch (TaskCanceledException ex)
+        catch (TaskCanceledException)
         {
             var error = errorService.CreateTimeoutError(errorMessage ?? "Request timed out");
             errorService.HandleError(error);
@@ -79,7 +79,7 @@ public static class HttpClientExtensions
             errorService.HandleError(error);
             return default;
         }
-        catch (TaskCanceledException ex)
+        catch (TaskCanceledException)
         {
             var error = errorService.CreateTimeoutError(errorMessage ?? "Request timed out");
             errorService.HandleError(error);
@@ -121,7 +121,7 @@ public static class HttpClientExtensions
             errorService.HandleError(error);
             return false;
         }
-        catch (TaskCanceledException ex)
+        catch (TaskCanceledException)
         {
             var error = errorService.CreateTimeoutError(errorMessage ?? "Request timed out");
             errorService.HandleError(error);
@@ -169,7 +169,7 @@ public static class HttpClientExtensions
             errorService.HandleError(error);
             return default;
         }
-        catch (TaskCanceledException ex)
+        catch (TaskCanceledException)
         {
             var error = errorService.CreateTimeoutError(errorMessage ?? "Request timed out");
             errorService.HandleError(error);

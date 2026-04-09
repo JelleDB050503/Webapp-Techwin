@@ -1,6 +1,9 @@
 @page "/role"
 @using JoRPA.Blazor.Services
 @inject AppState State
+@inject SiteService SiteService
+@inject ProductionService ProductionService
+@inject TeamService TeamService
 @inject ErrorService ErrorService
 @inject NotificationService NotificationService
 @inject NavigationManager Nav
@@ -28,33 +31,49 @@
             </div>
         }
 
-        @if (AvailableRoles.Any())
+        <!-- LOADING INDICATOR DURING API LOAD -->
+        @if (isLoadingData)
         {
-            @foreach (var role in AvailableRoles)
-            {
-                <button class="role-btn" @onclick='() => SelectRole(role, GetLocalizedRoleName(role))'>
-                    @GetRoleEmoji(role) @GetLocalizedRoleName(role)
-                </button>
-            }
+            <div class="loading-container">
+                <div class="spinner"></div>
+                <p>@L10n.GetString("Role.LoadingData")</p>
+            </div>
         }
         else
         {
-            <p class="no-roles">@L10n.GetString("Error.RoleRequired")</p>
-        }
+            @if (AvailableRoles.Any())
+            {
+                @foreach (var role in AvailableRoles)
+                {
+                    <button class="role-btn" @onclick='() => SelectRole(role, GetLocalizedRoleName(role))' disabled="@isLoadingData">
+                        @GetRoleEmoji(role) @GetLocalizedRoleName(role)
+                    </button>
+                }
+            }
+            else
+            {
+                <p class="no-roles">@L10n.GetString("Error.RoleRequired")</p>
+            }
 
-        <button class="ghost-btn" @onclick="BackToLogin">@L10n.GetString("Role.BackToLogin")</button>
+            <button class="ghost-btn" @onclick="BackToLogin">@L10n.GetString("Role.BackToLogin")</button>
+        }
     </div>
 </section>
 
 @code {
     private bool hasError = false;
+    private bool isLoadingData = false;
     private string errorTitle = string.Empty;
     private string errorMessage = string.Empty;
 
-    // Property die beschikbare rollen voor huiderge gebruiker geeft
+    /// <summary>
+    /// Beschikbare rollen voor huiderge gebruiker
+    /// </summary>
     private List<string> AvailableRoles => State.CurrentUser?.Roles ?? [];
 
-    // Bescherm pagina: redirect naar login als niet geverifieerd
+    /// <summary>
+    /// OnInitialized: Bescherm pagina, redirect naar login als niet geverifieerd
+    /// </summary>
     protected override void OnInitialized()
     {
         try
@@ -63,12 +82,12 @@
             {
                 var error = ErrorService.CreateValidationError("User");
                 ErrorService.HandleError(error);
-                Nav.NavigateTo(AppRoutes.Dashboard);
+                Nav.NavigateTo("/", replace: true);
             }
         }
         catch (Exception ex)
         {
-            var error = ErrorService.CreateExceptionError(ex, "Role selection initialization failed");
+            var error = ErrorService.CreateExceptionError(ex, "Rolle selectie intialisatie mislukt");
             ErrorService.HandleError(error);
             SetError(error.Title, error.Message);
         }
@@ -88,8 +107,16 @@
         StateHasChanged();
     }
 
-    // Stelt geselecteerde rol in en oriënteert naar dashboard
-    private void SelectRole(string role, string localizedRoleName)
+    /// <summary>
+    /// KRITIEKE METHOD: Selecteer rol EN laad API data
+    ///
+    /// Flow:
+    /// 1. Valideer rol
+    /// 2. Stel rol in AppState
+    /// 3. Laad API data (sites, teams, producties) in cache
+    /// 4. Navigeer naar dashboard
+    /// </summary>
+    private async Task SelectRole(string role, string localizedRoleName)
     {
         try
         {
@@ -101,21 +128,35 @@
                 return;
             }
 
-            // Slaat huiderge rol op in AppState
+            // Stel rol in
             State.SetCurrentRole(role);
             NotificationService.ShowInfo(L10n.Format("Notify.RoleSet", localizedRoleName));
-            // Navigeert naar dashboard (nu met actieve rol)
-            Nav.NavigateTo("/dashboard");
+
+            // Laad API data (KRITIEK!)
+            isLoadingData = true;
+            StateHasChanged();
+
+            await State.LoadApiDataAsync(SiteService, ProductionService, TeamService);
+
+            // Navigeer naar dashboard
+            Nav.NavigateTo("/dashboard", replace: true);
         }
         catch (Exception ex)
         {
-            var error = ErrorService.CreateExceptionError(ex, "Failed to set role");
+            var error = ErrorService.CreateExceptionError(ex, "Rol selectie mislukt");
             ErrorService.HandleError(error);
             SetError(error.Title, error.Message);
         }
+        finally
+        {
+            isLoadingData = false;
+        }
     }
 
-    // Meldt huiderge gebruiker af en keert terug naar login
+    /// <summary>
+    /// Logout: Wis gebruiker en terug naar login
+    /// Cleanup: AppState.Logout() wist alle cache
+    /// </summary>
     private void BackToLogin()
     {
         try
@@ -126,13 +167,12 @@
         }
         catch (Exception ex)
         {
-            var error = ErrorService.CreateExceptionError(ex, "Logout failed");
+            var error = ErrorService.CreateExceptionError(ex, "Logout mislukt");
             ErrorService.HandleError(error);
             SetError(error.Title, error.Message);
         }
     }
 
-    // ...existing code...
     private string GetLocalizedRoleName(string role) => role switch
     {
         "Installer" => L10n.GetString("Role.Installer"),

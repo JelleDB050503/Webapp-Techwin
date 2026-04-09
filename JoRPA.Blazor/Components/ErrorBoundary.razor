@@ -66,11 +66,11 @@ else
     private void HandleServiceError(AppError error)
     {
         // Enkel ernstige errors tonen in ErrorBoundary
-        if (error.Type == ErrorType.ServerError)
+        if (error?.Type == ErrorType.ServerError)
         {
             hasError = true;
-            errorMessage = error.Message;
-            errorDetails = error.Details;
+            errorMessage = error?.Message ?? string.Empty;
+            errorDetails = error?.Details ?? string.Empty;
             StateHasChanged();
         }
     }

@@ -1,18 +1,8 @@
-@* DASHBOARD PAGINA / WERKPLAATSLIJST
-    Route: /dashboard
-    Doel: Belangrijkste werkplaatslijst met zoeken en filteren
-    Functies:
-    - Werkplaatszoeking op naam, stad, contactpersoon
-    - Datumgebaseerde filtering (Vandaag, Morgen, Aankomend, Alles)
-    - Werkplaatsstatus- en projecttypebadges
-    - Google Maps-integratie voor elke werkplaats
-    - Knippie werkstartknop
-    - Huogo gebruiker en datumgegevens
-*@
 @page "/dashboard"
 @using JoRPA.Blazor.Models
 @using JoRPA.Blazor.Services
 @inject AppState State
+@inject SiteService SiteService
 @inject ErrorService ErrorService
 @inject NavigationManager Nav
 @inject LocalizationService L10n
@@ -44,61 +34,121 @@
         </div>
     }
 
-    <div class="toolbar">
-        <input placeholder='@L10n.GetString("Dashboard.SearchPlaceholder")' @bind="searchQuery" @bind:event="oninput" />
-        <select @bind="activeFilter">
-            <option value="Today">@L10n.GetString("Dashboard.Filter.Today")</option>
-            <option value="Tomorrow">@L10n.GetString("Dashboard.Filter.Tomorrow")</option>
-            <option value="Upcoming">@L10n.GetString("Dashboard.Filter.Upcoming")</option>
-            <option value="All">@L10n.GetString("Dashboard.Filter.All")</option>
-        </select>
-    </div>
+    <!-- LOADING INDICATOR -->
+    @if (isLoading)
+    {
+        <div class="loading-container">
+            <div class="spinner"></div>
+            <p>@L10n.GetString("Dashboard.Loading")</p>
+        </div>
+    }
+    else if (sites.Any())
+    {
+        <div class="toolbar">
+            <input placeholder='@L10n.GetString("Dashboard.SearchPlaceholder")' @bind="searchQuery" @bind:event="oninput" />
+            <select @bind="activeFilter">
+                <option value="All">@L10n.GetString("Dashboard.Filter.All")</option>
+                <option value="Recent">@L10n.GetString("Dashboard.Filter.Recent")</option>
+            </select>
+        </div>
 
-    <div class="cards">
-        @foreach (var worksite in FilteredWorksites)
-        {
-            <div class="card worksite-card-container @(worksite.Status == WorksiteStatus.Completed ? "completed" : string.Empty)">
-                <button class="card worksite-card" @onclick='() => Nav.NavigateTo(AppRoutes.WorksiteDetail(worksite.Id))'>
-                    <h3>@worksite.Address</h3>
-                    <p>@worksite.PostalCode @worksite.City</p>
-                    <p>@worksite.ContactPerson</p>
-                    <small>@worksite.ProjectType | @worksite.Status</small>
-                </button>
-                <button class="card-maps-btn" @onclick="@(async () => await OpenMaps(worksite))" title="Open in Google Maps">
-                    📍
-                </button>
-            </div>
-        }
-        @if (!FilteredWorksites.Any())
-        {
-            <div class="card empty-card">@L10n.GetString("Dashboard.NoResults")</div>
-        }
-    </div>
+        <div class="cards">
+            @foreach (var site in FilteredSites)
+            {
+                <div class="card site-card-container">
+                    <button class="card site-card" @onclick='() => Nav.NavigateTo($"/worksite/{site.Id}")'>
+                        <h3>@site.Name</h3>
+                        <p>@site.Address</p>
+                        <p>@site.ResidentName</p>
+                        <small>@site.City?.Name</small>
+                    </button>
+                    <button class="card-maps-btn" @onclick="@(async () => await OpenMaps(site))" title="Open in Google Maps">
+                        📍
+                    </button>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="card empty-card">@L10n.GetString("Dashboard.NoResults")</div>
+    }
 </section>
 
 @code {
-    private string activeFilter = "Today";
+    private string activeFilter = "All";
     private string searchQuery = string.Empty;
-    
+    private bool isLoading = false;
+
     // Error handling
     private bool hasError = false;
     private string errorTitle = string.Empty;
     private string errorMessage = string.Empty;
 
-    // Dynamic date properties that update based on current date
-    private string Today => DateTime.Today.ToString("yyyy-MM-dd");
-    private string Tomorrow => DateTime.Today.AddDays(1).ToString("yyyy-MM-dd");
+    // Cache van sites geladen van API
+    private List<Site> sites = [];
 
-    // LINQ-keten voor gefilterde werkplaatsen: eerst datumfilter, dan zoekfilter toepassen
-    private IEnumerable<Worksite> FilteredWorksites => State.Worksites.Where(MatchesFilter).Where(MatchesSearch);
+    /// <summary>
+    /// Gefilterde sites obv search query en actief filter
+    /// </summary>
+    private IEnumerable<Site> FilteredSites =>
+        sites.Where(s => MatchesSearch(s)).OrderBy(s => s.Name);
 
-    protected override void OnInitialized()
+    /// <summary>
+    /// OnInitializedAsync: Laadt sites van API via AppState
+    /// </summary>
+    protected override async Task OnInitializedAsync()
     {
-        // Bescherm dashboard-pagina: als geen gebruiker ingelogd is, terug naar login
-        if (State.CurrentUser is null)
+        try
         {
-            Nav.NavigateTo(AppRoutes.RoleSelection);
+            // Bescherm pagina: redirect naar login als niet geverifieerd
+            if (State.CurrentUser is null)
+            {
+                Nav.NavigateTo("/", replace: true);
+                return;
+            }
+
+            isLoading = true;
+
+            // Laad sites uit cache (die eerder van API geladen is)
+            sites = State.GetCachedSites();
+
+            // Als geen cache, probeer van API te laden
+            if (!sites.Any())
+            {
+                sites = await SiteService.GetAllAsync() ?? [];
+            }
+
+            // Subscribe op data updates van AppState
+            State.OnDataUpdated += OnAppStateDataUpdated;
         }
+        catch (Exception ex)
+        {
+            var error = ErrorService.CreateExceptionError(ex, "Dashboard intialisatie mislukt");
+            ErrorService.HandleError(error);
+            SetError(error.Title, error.Message);
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    /// <summary>
+    /// Wordt aangeroepen als AppState nieuwe data heeft geload
+    /// </summary>
+    private void OnAppStateDataUpdated()
+    {
+        sites = State.GetCachedSites();
+        StateHasChanged();
+    }
+
+    /// <summary>
+    /// Dispose: Unsubscribe van events (voorkomt memory leaks)
+    /// </summary>
+    public void Dispose()
+    {
+        State.OnDataUpdated -= OnAppStateDataUpdated;
     }
 
     private void SetError(string title, string message)
@@ -115,36 +165,33 @@
         StateHasChanged();
     }
 
-    // ...existing code...
-    private bool MatchesFilter(Worksite ws) => activeFilter switch
-    {
-        "Today" => ws.Date == Today,
-        "Tomorrow" => ws.Date == Tomorrow,
-        "Upcoming" => string.CompareOrdinal(ws.Date, Tomorrow) > 0,
-        _ => true
-    };
-
-    private bool MatchesSearch(Worksite ws)
+    /// <summary>
+    /// Filter: Match op search query
+    /// </summary>
+    private bool MatchesSearch(Site site)
     {
         if (string.IsNullOrWhiteSpace(searchQuery))
-        {
             return true;
-        }
 
-        return ws.Address.Contains(searchQuery, StringComparison.OrdinalIgnoreCase)
-            || ws.City.Contains(searchQuery, StringComparison.OrdinalIgnoreCase)
-            || ws.ContactPerson.Contains(searchQuery, StringComparison.OrdinalIgnoreCase);
+        return site.Name.Contains(searchQuery, StringComparison.OrdinalIgnoreCase)
+            || site.Address.Contains(searchQuery, StringComparison.OrdinalIgnoreCase)
+            || (site.ResidentName?.Contains(searchQuery, StringComparison.OrdinalIgnoreCase) ?? false)
+            || (site.City?.Name?.Contains(searchQuery, StringComparison.OrdinalIgnoreCase) ?? false);
     }
 
-    private async Task OpenMaps(Worksite worksite)
+    /// <summary>
+    /// Open Google Maps voor site adres
+    /// </summary>
+    private async Task OpenMaps(Site site)
     {
         try
         {
-            await Maps.OpenMapsForAddress(worksite.Address, worksite.PostalCode, worksite.City);
+            var address = $"{site.Address}, {site.City?.Name}";
+            await Maps.OpenMapsForAddress(address, "", site.City?.Name ?? "");
         }
         catch (Exception ex)
         {
-            var error = ErrorService.CreateExceptionError(ex, "Failed to open maps");
+            var error = ErrorService.CreateExceptionError(ex, "Maps openen mislukt");
             ErrorService.HandleError(error);
             SetError(error.Title, error.Message);
         }

@@ -249,7 +249,9 @@
 	private bool hasError = false;
 	private string errorTitle = string.Empty;
 	private string errorMessage = string.Empty;
-	private bool isLoading = false;
+#pragma warning disable CS0414 // Field is assigned but never used
+	private bool _isLoading = false;
+#pragma warning restore CS0414
 
 	// ...existing code...
 	private async Task SetLanguageAndUpdate(string language)
@@ -435,7 +437,7 @@
 	{
 		try
 		{
-			isLoading = true;
+			_isLoading = true;
 			hasError = false;
 			StateHasChanged();
 
@@ -482,7 +484,7 @@
 		}
 		finally
 		{
-			isLoading = false;
+			_isLoading = false;
 			StateHasChanged();
 		}
 	}

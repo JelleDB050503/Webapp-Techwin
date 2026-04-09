@@ -67,7 +67,7 @@ public sealed class AuthService
             _errorService?.HandleError(error!);
             return false;
         }
-        catch (TaskCanceledException ex)
+        catch (TaskCanceledException)
         {
             // Timeout
             var error = _errorService?.CreateTimeoutError("PIN registration timed out");
@@ -110,7 +110,7 @@ public sealed class AuthService
             _errorService?.HandleError(error!);
             return false;
         }
-        catch (TaskCanceledException ex)
+        catch (TaskCanceledException)
         {
             var error = _errorService?.CreateTimeoutError("PIN verification timed out");
             _errorService?.HandleError(error!);
