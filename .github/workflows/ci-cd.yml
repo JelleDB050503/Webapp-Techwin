@@ -31,10 +31,10 @@ jobs:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Restore dependencies
-        run: dotnet restore
+        run: dotnet restore JoRPA.sln
 
       - name: Build project
-        run: dotnet build --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore -p:WarningLevel=4
+        run: dotnet build JoRPA.sln --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore -p:WarningLevel=4
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
@@ -60,7 +60,7 @@ jobs:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Restore dependencies
-        run: dotnet restore
+        run: dotnet restore JoRPA.sln
 
       - name: Run unit tests
         run: dotnet test ${{ env.TEST_PROJECT_PATH }} --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore --logger "trx;LogFileName=test-results.trx" --collect:"XPlat Code Coverage"
@@ -106,10 +106,11 @@ jobs:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Restore dependencies
-        run: dotnet restore
+        run: dotnet restore JoRPA.sln
 
       - name: Run code analysis
-        run: dotnet build --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore /p:EnforceCodeStyleInBuild=true /p:EnableNETAnalyzers=true
+        run: dotnet build JoRPA.sln --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore /p:EnforceCodeStyleInBuild=true /p:EnableNETAnalyzers=true
+
 
 
   # ====== SECURITY SCAN JOB ======
@@ -161,10 +162,10 @@ jobs:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Restore dependencies
-        run: dotnet restore
+        run: dotnet restore JoRPA.sln
 
       - name: Publish application
-        run: dotnet publish ${{ env.PROJECT_PATH }} --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore --output ./publish
+        run: dotnet publish JoRPA.sln --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore --output ./publish
 
       - name: Upload published artifact
         uses: actions/upload-artifact@v4
