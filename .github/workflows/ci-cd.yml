@@ -29,8 +29,6 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
-          cache: true
-          cache-dependency-path: '**/packages.lock.json'
 
       - name: Restore dependencies
         run: dotnet restore
@@ -112,6 +110,7 @@ jobs:
 
       - name: Run code analysis
         run: dotnet build --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore /p:EnforceCodeStyleInBuild=true /p:EnableNETAnalyzers=true
+
 
   # ====== SECURITY SCAN JOB ======
   security-scan:
