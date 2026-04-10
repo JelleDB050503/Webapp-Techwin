@@ -14,7 +14,8 @@ public sealed class ApiDiagnostics
     /// </summary>
     public static async Task<DiagnosticsResult> TestBackendConnectivityAsync(
         HttpClient httpClient,
-        string backendUrl)
+        string backendUrl,
+        string? originUrl = null)
     {
         var result = new DiagnosticsResult();
 
@@ -25,7 +26,9 @@ public sealed class ApiDiagnostics
 
             using (var request = new HttpRequestMessage(HttpMethod.Get, $"{backendUrl}/OData/Sites"))
             {
-                request.Headers.Add("Origin", "http://localhost:5120");
+                // Use provided origin URL or default to current request origin
+                if (!string.IsNullOrEmpty(originUrl))
+                    request.Headers.Add("Origin", originUrl);
                 var response = await httpClient.SendAsync(request);
 
                 result.IsBackendReachable = response.StatusCode != System.Net.HttpStatusCode.ServiceUnavailable;

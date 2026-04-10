@@ -1,51 +1,26 @@
 using JoRPA.Blazor.Models;
+using JoRPA.Blazor.Services.Base;
 
 namespace JoRPA.Blazor.Services;
 
 /// <summary>
 /// Service voor het beheren van gebruikersgegevens via OData API
 /// Haalt gebruikers op van de backend in plaats van hardcoded data
+/// Inherits common CRUD operations from BaseEntityService
+/// Provides custom GetByIdAsync for string-based user IDs
 /// </summary>
-public sealed class UserService
+public sealed class UserService : BaseEntityService<User>
 {
-    private readonly ODataService _oDataService;
-    private readonly ErrorService _errorService;
-    private const string EntitySet = "Users";
-
-    public UserService(ODataService oDataService, ErrorService errorService)
-    {
-        _oDataService = oDataService;
-        _errorService = errorService;
-    }
-
     /// <summary>
-    /// Haalt alle gebruikers op van de API
+    /// Initialize User service with OData and error handling
     /// </summary>
-    public async Task<List<User>?> GetAllAsync()
+    public UserService(ODataService oDataService, ErrorService errorService)
+        : base(oDataService, errorService, "Users")
     {
-        try
-        {
-            var response = await _oDataService.GetAsync(EntitySet);
-            if (response?.IsSuccessStatusCode == true)
-            {
-                var json = await response.Content.ReadAsAsync<ODataResponse<User>>();
-                return json?.Value;
-            }
-            if (response != null)
-            {
-                _errorService.HandleError(_errorService.CreateHttpError(response, "Gebruikers ophalen mislukt"));
-            }
-            return null;
-        }
-        catch (Exception ex)
-        {
-            _errorService.HandleError(_errorService.CreateExceptionError(ex, "Fout bij ophalen gebruikers"));
-            return null;
-        }
     }
 
     /// <summary>
-    /// Haalt een specifieke gebruiker op
+    /// Haalt een specifieke gebruiker op (string-based ID)
     /// </summary>
     public async Task<User?> GetByIdAsync(string id)
     {
@@ -55,7 +30,7 @@ public sealed class UserService
             {
                 Filter = $"Id eq '{id}'"
             };
-            var response = await _oDataService.GetAsync(EntitySet, options);
+            var response = await ODataService.GetAsync(EntitySet, options);
             if (response?.IsSuccessStatusCode == true)
             {
                 var json = await response.Content.ReadAsAsync<ODataResponse<User>>();
@@ -63,13 +38,13 @@ public sealed class UserService
             }
             if (response != null)
             {
-                _errorService.HandleError(_errorService.CreateHttpError(response, $"Gebruiker {id} niet gevonden"));
+                ErrorService.HandleError(ErrorService.CreateHttpError(response, $"Gebruiker {id} niet gevonden"));
             }
             return null;
         }
         catch (Exception ex)
         {
-            _errorService.HandleError(_errorService.CreateExceptionError(ex, $"Fout bij ophalen gebruiker {id}"));
+            ErrorService.HandleError(ErrorService.CreateExceptionError(ex, $"Fout bij ophalen gebruiker {id}"));
             return null;
         }
     }

@@ -80,102 +80,52 @@ public sealed class AuthService
             _errorService?.HandleError(error!);
             return false;
         }
-        catch (Exception ex)
+        catch (Exception exception)
         {
             // Generic error
-            var error = _errorService?.CreateExceptionError(ex, "Unexpected error while registering PIN");
+            var error = _errorService?.CreateExceptionError(exception, "Unexpected error while registering PIN");
             _errorService?.HandleError(error!);
             return false;
         }
     }
 
     /// <summary>
-    /// Verifieert PIN tegen backend (of lokaal in test mode voor admin)
+    /// Verifieert PIN tegen backend
     /// Sends plaintext PIN over HTTPS - backend validates securely
-    /// In development, falls back to local verification for admin user
     /// </summary>
     public async Task<bool> VerifyPinAsync(string userId, string plainPin)
     {
         try
         {
-            System.Diagnostics.Debug.WriteLine($"AuthService.VerifyPinAsync - UserId: {userId}, PIN: {plainPin}");
-
-            // TEST MODE: Local verification for admin user
-            // Admin PIN: 1234 (SHA256 hash: 03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4)
-            if (userId == "0") // Admin user ID
-            {
-                System.Diagnostics.Debug.WriteLine($"✓ Test mode: Verifying admin PIN locally");
-
-                // Calculate SHA256 hash of entered PIN
-                using (var sha256 = System.Security.Cryptography.SHA256.Create())
-                {
-                    var hashedBytes = sha256.ComputeHash(System.Text.Encoding.UTF8.GetBytes(plainPin));
-                    var hashedPin = System.Convert.ToHexString(hashedBytes).ToLower();
-
-                    System.Diagnostics.Debug.WriteLine($"  Entered PIN: '{plainPin}'");
-                    System.Diagnostics.Debug.WriteLine($"  Entered PIN hash: {hashedPin}");
-                    System.Diagnostics.Debug.WriteLine($"  Expected PIN: '1234'");
-                    System.Diagnostics.Debug.WriteLine($"  Expected hash: 03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4");
-
-                    // Check if PIN matches admin PIN
-                    bool pinMatches = hashedPin == "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4";
-
-                    if (pinMatches)
-                    {
-                        System.Diagnostics.Debug.WriteLine($"✓ Admin PIN verified successfully (local test mode)");
-                        return true;
-                    }
-                    else
-                    {
-                        System.Diagnostics.Debug.WriteLine($"✗ Admin PIN verification failed - hash mismatch");
-                        return false;
-                    }
-                }
-            }
-
-            // Production: Send to backend
-            System.Diagnostics.Debug.WriteLine($"Sending PIN verification to backend API...");
+            // Send PIN verification request to backend
             var request = new { userId, pin = plainPin };
             var apiUrl = GetApiUrl();
             var endpoint = $"{apiUrl}/api/auth/verify-pin";
 
-            System.Diagnostics.Debug.WriteLine($"  Endpoint: {endpoint}");
             var response = await _http.PostAsJsonAsync(endpoint, request);
-
-            System.Diagnostics.Debug.WriteLine($"  Response status: {response.StatusCode}");
 
             if (!response.IsSuccessStatusCode)
             {
-                var responseContent = await response.Content.ReadAsStringAsync();
-                System.Diagnostics.Debug.WriteLine($"  Error response: {responseContent}");
-
                 var error = _errorService?.CreateHttpError(response, "PIN verification failed");
                 _errorService?.HandleError(error!);
-            }
-            else
-            {
-                System.Diagnostics.Debug.WriteLine($"✓ PIN verified by backend");
             }
 
             return response.IsSuccessStatusCode;
         }
         catch (HttpRequestException ex)
         {
-            System.Diagnostics.Debug.WriteLine($"✗ Network error: {ex.Message}");
             var error = _errorService?.CreateExceptionError(ex, "Network error during PIN verification");
             _errorService?.HandleError(error!);
             return false;
         }
         catch (TaskCanceledException)
         {
-            System.Diagnostics.Debug.WriteLine($"✗ Timeout during PIN verification");
             var error = _errorService?.CreateTimeoutError("PIN verification timed out");
             _errorService?.HandleError(error!);
             return false;
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"✗ Exception: {ex.Message}");
             var error = _errorService?.CreateExceptionError(ex);
             _errorService?.HandleError(error!);
             return false;
