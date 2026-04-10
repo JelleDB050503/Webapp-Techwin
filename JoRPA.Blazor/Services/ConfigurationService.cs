@@ -12,13 +12,14 @@ public sealed class ConfigurationService
     /// <summary>
     /// Lokale gebruikers (backend heeft geen /OData/Users endpoint)
     /// TODO: Migreren naar backend OData endpoint als beschikbaar
+    ///
+    /// ADMIN USER FOR TESTING - PIN VERIFICATION ENABLED
+    /// User: Admin
+    /// PIN: 1234
     /// </summary>
     private static readonly IReadOnlyList<User> Users =
     [
-        new() { Id = "1", Name = "Jan Pieters", Initials = "JP", HashedPin = null, HasSetupPin = false, Roles = ["Installer", "Team Leader"] },
-        new() { Id = "2", Name = "Marc Dubois", Initials = "MD", HashedPin = null, HasSetupPin = false, Roles = ["Installer"] },
-        new() { Id = "3", Name = "Lisa Claeys", Initials = "LC", HashedPin = null, HasSetupPin = false, Roles = ["Installer", "Team Leader", "Backoffice"] },
-        new() { Id = "4", Name = "Tom Vandenberghe", Initials = "TV", HashedPin = null, HasSetupPin = false, Roles = ["Team Leader", "Backoffice"] }
+        new() { Id = "0", Name = "Admin", Initials = "AD", HashedPin = "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4", HasSetupPin = true, Roles = ["Installer", "Team Leader", "Backoffice", "Admin"] }
     ];
 
     /// <summary>

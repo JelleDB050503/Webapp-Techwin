@@ -6,6 +6,7 @@
 @inject ErrorService ErrorService
 @inject NotificationService NotificationService
 @inject ConfigurationService Config
+@inject UserService UserService
 @inject LocalizationService L10n
 @inject NavigationManager Nav
 <PageTitle>Login</PageTitle>
@@ -22,56 +23,263 @@
 </button>
 </div>
 <div class="auth-card">
-<h1>JoRPA - Test Mode</h1>
-<p class="subtitle">Select a user to continue (PIN verification disabled)</p>
-<h2>Available Users</h2>
-<div class="user-grid">
-@foreach (var user in AvailableUsers)
-{
-<button class="user-btn @(selectedUser?.Id == user.Id ? "active" : string.Empty)" @onclick="() => LoginWithoutPin(user)">
-<span>@user.Initials</span>
-<small>@user.Name</small>
-</button>
-}
+<h1>JoRPA - Admin Login</h1>
+<p class="subtitle">Enter your PIN to continue</p>
+<h2>Admin User</h2>
+<div class="admin-display">
+    <div class="admin-avatar">AD</div>
+    <div class="admin-info">
+        <h3>Admin</h3>
+        <p>Full System Access</p>
+    </div>
 </div>
-<div style="margin-top: 20px; padding: 10px; background-color: #fff3cd; border-radius: 4px; color: #856404;">
-<strong>Debug Mode:</strong> PIN verification is disabled. Click a user to log in.
+
+<!-- PIN Entry Form -->
+<div class="pin-entry-form">
+    <label>Enter PIN:</label>
+
+    <!-- PIN Display (dots) -->
+    <div class="pin-display">
+        @for (int i = 0; i < 4; i++)
+        {
+            <div class="pin-dot @(i < enteredPin.Length ? "filled" : "")"></div>
+        }
+    </div>
+
+    <!-- Numeric Keypad -->
+    <div class="numeric-keypad">
+        <button class="keypad-btn" @onclick="() => AddPin1()">1</button>
+        <button class="keypad-btn" @onclick="() => AddPin2()">2</button>
+        <button class="keypad-btn" @onclick="() => AddPin3()">3</button>
+
+        <button class="keypad-btn" @onclick="() => AddPin4()">4</button>
+        <button class="keypad-btn" @onclick="() => AddPin5()">5</button>
+        <button class="keypad-btn" @onclick="() => AddPin6()">6</button>
+
+        <button class="keypad-btn" @onclick="() => AddPin7()">7</button>
+        <button class="keypad-btn" @onclick="() => AddPin8()">8</button>
+        <button class="keypad-btn" @onclick="() => AddPin9()">9</button>
+
+        <button class="keypad-btn keypad-action" @onclick="ClearPin">C</button>
+        <button class="keypad-btn" @onclick="() => AddPin0()">0</button>
+        <button class="keypad-btn keypad-action keypad-delete" @onclick="DeleteLastDigit">⌫</button>
+    </div>
+
+    <!-- Login Button -->
+    <button class="primary-btn" @onclick="VerifyPinLogin" style="margin-top: 1.5rem; width: 100%;">Login</button>
+
+    @if (!string.IsNullOrEmpty(pinError))
+    {
+        <p style="color: var(--danger); margin-top: 1rem; text-align: center;">@pinError</p>
+    }
+</div>
+
+<div style="margin-top: 20px; padding: 10px; background-color: #d1ecf1; border-radius: 4px; color: #0c5460;">
+<strong>Test Mode:</strong> PIN verification enabled. PIN: 1234
 </div>
 </div>
 </section>
 @code {
-private User? selectedUser;
-private IReadOnlyList<User> AvailableUsers = [];
-protected override async Task OnInitializedAsync()
-{
-AvailableUsers = await Config.GetUsersAsync();
-}
-private async Task SetLanguageAndUpdate(string language)
-{
-L10n.CurrentLanguage = language;
-await InvokeAsync(StateHasChanged);
-}
-private async Task SelectEnglish() => await SetLanguageAndUpdate("en");
-private async Task SelectFrench() => await SetLanguageAndUpdate("fr");
-private async Task SelectDutch() => await SetLanguageAndUpdate("nl");
-private void LoginWithoutPin(User user)
-{
-try
-{
-if (user == null)
-{
-NotificationService.ShowError("User not selected");
-return;
-}
-State.SetCurrentUser(user);
-NotificationService.ShowSuccess("Login successful (Debug Mode)");
-Nav.NavigateTo("/role");
-}
-catch (Exception ex)
-{
-var error = ErrorService.CreateExceptionError(ex, "Debug login failed");
-ErrorService.HandleError(error);
-NotificationService.ShowError("Login failed");
-}
-}
+    private User? selectedUser;
+    private IReadOnlyList<User> AvailableUsers = [];
+    private double touchStartX = 0;
+    private double mouseStartX = 0;
+    private bool isDragging = false;
+
+    // PIN entry
+    private string enteredPin = string.Empty;
+    private string pinError = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            System.Diagnostics.Debug.WriteLine("Home.razor - Loading users from API...");
+
+            var users = await UserService.GetAllAsync();
+
+            if (users != null && users.Count > 0)
+            {
+                System.Diagnostics.Debug.WriteLine($"✓ Loaded {users.Count} users from API");
+                AvailableUsers = users;
+                selectedUser = users.FirstOrDefault();
+                NotificationService.ShowInfo($"Admin user loaded");
+            }
+            else
+            {
+                System.Diagnostics.Debug.WriteLine($"⚠ No users found from API, falling back to configuration");
+                AvailableUsers = await Config.GetUsersAsync();
+                selectedUser = AvailableUsers.FirstOrDefault();
+                NotificationService.ShowWarning("Using fallback user list");
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"✗ Error loading users from API: {ex.Message}");
+            AvailableUsers = await Config.GetUsersAsync();
+            selectedUser = AvailableUsers.FirstOrDefault();
+            NotificationService.ShowWarning("Using fallback user list due to API error");
+        }
+    }
+
+    // PIN Keypad methods
+    private void AddPinDigit(string digit)
+    {
+        if (enteredPin.Length < 4)
+        {
+            enteredPin += digit;
+            pinError = string.Empty;
+        }
+    }
+
+    private void AddPin0() => AddPinDigit("0");
+    private void AddPin1() => AddPinDigit("1");
+    private void AddPin2() => AddPinDigit("2");
+    private void AddPin3() => AddPinDigit("3");
+    private void AddPin4() => AddPinDigit("4");
+    private void AddPin5() => AddPinDigit("5");
+    private void AddPin6() => AddPinDigit("6");
+    private void AddPin7() => AddPinDigit("7");
+    private void AddPin8() => AddPinDigit("8");
+    private void AddPin9() => AddPinDigit("9");
+
+    private void DeleteLastDigit()
+    {
+        if (enteredPin.Length > 0)
+        {
+            enteredPin = enteredPin.Substring(0, enteredPin.Length - 1);
+            pinError = string.Empty;
+        }
+    }
+
+    private void ClearPin()
+    {
+        enteredPin = string.Empty;
+        pinError = string.Empty;
+    }
+    private async Task VerifyPinLogin()
+    {
+        pinError = string.Empty;
+
+        try
+        {
+            if (AvailableUsers.Count == 0)
+            {
+                pinError = "No users available";
+                return;
+            }
+
+            var adminUser = AvailableUsers.FirstOrDefault();
+            if (adminUser == null)
+            {
+                pinError = "Admin user not found";
+                return;
+            }
+
+            if (string.IsNullOrEmpty(enteredPin))
+            {
+                pinError = "Please enter a PIN";
+                return;
+            }
+
+            if (enteredPin.Length != 4)
+            {
+                pinError = "PIN must be 4 digits";
+                return;
+            }
+
+            // Verify PIN with backend
+            System.Diagnostics.Debug.WriteLine($"VerifyPinLogin - Selected user: {adminUser.Name}, ID: '{adminUser.Id}'");
+            System.Diagnostics.Debug.WriteLine($"Verifying PIN for user: {adminUser.Name}");
+            bool pinValid = await AuthService.VerifyPinAsync(adminUser.Id, enteredPin);
+
+            if (pinValid)
+            {
+                System.Diagnostics.Debug.WriteLine($"✓ PIN verified successfully");
+                State.SetCurrentUser(adminUser);
+                NotificationService.ShowSuccess("Login successful");
+                Nav.NavigateTo("/role");
+            }
+            else
+            {
+                System.Diagnostics.Debug.WriteLine($"✗ PIN verification failed");
+                pinError = "Invalid PIN. Please try again.";
+                enteredPin = string.Empty;
+                NotificationService.ShowError("Invalid PIN");
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"✗ Login error: {ex.Message}");
+            pinError = "Login failed. Please try again.";
+            NotificationService.ShowError($"Login error: {ex.Message}");
+        }
+    }
+
+    // Touch handlers (kept for future use if needed)
+    private void OnTouchStart(TouchEventArgs e)
+    {
+        touchStartX = e.Touches[0].ClientX;
+        isDragging = true;
+    }
+
+    private void OnTouchMove(TouchEventArgs e)
+    {
+        if (!isDragging) return;
+    }
+
+    private void OnTouchEnd(TouchEventArgs e)
+    {
+        if (!isDragging) return;
+        isDragging = false;
+    }
+
+    private void OnMouseDown(MouseEventArgs e)
+    {
+        mouseStartX = e.ClientX;
+        isDragging = true;
+    }
+
+    private void OnMouseMove(MouseEventArgs e)
+    {
+        if (!isDragging) return;
+    }
+
+    private void OnMouseUp(MouseEventArgs e)
+    {
+        if (!isDragging) return;
+        isDragging = false;
+    }
+
+    private async Task ScrollLeft()
+    {
+        await ScrollRibbon(-200);
+    }
+
+    private async Task ScrollRight()
+    {
+        await ScrollRibbon(200);
+    }
+
+    private async Task ScrollRibbon(int distance)
+    {
+        try
+        {
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Scroll error: {ex.Message}");
+        }
+    }
+
+    private async Task SetLanguageAndUpdate(string language)
+    {
+        L10n.CurrentLanguage = language;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task SelectEnglish() => await SetLanguageAndUpdate("en");
+    private async Task SelectFrench() => await SetLanguageAndUpdate("fr");
+    private async Task SelectDutch() => await SetLanguageAndUpdate("nl");
 }

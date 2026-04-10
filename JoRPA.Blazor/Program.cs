@@ -86,6 +86,7 @@ builder.Services.AddScoped<RequestService>();           // Request entities
 builder.Services.AddScoped<TeamService>();              // Team entities
 builder.Services.AddScoped<PlanningService>();          // Planning entities
 builder.Services.AddScoped<ToDoItemService>();          // ToDoItem entities
+builder.Services.AddScoped<UserService>();              // User entities
 
 // ============================================================================
 // THIRD-PARTY LIBRARIES
