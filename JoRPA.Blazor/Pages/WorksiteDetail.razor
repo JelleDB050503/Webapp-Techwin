@@ -67,6 +67,7 @@ else
 
         <div class="tabs">
             <button class="tab @(activeTab == "items" ? "active" : string.Empty)" @onclick='() => activeTab = "items"'>@L10n.GetString("Worksite.Items")</button>
+            <button class="tab @(activeTab == "reviews" ? "active" : string.Empty)" @onclick='() => activeTab = "reviews"'>Reviews</button>
             <button class="tab @(activeTab == "notes" ? "active" : string.Empty)" @onclick='() => activeTab = "notes"'>@L10n.GetString("Worksite.Notes")</button>
             <button class="tab @(activeTab == "materials" ? "active" : string.Empty)" @onclick='() => activeTab = "materials"'>@L10n.GetString("Worksite.Materials")</button>
             <button class="tab @(activeTab == "hours" ? "active" : string.Empty)" @onclick='() => activeTab = "hours"'>@L10n.GetString("Worksite.WorkedHours")</button>
@@ -318,6 +319,35 @@ else
             </div>
         }
 
+        @if (activeTab == "reviews")
+        {
+            <div class="cards">
+                @if (siteReviews != null && siteReviews.Count > 0)
+                {
+                    @foreach (var review in siteReviews)
+                    {
+                        <div class="card">
+                            <h3>@review.Name</h3>
+                            <p><strong>Code:</strong> @review.Code</p>
+                            @if (!string.IsNullOrEmpty(review.ProblemMemo))
+                            {
+                                <p><strong>Problem:</strong> @review.ProblemMemo</p>
+                            }
+                            @if (!string.IsNullOrEmpty(review.ResolutionMemo))
+                            {
+                                <p><strong>Resolution:</strong> @review.ResolutionMemo</p>
+                            }
+                            <small>Review ID: @review.Id | Site ID: @review.SiteId</small>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="card empty-card">No reviews available for this worksite.</div>
+                }
+            </div>
+        }
+
         <!-- Afsluitingsstatus -->
         <div class="completion-status">
             <div class="status-row">
@@ -372,6 +402,9 @@ else
     private string selectedStatusFilter = string.Empty;
     private string selectedSort = "floor";
 
+    // Reviews for the Reviews tab
+    private List<Review> siteReviews = [];
+
     // Debug properties
     private bool isLoading = true;
     private string errorMessage = string.Empty;
@@ -420,6 +453,9 @@ else
                         System.Diagnostics.Debug.WriteLine($"  - ResidentName: {site.ResidentName}");
                         System.Diagnostics.Debug.WriteLine($"  - Reviews: {site.Reviews?.Count ?? 0}");
 
+                        // Store reviews for the Reviews tab
+                        siteReviews = site.Reviews ?? [];
+
                         // Convert Site to Worksite
                         worksite = ConvertSiteToWorksite(site);
                         System.Diagnostics.Debug.WriteLine($"✓ Successfully converted Site to Worksite");
@@ -439,6 +475,7 @@ else
                         {
                             System.Diagnostics.Debug.WriteLine($"✓ Found Site in cached sites!");
                             worksite = ConvertSiteToWorksite(cachedSite);
+                            siteReviews = cachedSite.Reviews ?? [];
                         }
                     }
                 }
@@ -481,17 +518,41 @@ else
             System.Diagnostics.Debug.WriteLine($"  Site City: {site.City?.Name}");
             System.Diagnostics.Debug.WriteLine($"  Site Reviews: {site.Reviews?.Count ?? 0}");
 
-            var items = site.Reviews?.Select(r => new InstallationItem
+            NotificationService.ShowInfo($"DEBUG: Site has {site.Reviews?.Count ?? 0} reviews");
+
+            // Log each review in detail
+            if (site.Reviews != null && site.Reviews.Count > 0)
             {
-                Id = r.Id.ToString(),
-                Type = ItemType.Window,
-                Description = r.Name ?? "",
-                Floor = "1",
-                Location = r.Code ?? "",
-                Quantity = 1,
-                Status = string.IsNullOrEmpty(r.ResolutionMemo) ? ItemStatus.Pending : ItemStatus.Installed,
-                Remark = r.ProblemMemo,
-                Photos = []
+                foreach (var review in site.Reviews)
+                {
+                    System.Diagnostics.Debug.WriteLine($"    Review {review.Id}: Code='{review.Code}', Name='{review.Name}', SiteId={review.SiteId}");
+                    NotificationService.ShowInfo($"Review: {review.Name} (SiteId: {review.SiteId})");
+                }
+            }
+            else
+            {
+                NotificationService.ShowWarning("No reviews found for this site!");
+            }
+
+            var items = site.Reviews?.Select(r =>
+            {
+                var itemType = DetermineItemType(r);
+                var floor = DetermineFloor(r);
+                System.Diagnostics.Debug.WriteLine($"  Creating Item: {r.Name} -> Type={itemType}, Floor={floor}");
+                NotificationService.ShowInfo($"Item: {r.Name} -> Type={itemType}, Floor={floor}");
+
+                return new InstallationItem
+                {
+                    Id = r.Id.ToString(),
+                    Type = itemType,
+                    Description = r.Name ?? "",
+                    Floor = floor,
+                    Location = r.Code ?? "",
+                    Quantity = 1,
+                    Status = string.IsNullOrEmpty(r.ResolutionMemo) ? ItemStatus.Pending : ItemStatus.Installed,
+                    Remark = r.ProblemMemo,
+                    Photos = []
+                };
             }).ToList() ?? [];
 
             System.Diagnostics.Debug.WriteLine($"  Created {items.Count} items from Reviews");
@@ -741,5 +802,86 @@ else
         };
 
         return sorted;
+    }
+
+    /// <summary>
+    /// Determines ItemType from Review data by analyzing the Code and Name fields
+    /// Falls back to Window if type cannot be determined
+    /// </summary>
+    private ItemType DetermineItemType(Review review)
+    {
+        if (review == null)
+            return ItemType.Window;
+
+        var codeAndName = $"{review.Code} {review.Name}".ToLower();
+
+        // Check for Door types
+        if (codeAndName.Contains("door") || codeAndName.Contains("deur"))
+        {
+            if (codeAndName.Contains("sliding") || codeAndName.Contains("schuif"))
+                return ItemType.SlidingDoor;
+            return ItemType.Door;
+        }
+
+        // Check for Bay Window
+        if (codeAndName.Contains("bay") || codeAndName.Contains("erker") || codeAndName.Contains("boeg"))
+            return ItemType.BayWindow;
+
+        // Default to Window for all other cases
+        return ItemType.Window;
+    }
+
+    /// <summary>
+    /// Determines Floor from Review data by analyzing the Code and Name fields
+    /// Looks for common floor indicators: Ground, G, 0, 1st, 1, 2nd, 2, First, Second, etc.
+    /// Returns "Ground Floor" if found to be ground level, otherwise returns the floor number/name
+    /// Falls back to "Ground Floor" if floor cannot be determined
+    /// </summary>
+    private string DetermineFloor(Review review)
+    {
+        if (review == null)
+            return "Ground Floor";
+
+        var codeAndName = $"{review.Code} {review.Name}".Trim();
+
+        // Try to extract floor information
+        var lowerText = codeAndName.ToLower();
+
+        // Ground floor indicators
+        if (lowerText.Contains("ground") || lowerText.Contains("gf") ||
+            lowerText.Contains("g ") || lowerText.Equals("g"))
+            return "Ground Floor";
+
+        // First floor indicators
+        if (lowerText.Contains("first") || lowerText.Contains("1st") ||
+            lowerText.Contains("1st floor") || (lowerText.StartsWith("1 ") || lowerText.Equals("1")))
+            return "First Floor";
+
+        // Second floor indicators
+        if (lowerText.Contains("second") || lowerText.Contains("2nd") ||
+            lowerText.Contains("2nd floor") || (lowerText.StartsWith("2 ") || lowerText.Equals("2")))
+            return "Second Floor";
+
+        // Third floor indicators
+        if (lowerText.Contains("third") || lowerText.Contains("3rd") ||
+            lowerText.Contains("3rd floor") || (lowerText.StartsWith("3 ") || lowerText.Equals("3")))
+            return "Third Floor";
+
+        // If no floor indicator found, try to extract from Code if it contains a number
+        var floorMatch = System.Text.RegularExpressions.Regex.Match(review.Code, @"([0-9]+)");
+        if (floorMatch.Success && int.TryParse(floorMatch.Groups[1].Value, out var floorNum))
+        {
+            return floorNum switch
+            {
+                0 => "Ground Floor",
+                1 => "First Floor",
+                2 => "Second Floor",
+                3 => "Third Floor",
+                _ => $"Floor {floorNum}"
+            };
+        }
+
+        // Default fallback
+        return "Ground Floor";
     }
 }

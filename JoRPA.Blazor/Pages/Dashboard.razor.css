@@ -1,7 +1,9 @@
-.worksite-card-container {
+.site-card-container {
     position: relative;
     padding: 0;
     overflow: visible;
+    display: block;
+    width: 100%;
 }
 
 .worksite-card-container.completed {

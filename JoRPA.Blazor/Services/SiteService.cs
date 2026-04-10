@@ -8,11 +8,17 @@ public sealed class SiteService
 {
     private readonly ODataService _oDataService;
     private readonly ErrorService _errorService;
+    private readonly ReviewService _reviewService;
     private const string EntitySet = "Sites";
-    public SiteService(ODataService oDataService, ErrorService errorService)
+
+    public SiteService(
+        ODataService oDataService,
+        ErrorService errorService,
+        ReviewService reviewService)
     {
         _oDataService = oDataService;
         _errorService = errorService;
+        _reviewService = reviewService;
     }
     /// <summary>
     /// Get all items
@@ -63,25 +69,63 @@ public sealed class SiteService
         }
     }
     /// <summary>
-    /// Get item by ID with related data
+    /// Get item by ID with related data (Reviews loaded separately)
+    /// Uses filter query instead of GetByIdAsync to ensure backend compatibility
     /// </summary>
     public async Task<Site?> GetByIdAsync(int id)
     {
         try
         {
-            // Expand to include Reviews and Productions
-            var response = await _oDataService.GetByIdAsync(EntitySet, id, "$expand=Review,Production");
-            if (response?.IsSuccessStatusCode == true)
-                return await response.Content.ReadAsAsync<Site>();
-            if (response != null)
+            System.Diagnostics.Debug.WriteLine($"=== SiteService.GetByIdAsync({id}) ===");
+
+            // Step 1: Fetch Site using filter query
+            System.Diagnostics.Debug.WriteLine($"Step 1: Fetching Site {id} using filter...");
+
+            var options = new ODataQueryOptions
             {
-                _errorService.HandleError(_errorService.CreateHttpError(response, $"Item {id} niet gevonden"));
+                Filter = $"Id eq {id}"
+            };
+
+            var response = await _oDataService.GetAsync(EntitySet, options);
+
+            if (response?.IsSuccessStatusCode != true)
+            {
+                System.Diagnostics.Debug.WriteLine($"✗ Failed to load Site {id}: {response?.StatusCode}");
+                if (response != null)
+                {
+                    var errorContent = await response.Content.ReadAsStringAsync();
+                    System.Diagnostics.Debug.WriteLine($"Error: {errorContent}");
+                    _errorService.HandleError(_errorService.CreateHttpError(response, $"Site {id} niet gevonden"));
+                }
+                return null;
             }
-            return null;
+
+            // Parse the OData response which is wrapped in { value: [...] }
+            var json = await response.Content.ReadAsAsync<ODataResponse<Site>>();
+            var site = json?.Value?.FirstOrDefault();
+
+            if (site == null)
+            {
+                System.Diagnostics.Debug.WriteLine($"✗ Site {id} not found in response or deserialization failed");
+                _errorService.HandleError(_errorService.CreateHttpError(response, $"Site {id} niet gevonden"));
+                return null;
+            }
+
+            System.Diagnostics.Debug.WriteLine($"✓ Loaded Site {id}: {site.Name}");
+
+            // Step 2: Reviews are not loaded as items yet (Items API not ready)
+            // Keep reviews empty for now, will populate when Items API is implemented
+            System.Diagnostics.Debug.WriteLine($"Step 2: Items API not ready yet - keeping items empty");
+            site.Reviews = [];
+
+            System.Diagnostics.Debug.WriteLine($"✓ SiteService.GetByIdAsync({id}) complete - returning Site with {site.Reviews?.Count ?? 0} reviews");
+            return site;
         }
         catch (Exception ex)
         {
-            _errorService.HandleError(_errorService.CreateExceptionError(ex, $"Fout bij ophalen item {id}"));
+            System.Diagnostics.Debug.WriteLine($"✗ Exception in GetByIdAsync: {ex.Message}");
+            System.Diagnostics.Debug.WriteLine($"Stack trace: {ex.StackTrace}");
+            _errorService.HandleError(_errorService.CreateExceptionError(ex, $"Fout bij ophalen site {id}"));
             return null;
         }
     }

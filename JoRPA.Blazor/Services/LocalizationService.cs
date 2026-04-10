@@ -220,6 +220,45 @@ public sealed class LocalizationService
         ("nl", "Worksite.NotArrived") => "Nog niet aangekomen",
         ("nl", "Worksite.NotDeparted") => "Nog op de werf",
 
+        // WORKSITE FILTERS & SORTING - English
+        ("en", "Worksite.FilterByFloor") => "Filter by Floor",
+        ("en", "Worksite.AllFloors") => "All Floors",
+        ("en", "Worksite.FilterByType") => "Filter by Type",
+        ("en", "Worksite.AllTypes") => "All Types",
+        ("en", "Worksite.FilterByStatus") => "Filter by Status",
+        ("en", "Worksite.AllStatus") => "All Status",
+        ("en", "Worksite.Sort") => "Sort by",
+        ("en", "Worksite.SortByFloor") => "Floor",
+        ("en", "Worksite.SortByType") => "Type",
+        ("en", "Worksite.SortByStatus") => "Status",
+        ("en", "Worksite.SortByLocation") => "Location",
+
+        // WORKSITE FILTERS & SORTING - French
+        ("fr", "Worksite.FilterByFloor") => "Filtrer par Étage",
+        ("fr", "Worksite.AllFloors") => "Tous les Étages",
+        ("fr", "Worksite.FilterByType") => "Filtrer par Type",
+        ("fr", "Worksite.AllTypes") => "Tous les Types",
+        ("fr", "Worksite.FilterByStatus") => "Filtrer par Statut",
+        ("fr", "Worksite.AllStatus") => "Tous les Statuts",
+        ("fr", "Worksite.Sort") => "Trier par",
+        ("fr", "Worksite.SortByFloor") => "Étage",
+        ("fr", "Worksite.SortByType") => "Type",
+        ("fr", "Worksite.SortByStatus") => "Statut",
+        ("fr", "Worksite.SortByLocation") => "Localisation",
+
+        // WORKSITE FILTERS & SORTING - Dutch
+        ("nl", "Worksite.FilterByFloor") => "Filteren op Verdieping",
+        ("nl", "Worksite.AllFloors") => "Alle Verdiepingen",
+        ("nl", "Worksite.FilterByType") => "Filteren op Type",
+        ("nl", "Worksite.AllTypes") => "Alle Types",
+        ("nl", "Worksite.FilterByStatus") => "Filteren op Status",
+        ("nl", "Worksite.AllStatus") => "Alle Statussen",
+        ("nl", "Worksite.Sort") => "Sorteren op",
+        ("nl", "Worksite.SortByFloor") => "Verdieping",
+        ("nl", "Worksite.SortByType") => "Type",
+        ("nl", "Worksite.SortByStatus") => "Status",
+        ("nl", "Worksite.SortByLocation") => "Locatie",
+
         // ROLE SELECTION - English
         ("en", "Role.Title") => "Select your role",
         ("en", "Role.Installer") => "Installer",
