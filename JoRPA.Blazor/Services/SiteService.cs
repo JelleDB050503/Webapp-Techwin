@@ -113,10 +113,38 @@ public sealed class SiteService
 
             System.Diagnostics.Debug.WriteLine($"✓ Loaded Site {id}: {site.Name}");
 
-            // Step 2: Reviews are not loaded as items yet (Items API not ready)
-            // Keep reviews empty for now, will populate when Items API is implemented
-            System.Diagnostics.Debug.WriteLine($"Step 2: Items API not ready yet - keeping items empty");
-            site.Reviews = [];
+            // Step 2: If Reviews weren't included, load them all and use them regardless of SiteId
+            if (site.Reviews == null || site.Reviews.Count == 0)
+            {
+                System.Diagnostics.Debug.WriteLine($"Step 2: Site has no Reviews, attempting to load all Reviews...");
+                try
+                {
+                    var allReviews = await _reviewService.GetAllAsync();
+                    if (allReviews != null && allReviews.Count > 0)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"✓ Loaded {allReviews.Count} total reviews");
+
+                        // For now, use ALL reviews (we'll filter later if needed)
+                        // This will help us see if reviews are actually being loaded
+                        System.Diagnostics.Debug.WriteLine($"  Using ALL {allReviews.Count} reviews as items (no SiteId filter)");
+                        site.Reviews = allReviews;
+                    }
+                    else
+                    {
+                        System.Diagnostics.Debug.WriteLine($"⚠ No reviews found in backend");
+                        site.Reviews = [];
+                    }
+                }
+                catch (Exception reviewEx)
+                {
+                    System.Diagnostics.Debug.WriteLine($"⚠ Failed to load Reviews: {reviewEx.Message}");
+                    site.Reviews = [];
+                }
+            }
+            else
+            {
+                System.Diagnostics.Debug.WriteLine($"✓ Site already has {site.Reviews.Count} Reviews from API");
+            }
 
             System.Diagnostics.Debug.WriteLine($"✓ SiteService.GetByIdAsync({id}) complete - returning Site with {site.Reviews?.Count ?? 0} reviews");
             return site;
