@@ -1,0 +1,142 @@
+@page "/diagnostics"
+@using JoRPA.Blazor.Utilities
+@using JoRPA.Blazor.Services
+@inject HttpClient HttpClient
+@inject ErrorService ErrorService
+
+<PageTitle>API Diagnostics</PageTitle>
+
+<section class="screen">
+    <div class="auth-card" style="min-height: 400px;">
+        <h1>🔍 API Diagnostics</h1>
+        <p style="color: #666; margin-bottom: 20px;">Test backend connectivity and CORS configuration</p>
+
+        @if (!testCompleted)
+        {
+            <button class="role-btn" @onclick="RunDiagnostics" disabled="@isTesting">
+                @if (isTesting)
+                {
+                    <span>🔄 Testing...</span>
+                }
+                else
+                {
+                    <span>▶️ Run Diagnostic Test</span>
+                }
+            </button>
+        }
+
+        @if (testCompleted && diagnosticsResult != null)
+        {
+            <div style="margin-top: 20px; padding: 15px; background: #f5f5f5; border-radius: 8px;">
+                <h3>Test Results:</h3>
+
+                <div style="margin: 10px 0;">
+                    <strong>Backend Reachable:</strong>
+                    @if (diagnosticsResult.IsBackendReachable)
+                    {
+                        <span style="color: green;">✅ Yes</span>
+                    }
+                    else
+                    {
+                        <span style="color: red;">❌ No</span>
+                    }
+                </div>
+
+                <div style="margin: 10px 0;">
+                    <strong>CORS Headers Present:</strong>
+                    @if (diagnosticsResult.HasCorsHeaders)
+                    {
+                        <span style="color: green;">✅ Yes</span>
+                    }
+                    else
+                    {
+                        <span style="color: red;">❌ No (This is the issue!)</span>
+                    }
+                </div>
+
+                @if (!string.IsNullOrEmpty(diagnosticsResult.CorsAllowOrigin))
+                {
+                    <div style="margin: 10px 0;">
+                        <strong>CORS Allow-Origin:</strong>
+                        <span style="font-family: monospace;">@diagnosticsResult.CorsAllowOrigin</span>
+                    </div>
+                }
+
+                <div style="margin: 10px 0;">
+                    <strong>HTTP Status Code:</strong>
+                    <span style="font-family: monospace;">@diagnosticsResult.HttpStatusCode</span>
+                </div>
+
+                @if (!string.IsNullOrEmpty(diagnosticsResult.DiagnosticMessage))
+                {
+                    <div style="margin: 10px 0; padding: 10px; background: #fff3cd; border-left: 4px solid #ffc107; border-radius: 4px;">
+                        @diagnosticsResult.DiagnosticMessage
+                    </div>
+                }
+
+                @if (!string.IsNullOrEmpty(diagnosticsResult.ResponseHeaders))
+                {
+                    <details style="margin-top: 15px;">
+                        <summary style="cursor: pointer; font-weight: bold;">📋 Full Response Headers</summary>
+                        <pre style="background: #fff; padding: 10px; border-radius: 4px; overflow-x: auto; font-size: 12px;">@diagnosticsResult.ResponseHeaders</pre>
+                    </details>
+                }
+
+                <div style="margin-top: 20px; padding: 10px; background: #e8f4f8; border-left: 4px solid #0288d1; border-radius: 4px;">
+                    <strong>📌 What This Means:</strong>
+                    @if (diagnosticsResult.HasCorsHeaders)
+                    {
+                        <p>✅ Your backend is configured for CORS. The issue might be elsewhere.</p>
+                    }
+                    else
+                    {
+                        <p>❌ Your backend does NOT have CORS headers configured. You need to add CORS configuration to your backend API's <code>Program.cs</code>.</p>
+                        <p><strong>See CORS_FIX_IMPLEMENTATION.md for details on how to fix this.</strong></p>
+                    }
+                </div>
+
+                <button class="role-btn" @onclick="RunDiagnostics" style="margin-top: 15px;">
+                    🔄 Test Again
+                </button>
+            </div>
+        }
+    </div>
+</section>
+
+@code {
+    private bool isTesting = false;
+    private bool testCompleted = false;
+    private DiagnosticsResult? diagnosticsResult;
+
+    private async Task RunDiagnostics()
+    {
+        try
+        {
+            isTesting = true;
+            testCompleted = false;
+            StateHasChanged();
+
+            System.Diagnostics.Debug.WriteLine("🧪 Running API diagnostics...");
+
+            // Run diagnostic test
+            diagnosticsResult = await ApiDiagnostics.TestBackendConnectivityAsync(
+                HttpClient,
+                "http://localhost:8000"
+            );
+
+            testCompleted = true;
+            System.Diagnostics.Debug.WriteLine($"✓ Diagnostics complete: CORS Headers = {diagnosticsResult?.HasCorsHeaders}");
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"❌ Diagnostic error: {ex.Message}");
+            testCompleted = true;
+        }
+        finally
+        {
+            isTesting = false;
+            StateHasChanged();
+        }
+    }
+}
+

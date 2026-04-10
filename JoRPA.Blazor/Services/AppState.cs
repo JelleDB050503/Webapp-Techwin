@@ -137,6 +137,12 @@ public sealed class AppState : IDisposable
     /// Flow:
     /// 1. Set IsLoadingData = true (loading indicator tonen)
     /// 2. Laad sites van API via SiteService.GetAllAsync()
+    /// <summary>
+    /// Laad cache met API data (Sites, Productions, Teams)
+    ///
+    /// FLOW:
+    /// 1. Set IsLoadingData = true
+    /// 2. Laad sites van API via SiteService.GetAllAsync()
     /// 3. Laad producties van API via ProductionService.GetAllAsync()
     /// 4. Laad teams van API via TeamService.GetAllAsync()
     /// 5. Set IsLoadingData = false
@@ -155,40 +161,90 @@ public sealed class AppState : IDisposable
         }
         try
         {
+            System.Diagnostics.Debug.WriteLine("=== LoadApiDataAsync started ===");
+
             // Laad sites van API
-            var sites = await siteService.GetAllAsync();
-            if (sites != null)
+            try
             {
-                lock (_cacheLock)
+                System.Diagnostics.Debug.WriteLine("Loading Sites...");
+                var sites = await siteService.GetAllAsync();
+                if (sites != null)
                 {
-                    _cachedSites = new List<Site>(sites); // Kopie, niet referentie
+                    lock (_cacheLock)
+                    {
+                        _cachedSites = new List<Site>(sites);
+                    }
+                    System.Diagnostics.Debug.WriteLine($"✓ Loaded {sites.Count} sites");
+                }
+                else
+                {
+                    System.Diagnostics.Debug.WriteLine("⚠ Sites returned null");
                 }
             }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"✗ Sites error: {ex.Message}");
+            }
+
             // Laad producties van API
-            var productions = await productionService.GetAllAsync();
-            if (productions != null)
+            try
             {
-                lock (_cacheLock)
+                System.Diagnostics.Debug.WriteLine("Loading Productions...");
+                var productions = await productionService.GetAllAsync();
+                if (productions != null)
                 {
-                    _cachedProductions = new List<Production>(productions);
+                    lock (_cacheLock)
+                    {
+                        _cachedProductions = new List<Production>(productions);
+                    }
+                    System.Diagnostics.Debug.WriteLine($"✓ Loaded {productions.Count} productions");
+                }
+                else
+                {
+                    System.Diagnostics.Debug.WriteLine("⚠ Productions returned null");
                 }
             }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"✗ Productions error: {ex.Message}");
+            }
+
             // Laad teams van API
-            var teams = await teamService.GetAllAsync();
-            if (teams != null)
+            try
             {
-                lock (_cacheLock)
+                System.Diagnostics.Debug.WriteLine("Loading Teams...");
+                var teams = await teamService.GetAllAsync();
+                if (teams != null)
                 {
-                    _cachedTeams = new List<Team>(teams);
+                    lock (_cacheLock)
+                    {
+                        _cachedTeams = new List<Team>(teams);
+                    }
+                    System.Diagnostics.Debug.WriteLine($"✓ Loaded {teams.Count} teams");
+                }
+                else
+                {
+                    System.Diagnostics.Debug.WriteLine("⚠ Teams returned null");
                 }
             }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"✗ Teams error: {ex.Message}");
+            }
+
+            System.Diagnostics.Debug.WriteLine("=== LoadApiDataAsync completed ===");
+
             // Trigger event dat data geupdate is
             OnDataUpdated?.Invoke();
         }
+        catch (OperationCanceledException)
+        {
+            System.Diagnostics.Debug.WriteLine("✗ API data load timed out");
+        }
         catch (Exception ex)
         {
-            // Log error maar continue - app werkt met lege cache
-            System.Diagnostics.Debug.WriteLine($"Fout bij laden API data: {ex.Message}");
+            System.Diagnostics.Debug.WriteLine($"✗ LoadApiDataAsync exception: {ex.Message}");
+            System.Diagnostics.Debug.WriteLine($"Stack: {ex.StackTrace}");
         }
         finally
         {

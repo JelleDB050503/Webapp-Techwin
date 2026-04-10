@@ -21,11 +21,20 @@ public class Production
     public int? RepresentativeEmployeeId { get; set; }
     public int? ProjectLeaderEmployeeId { get; set; }
 
-    // Navigation properties
+    // Navigation properties - marked as nullable and ignored to prevent circular reference issues
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Request? Request { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Site? Site { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Customer? Customer { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Employee? RepresentativeEmployee { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Employee? ProjectLeaderEmployee { get; set; }
 }
 
@@ -48,10 +57,15 @@ public class Site
     // Foreign Keys
     public int? CityId { get; set; }
 
-    // Navigation properties
+    // Navigation properties - marked as nullable to prevent circular reference issues
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public City? City { get; set; }
-    public List<Production> Productions { get; set; } = [];
-    public List<Review> Reviews { get; set; } = [];
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<Production>? Productions { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<Review>? Reviews { get; set; }
 }
 
 /// <summary>

@@ -112,17 +112,22 @@ public sealed class ODataService
     }
 
     /// <summary>
-    /// GET single item by ID
+    /// GET single item by ID with optional expand
     ///
-    /// OData syntax: /OData/Sites(1)
+    /// OData syntax: /OData/Sites(1)?$expand=Review,Production
     ///
     /// EXAMPLE:
-    /// var response = await oDataService.GetByIdAsync("Sites", 123);
+    /// var response = await oDataService.GetByIdAsync("Sites", 123, "$expand=Review,Production");
     /// var site = await response.Content.ReadAsAsync<Site>();
     /// </summary>
-    public async Task<HttpResponseMessage?> GetByIdAsync(string entitySet, int id)
+    public async Task<HttpResponseMessage?> GetByIdAsync(string entitySet, int id, string? expand = null)
     {
         var url = $"{_apiBaseUrl}/{_odataRoot}/{entitySet}({id})";
+        if (!string.IsNullOrEmpty(expand))
+        {
+            url += $"?{expand}";
+        }
+        System.Diagnostics.Debug.WriteLine($"GetByIdAsync URL: {url}");
         return await _httpClientFactory.GetWithRetryAsync(url);
     }
 

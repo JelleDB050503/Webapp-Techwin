@@ -207,10 +207,16 @@ public static class HttpClientExtensions
     {
         try
         {
-            return await content.ReadAsAsync<T>();
+            var json = await content.ReadAsStringAsync();
+            return System.Text.Json.JsonSerializer.Deserialize<T>(json, new System.Text.Json.JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true,
+                PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
+            });
         }
-        catch
+        catch (Exception ex)
         {
+            System.Diagnostics.Debug.WriteLine($"JSON deserialization error: {ex.Message}");
             return default;
         }
     }

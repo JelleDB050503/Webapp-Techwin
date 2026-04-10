@@ -138,6 +138,10 @@
 
             await State.LoadApiDataAsync(SiteService, ProductionService, TeamService);
 
+            // Stel loading uit voor navigatie
+            isLoadingData = false;
+            StateHasChanged();
+
             // Navigeer naar dashboard
             Nav.NavigateTo("/dashboard", replace: true);
         }
@@ -150,6 +154,7 @@
         finally
         {
             isLoadingData = false;
+            StateHasChanged();
         }
     }
 

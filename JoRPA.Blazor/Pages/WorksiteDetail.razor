@@ -21,14 +21,29 @@
 @inject NavigationManager Nav
 @inject LocalizationService L10n
 @inject MapsService Maps
+@inject SiteService SiteService
 
 <PageTitle>Worksite Detail</PageTitle>
 
-@if (worksite is null)
+@if (isLoading)
+{
+    <section class="screen app-screen">
+        <div class="loading-container">
+            <div class="spinner"></div>
+            <p>Loading worksite details...</p>
+        </div>
+    </section>
+}
+else if (worksite is null)
 {
     <section class="screen app-screen">
         <div class="error-container">
             <h1>@L10n.GetString("Error.WorksiteNotFound")</h1>
+            <p>ID: @Id | SiteID: @siteIdDebug</p>
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <p style="color: red; font-size: 0.9em;">Error: @errorMessage</p>
+            }
             <button class="primary-btn" @onclick='() => Nav.NavigateTo(AppRoutes.Dashboard)'>
                 @L10n.GetString("Error.GoHome")
             </button>
@@ -357,17 +372,160 @@ else
     private string selectedStatusFilter = string.Empty;
     private string selectedSort = "floor";
 
+    // Debug properties
+    private bool isLoading = true;
+    private string errorMessage = string.Empty;
+    private int siteIdDebug = 0;
+
     /// <summary>
     /// Laadt artikelen van API wanneer component initialiseert
     /// </summary>
     protected override async Task OnInitializedAsync()
     {
         AvailableArticles = await Config.GetArticlesAsync();
+        isLoading = true;
     }
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
-        worksite = State.GetWorksite(Id);
+        try
+        {
+            isLoading = true;
+            errorMessage = string.Empty;
+
+            System.Diagnostics.Debug.WriteLine($"=== WorksiteDetail.OnParametersSetAsync ===");
+            System.Diagnostics.Debug.WriteLine($"ID Parameter: {Id}");
+
+            // First try to get from AppState cache (local Worksite objects)
+            worksite = State.GetWorksite(Id);
+            System.Diagnostics.Debug.WriteLine($"Found in AppState cache: {worksite != null}");
+
+            // If not found locally, try to load from API as Site
+            if (worksite is null && int.TryParse(Id, out int siteId))
+            {
+                siteIdDebug = siteId;
+                System.Diagnostics.Debug.WriteLine($"Parsed Site ID: {siteId}");
+                System.Diagnostics.Debug.WriteLine($"Attempting to load Site {siteId} from API...");
+
+                try
+                {
+                    // Try to load the specific site by ID
+                    var site = await SiteService.GetByIdAsync(siteId);
+
+                    if (site != null)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"✓ Successfully loaded Site {siteId} from API");
+                        System.Diagnostics.Debug.WriteLine($"  - Name: {site.Name}");
+                        System.Diagnostics.Debug.WriteLine($"  - Address: {site.Address}");
+                        System.Diagnostics.Debug.WriteLine($"  - ResidentName: {site.ResidentName}");
+                        System.Diagnostics.Debug.WriteLine($"  - Reviews: {site.Reviews?.Count ?? 0}");
+
+                        // Convert Site to Worksite
+                        worksite = ConvertSiteToWorksite(site);
+                        System.Diagnostics.Debug.WriteLine($"✓ Successfully converted Site to Worksite");
+                    }
+                    else
+                    {
+                        System.Diagnostics.Debug.WriteLine($"⚠ Site {siteId} returned null from API");
+                        errorMessage = $"Site {siteId} not found on server";
+
+                        // Try loading all sites from cache as fallback
+                        System.Diagnostics.Debug.WriteLine($"Trying fallback: loading all cached sites...");
+                        var allSites = State.GetCachedSites();
+                        System.Diagnostics.Debug.WriteLine($"Found {allSites.Count} cached sites");
+
+                        var cachedSite = allSites.FirstOrDefault(s => s.Id == siteId);
+                        if (cachedSite != null)
+                        {
+                            System.Diagnostics.Debug.WriteLine($"✓ Found Site in cached sites!");
+                            worksite = ConvertSiteToWorksite(cachedSite);
+                        }
+                    }
+                }
+                catch (Exception apiEx)
+                {
+                    System.Diagnostics.Debug.WriteLine($"✗ Error loading from API: {apiEx.Message}");
+                    errorMessage = $"Failed to load Site: {apiEx.Message}";
+                }
+            }
+            else if (worksite is null && !int.TryParse(Id, out _))
+            {
+                System.Diagnostics.Debug.WriteLine($"✗ ID is not a valid integer: {Id}");
+                errorMessage = $"Invalid Site ID format: {Id}";
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"✗ Exception in OnParametersSetAsync: {ex.Message}");
+            System.Diagnostics.Debug.WriteLine($"  Stack: {ex.StackTrace}");
+            errorMessage = $"Unexpected error: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>
+    /// Converts a Site (from API) to a Worksite (local model)
+    /// </summary>
+    private Worksite ConvertSiteToWorksite(Site site)
+    {
+        try
+        {
+            System.Diagnostics.Debug.WriteLine($"Converting Site to Worksite...");
+            System.Diagnostics.Debug.WriteLine($"  Site ID: {site.Id}");
+            System.Diagnostics.Debug.WriteLine($"  Site Name: {site.Name}");
+            System.Diagnostics.Debug.WriteLine($"  Site Address: {site.Address}");
+            System.Diagnostics.Debug.WriteLine($"  Site City: {site.City?.Name}");
+            System.Diagnostics.Debug.WriteLine($"  Site Reviews: {site.Reviews?.Count ?? 0}");
+
+            var items = site.Reviews?.Select(r => new InstallationItem
+            {
+                Id = r.Id.ToString(),
+                Type = ItemType.Window,
+                Description = r.Name ?? "",
+                Floor = "1",
+                Location = r.Code ?? "",
+                Quantity = 1,
+                Status = string.IsNullOrEmpty(r.ResolutionMemo) ? ItemStatus.Pending : ItemStatus.Installed,
+                Remark = r.ProblemMemo,
+                Photos = []
+            }).ToList() ?? [];
+
+            System.Diagnostics.Debug.WriteLine($"  Created {items.Count} items from Reviews");
+
+            var worksite = new Worksite
+            {
+                Id = site.Id.ToString(),
+                Address = site.Address ?? site.GeoAddress ?? "",
+                City = site.City?.Name ?? "",
+                PostalCode = "0000",
+                ContactPerson = site.ResidentName ?? "",
+                ContactPhone = site.ResidentPhone ?? site.ResidentMobile ?? "",
+                ProjectType = ProjectType.Renovation,
+                Status = WorksiteStatus.Scheduled,
+                Date = DateTime.Now.ToString("yyyy-MM-dd"),
+                Crew = [],
+                Items = items,
+                Notes = [],
+                Materials = [],
+                WorkedHours = [],
+                Attendance = null,
+                CustomerName = site.ResidentName,
+                SignatureData = null
+            };
+
+            System.Diagnostics.Debug.WriteLine($"✓ Conversion complete - Worksite ready");
+            return worksite;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"✗ Error in ConvertSiteToWorksite: {ex.Message}");
+            System.Diagnostics.Debug.WriteLine($"  Stack: {ex.StackTrace}");
+            throw;
+        }
     }
 
     // Markeert werkplaats-status als "InProgress" en toont confirmatie

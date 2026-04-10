@@ -67,7 +67,7 @@ function startProgressSimulation() {
  * @example
  * await hideLoadingScreen(); // Hide and remove loading screen
  */
-export function hideLoadingScreen() {
+function hideLoadingScreen() {
     if (progressInterval) {
         clearInterval(progressInterval);
     }

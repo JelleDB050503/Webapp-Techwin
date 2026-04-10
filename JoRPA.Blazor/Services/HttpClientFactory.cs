@@ -91,10 +91,23 @@ public sealed class HttpClientFactory
                 attempt++;
                 var response = await requestFunc();
 
+                // Log successful response with status
+                System.Diagnostics.Debug.WriteLine($"✓ {method} request succeeded: {response.StatusCode}");
+
                 // Als succesvol, return de response
                 if (response.IsSuccessStatusCode)
                 {
                     return response;
+                }
+
+                // Log error response details
+                System.Diagnostics.Debug.WriteLine($"⚠ {method} request returned error: {response.StatusCode}");
+
+                // Check for CORS errors in response
+                if (response.StatusCode == System.Net.HttpStatusCode.Forbidden ||
+                    response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+                {
+                    System.Diagnostics.Debug.WriteLine("📍 Possible CORS or authorization issue detected");
                 }
 
                 // Voor client errors (4xx), geen retry
@@ -115,6 +128,7 @@ public sealed class HttpClientFactory
             catch (TaskCanceledException ex)
             {
                 lastException = ex;
+                System.Diagnostics.Debug.WriteLine($"⏱ {method} request TIMEOUT (attempt {attempt}/{maxRetries}): {ex.Message}");
 
                 if (attempt < maxRetries)
                 {
@@ -131,6 +145,10 @@ public sealed class HttpClientFactory
             catch (HttpRequestException ex)
             {
                 lastException = ex;
+                System.Diagnostics.Debug.WriteLine($"🌐 {method} request NETWORK ERROR (attempt {attempt}/{maxRetries}):");
+                System.Diagnostics.Debug.WriteLine($"   Message: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"   InnerException: {ex.InnerException?.Message}");
+                System.Diagnostics.Debug.WriteLine($"   This might be a CORS issue if backend is not accessible");
 
                 if (attempt < maxRetries)
                 {
@@ -140,7 +158,7 @@ public sealed class HttpClientFactory
 
                 // Network error
                 var error = _errorService.CreateExceptionError(ex,
-                    $"Network error during {method} request");
+                    $"Network error during {method} request - Possible CORS issue?");
                 _errorService.HandleError(error);
                 return null;
             }
