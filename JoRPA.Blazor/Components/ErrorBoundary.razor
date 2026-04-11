@@ -65,6 +65,8 @@ else
     /// </summary>
     private void HandleServiceError(AppError error)
     {
+        // TODO: ErrorBoundary geeft nu alleen ServerErrors weer
+        // TODO: Andere error types zouden mogelijk ook hier moeten verschijnen afhankelijk van business logic
         // Enkel ernstige errors tonen in ErrorBoundary
         if (error?.Type == ErrorType.ServerError)
         {

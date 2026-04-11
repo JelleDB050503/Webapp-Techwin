@@ -46,6 +46,8 @@
     {
         <div class="toolbar">
             <input placeholder='@L10n.GetString("Dashboard.SearchPlaceholder")' @bind="searchQuery" @bind:event="oninput" />
+            <!-- TODO: Filters voor "Today", "Tomorrow", "Upcoming" nog niet geïmplementeerd -->
+            <!-- TODO: Deze filters moeten werkplaatsen filteren op datum -->
             <select @bind="activeFilter">
                 <option value="All">@L10n.GetString("Dashboard.Filter.All")</option>
                 <option value="Recent">@L10n.GetString("Dashboard.Filter.Recent")</option>
@@ -197,4 +199,3 @@
         }
     }
 }
-

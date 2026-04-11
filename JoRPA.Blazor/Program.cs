@@ -14,6 +14,11 @@ using JoRPA.Blazor.Services;
 /// 3. Data access services (OData base service)
 /// 4. Entity-specific services (CRUD operations per entity)
 /// 5. Third-party integrations (DevExpress)
+///
+/// TODO: Configuratie moet worden geladen van appsettings.json (niet hardcoded)
+/// TODO: ArticleService moet niet meer afhankelijk zijn van ConfigurationService hardcoded data
+/// TODO: UserService moet niet meer afhankelijk zijn van ConfigurationService hardcoded data
+/// TODO: Pin-based authentication moet helemaal naar backend gaan
 /// </summary>
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");

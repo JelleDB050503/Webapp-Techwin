@@ -37,8 +37,9 @@ public sealed class MapsService
         }
         catch (Exception ex)
         {
-            // Log errors to debug output only (not console in production)
-            System.Diagnostics.Debug.WriteLine($"Error opening maps: {ex.Message}");
+            // TODO: Error handling moet naar ErrorService gaan, niet alleen naar console
+            // TODO: Gebruiker moet feedback krijgen als het openen van Google Maps mislukt
+            Console.WriteLine($"Error opening maps: {ex.Message}");
         }
     }
 
@@ -57,8 +58,9 @@ public sealed class MapsService
         }
         catch (Exception ex)
         {
-            // Log errors to debug output only (not console in production)
-            System.Diagnostics.Debug.WriteLine($"Error opening maps: {ex.Message}");
+            // TODO: Error handling moet naar ErrorService gaan, niet alleen naar console
+            // TODO: Gebruiker moet feedback krijgen als het openen van Google Maps mislukt
+            Console.WriteLine($"Error opening maps: {ex.Message}");
         }
     }
 }

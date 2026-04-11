@@ -137,6 +137,10 @@ public sealed class AppState : IDisposable
     /// Flow:
     /// 1. Set IsLoadingData = true (loading indicator tonen)
     /// 2. Laad sites van API via SiteService.GetAllAsync()
+    ///
+    /// TODO: Werkplaatsen moeten afgeleid worden van Sites en Productions via join-logica
+    /// TODO: Worksite model moet volledig worden ingevoerd en gevalideerd van API
+    /// </summary>
     /// <summary>
     /// Laad cache met API data (Sites, Productions, Teams)
     ///

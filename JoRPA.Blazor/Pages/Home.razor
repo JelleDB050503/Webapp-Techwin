@@ -47,12 +47,20 @@
     </div>
 
     <!-- Numeric Keypad -->
+    <!-- TODO: Numpad layout is onlogisch - knop 5 ontbreekt! Grid layout moet 3x4 zijn: 1-2-3, 4-5-6, 7-8-9, C-0-⌫ -->
     <div class="numeric-keypad">
-        @foreach (var num in new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 })
-        {
-            var digit = num.ToString();
-            <button class="keypad-btn" @onclick="() => AddPinDigit(digit)">@num</button>
-        }
+        <button class="keypad-btn" @onclick="() => AddPin1()">1</button>
+        <button class="keypad-btn" @onclick="() => AddPin2()">2</button>
+        <button class="keypad-btn" @onclick="() => AddPin3()">3</button>
+
+        <button class="keypad-btn" @onclick="() => AddPin4()">4</button>
+        <!-- TODO: Button voor 5 ontbreekt - implementeren -->
+        <button class="keypad-btn" @onclick="() => AddPin6()">6</button>
+
+        <button class="keypad-btn" @onclick="() => AddPin7()">7</button>
+        <button class="keypad-btn" @onclick="() => AddPin8()">8</button>
+        <button class="keypad-btn" @onclick="() => AddPin9()">9</button>
+
         <button class="keypad-btn keypad-action" @onclick="ClearPin">C</button>
         <button class="keypad-btn" @onclick='() => AddPinDigit("0")'>0</button>
         <button class="keypad-btn keypad-action keypad-delete" @onclick="DeleteLastDigit">⌫</button>
@@ -125,6 +133,16 @@
         }
     }
 
+    private void AddPin0() => AddPinDigit("0");
+    private void AddPin1() => AddPinDigit("1");
+    private void AddPin2() => AddPinDigit("2");
+    private void AddPin3() => AddPinDigit("3");
+    private void AddPin4() => AddPinDigit("4");
+    private void AddPin5() => AddPinDigit("5");
+    private void AddPin6() => AddPinDigit("6");
+    private void AddPin7() => AddPinDigit("7");
+    private void AddPin8() => AddPinDigit("8");
+    private void AddPin9() => AddPinDigit("9");
 
     private void DeleteLastDigit()
     {
