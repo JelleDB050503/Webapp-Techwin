@@ -95,16 +95,18 @@ public sealed class AuthService
     /// In development, falls back to local verification for admin user
     ///
     /// TODO: In de toekomst moet PIN-verificatie helemaal naar backend gaan (geen lokale fallback)
-    /// TODO: Debug output verwijderen na development/testing fase
     /// </summary>
     public async Task<bool> VerifyPinAsync(string userId, string plainPin)
     {
         try
         {
+#if DEBUG
             System.Diagnostics.Debug.WriteLine($"AuthService.VerifyPinAsync - UserId: {userId}, PIN: {plainPin}");
+#endif
 
-            // TEST MODE: Local verification for admin user
+            // TEST MODE: Local verification for admin user (DEBUG only)
             // Admin PIN: 1234 (SHA256 hash: 03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4)
+#if DEBUG
             if (userId == "0") // Admin user ID
             {
                 System.Diagnostics.Debug.WriteLine($"✓ Test mode: Verifying admin PIN locally");
@@ -135,9 +137,12 @@ public sealed class AuthService
                     }
                 }
             }
+#endif
 
             // Production: Send to backend
+#if DEBUG
             System.Diagnostics.Debug.WriteLine($"Sending PIN verification to backend API...");
+#endif
             try
             {
                 // Send PIN verification request to backend
@@ -145,43 +150,57 @@ public sealed class AuthService
                 var apiUrl = GetApiUrl();
                 var endpoint = $"{apiUrl}/api/auth/verify-pin";
 
+#if DEBUG
                 System.Diagnostics.Debug.WriteLine($"  Endpoint: {endpoint}");
+#endif
                 var response = await _http.PostAsJsonAsync(endpoint, request);
 
+#if DEBUG
                 System.Diagnostics.Debug.WriteLine($"  Response status: {response.StatusCode}");
+#endif
 
                 if (!response.IsSuccessStatusCode)
                 {
+#if DEBUG
                     var responseContent = await response.Content.ReadAsStringAsync();
                     System.Diagnostics.Debug.WriteLine($"  Error response: {responseContent}");
+#endif
 
                     var error = _errorService?.CreateHttpError(response, "PIN verification failed");
                     _errorService?.HandleError(error!);
                 }
+#if DEBUG
                 else
                 {
                     System.Diagnostics.Debug.WriteLine($"✓ PIN verified by backend");
                 }
+#endif
 
                 return response.IsSuccessStatusCode;
             }
             catch (HttpRequestException ex)
             {
+#if DEBUG
                 System.Diagnostics.Debug.WriteLine($"✗ Network error: {ex.Message}");
+#endif
                 var error = _errorService?.CreateExceptionError(ex, "Network error during PIN verification");
                 _errorService?.HandleError(error!);
                 return false;
             }
             catch (TaskCanceledException)
             {
+#if DEBUG
                 System.Diagnostics.Debug.WriteLine($"✗ Timeout during PIN verification");
+#endif
                 var error = _errorService?.CreateTimeoutError("PIN verification timed out");
                 _errorService?.HandleError(error!);
                 return false;
             }
             catch (Exception ex)
             {
+#if DEBUG
                 System.Diagnostics.Debug.WriteLine($"✗ Exception: {ex.Message}");
+#endif
                 var error = _errorService?.CreateExceptionError(ex);
                 _errorService?.HandleError(error!);
                 return false;

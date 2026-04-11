@@ -47,14 +47,13 @@
     </div>
 
     <!-- Numeric Keypad -->
-    <!-- TODO: Numpad layout is onlogisch - knop 5 ontbreekt! Grid layout moet 3x4 zijn: 1-2-3, 4-5-6, 7-8-9, C-0-⌫ -->
     <div class="numeric-keypad">
         <button class="keypad-btn" @onclick="() => AddPin1()">1</button>
         <button class="keypad-btn" @onclick="() => AddPin2()">2</button>
         <button class="keypad-btn" @onclick="() => AddPin3()">3</button>
 
         <button class="keypad-btn" @onclick="() => AddPin4()">4</button>
-        <!-- TODO: Button voor 5 ontbreekt - implementeren -->
+        <button class="keypad-btn" @onclick="() => AddPin5()">5</button>
         <button class="keypad-btn" @onclick="() => AddPin6()">6</button>
 
         <button class="keypad-btn" @onclick="() => AddPin7()">7</button>
@@ -75,9 +74,6 @@
     }
 </div>
 
-<div style="margin-top: 20px; padding: 10px; background-color: #d1ecf1; border-radius: 4px; color: #0c5460;">
-<strong>Test Mode:</strong> PIN verification enabled. PIN: 1234
-</div>
 </div>
 </section>
 @code {
