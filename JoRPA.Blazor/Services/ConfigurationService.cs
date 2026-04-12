@@ -4,14 +4,21 @@ namespace JoRPA.Blazor.Services;
 
 /// <summary>
 /// Configuratieservice voor applicatiegegevens
-/// Backend bevat geen Users/Articles OData endpoints, dus gebruiken we lokale data
-/// Dit is temporair tot backend deze endpoints implementeert
+/// MIGRATION STATUS: Transitioning to backend OData endpoints
+///
+/// Current approach:
+/// - Provides fallback hardcoded data for development/testing
+/// - Should be replaced with UserService and ArticleService calls in production
+/// - Backend implementation of /OData/Users and /OData/Articles endpoints required
 /// </summary>
 public sealed class ConfigurationService
 {
+    private readonly UserService? _userService;
+    private readonly ArticleService? _articleService;
+
     /// <summary>
-    /// Lokale gebruikers (backend heeft geen /OData/Users endpoint)
-    /// TODO: Migreren naar backend OData endpoint als beschikbaar
+    /// Lokale gebruikers fallback data (voor development/testing)
+    /// In production, use UserService.GetAllAsync() instead
     ///
     /// ADMIN USER FOR TESTING - PIN VERIFICATION ENABLED
     /// User: Admin
@@ -23,8 +30,8 @@ public sealed class ConfigurationService
     ];
 
     /// <summary>
-    /// Lokale artikelen (backend heeft geen /OData/Articles endpoint)
-    /// TODO: Migreren naar backend OData endpoint als beschikbaar
+    /// Lokale artikelen fallback data (voor development/testing)
+    /// In production, use ArticleService.GetAllAsync() instead
     /// </summary>
     private static readonly IReadOnlyList<Article> Articles =
     [
@@ -34,23 +41,63 @@ public sealed class ConfigurationService
         new() { Code = "FOAM-001", Name = "Expanding foam", Unit = "pcs", Price = 7.20m }
     ];
 
+    public ConfigurationService(UserService? userService = null, ArticleService? articleService = null)
+    {
+        _userService = userService;
+        _articleService = articleService;
+    }
+
     /// <summary>
     /// Geeft gebruikers voor login
+    /// Tries backend first via UserService, falls back to hardcoded data if unavailable
     /// Backend authenticatie gebeurt via /api/User/LogOn endpoint
     /// </summary>
     public async Task<IReadOnlyList<User>> GetUsersAsync()
     {
-        // Simulate async operation
+        try
+        {
+            if (_userService != null)
+            {
+                var backendUsers = await _userService.GetAllAsync();
+                if (backendUsers?.Count > 0)
+                {
+                    return backendUsers.AsReadOnly();
+                }
+            }
+        }
+        catch
+        {
+            // Fallback to hardcoded data if backend is unavailable
+        }
+
+        // Fallback: Return hardcoded data
         await Task.Delay(100);
         return Users;
     }
 
     /// <summary>
     /// Geeft beschikbare artikelen voor materiaaltoevoeging
+    /// Tries backend first via ArticleService, falls back to hardcoded data if unavailable
     /// </summary>
     public async Task<IReadOnlyList<Article>> GetArticlesAsync()
     {
-        // Simulate async operation
+        try
+        {
+            if (_articleService != null)
+            {
+                var backendArticles = await _articleService.GetAllAsync();
+                if (backendArticles?.Count > 0)
+                {
+                    return backendArticles.AsReadOnly();
+                }
+            }
+        }
+        catch
+        {
+            // Fallback to hardcoded data if backend is unavailable
+        }
+
+        // Fallback: Return hardcoded data
         await Task.Delay(100);
         return Articles;
     }

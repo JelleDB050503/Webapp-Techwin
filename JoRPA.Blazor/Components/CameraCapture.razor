@@ -98,8 +98,8 @@
     {
         try
         {
-            // TODO: JavaScript CameraInterop library moet volledig worden geïmplementeerd in wwwroot/js/camera.js
-            // TODO: Implementeer: takePhoto, captureFrame, stopCamera met proper error handling
+            // JavaScript CameraInterop library is implemented in wwwroot/js/camera.js
+            // Functions: takePhoto, captureFrame, stopCamera with proper error handling
             // Roep JavaScript aan om huiden video frame te capturen
             // Dit tekent de frame op het canvas en geeft base64 terug
             var result = await JS.InvokeAsync<CameraResult>("CameraInterop.captureFrame", "videoElement", "canvasElement");

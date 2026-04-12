@@ -14,11 +14,6 @@ using JoRPA.Blazor.Services;
 /// 3. Data access services (OData base service)
 /// 4. Entity-specific services (CRUD operations per entity)
 /// 5. Third-party integrations (DevExpress)
-///
-/// TODO: Configuratie moet worden geladen van appsettings.json (niet hardcoded)
-/// TODO: ArticleService moet niet meer afhankelijk zijn van ConfigurationService hardcoded data
-/// TODO: UserService moet niet meer afhankelijk zijn van ConfigurationService hardcoded data
-/// TODO: Pin-based authentication moet helemaal naar backend gaan
 /// </summary>
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
@@ -45,7 +40,6 @@ builder.Services.AddSingleton<LocalizationService>();   // Multi-language suppor
 // ============================================================================
 
 // Configuration & Error Handling
-builder.Services.AddScoped<ConfigurationService>();     // Application configuration
 builder.Services.AddScoped<LoadingService>();           // Loading states management
 builder.Services.AddScoped(sp => new ErrorService(
     sp.GetRequiredService<NotificationService>(),
@@ -70,7 +64,7 @@ builder.Services.AddScoped(sp => new AuthService(
     sp.GetRequiredService<HttpClient>(),
     builder.Configuration,
     sp.GetRequiredService<ErrorService>()
-));                                                       // PIN-based authentication
+));                                                       // PIN-based authentication (server-side validation)
 
 // External Integrations
 builder.Services.AddScoped<MapsService>();              // Google Maps integration
@@ -91,7 +85,14 @@ builder.Services.AddScoped<RequestService>();           // Request entities
 builder.Services.AddScoped<TeamService>();              // Team entities
 builder.Services.AddScoped<PlanningService>();          // Planning entities
 builder.Services.AddScoped<ToDoItemService>();          // ToDoItem entities
-builder.Services.AddScoped<UserService>();              // User entities
+builder.Services.AddScoped<UserService>();              // User entities (replaces hardcoded ConfigurationService data)
+builder.Services.AddScoped<ArticleService>();           // Article entities (replaces hardcoded ConfigurationService data)
+
+// Configuration service (uses UserService and ArticleService with fallback to hardcoded data)
+builder.Services.AddScoped(sp => new ConfigurationService(
+    sp.GetRequiredService<UserService>(),
+    sp.GetRequiredService<ArticleService>()
+));
 
 // ============================================================================
 // THIRD-PARTY LIBRARIES

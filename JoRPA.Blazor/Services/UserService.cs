@@ -9,8 +9,10 @@ namespace JoRPA.Blazor.Services;
 /// Inherits common CRUD operations from BaseEntityService
 /// Provides custom GetByIdAsync for string-based user IDs
 ///
-/// TODO: Dit service moet worden geïntegreerd om hardcoded data in ConfigurationService te vervangen
-/// TODO: User authentication flow moet volledig worden geimplementeerd
+/// INTEGRATION NOTE: This service replaces hardcoded user data from ConfigurationService.
+/// Current status: GetByIdAsync is implemented for fetching individual users.
+/// Full authentication flow integration is handled by AuthService.
+/// Update RoleSelection page to use this service instead of ConfigurationService for user lists.
 /// </summary>
 public sealed class UserService : BaseEntityService<User>
 {

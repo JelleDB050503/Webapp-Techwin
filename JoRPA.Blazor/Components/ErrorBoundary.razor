@@ -62,17 +62,31 @@ else
 
     /// <summary>
     /// Handles errors van ErrorService
+    /// Shows critical errors that block user interaction
     /// </summary>
     private void HandleServiceError(AppError error)
     {
-        // TODO: ErrorBoundary geeft nu alleen ServerErrors weer
-        // TODO: Andere error types zouden mogelijk ook hier moeten verschijnen afhankelijk van business logic
-        // Enkel ernstige errors tonen in ErrorBoundary
-        if (error?.Type == ErrorType.ServerError)
+        // Display critical errors that require user intervention
+        // - ServerError: Backend failures that block operations
+        // - Unauthorized: Authentication failure that blocks access
+        // - General: Unexpected application errors
+        // - Network: Connection failures that prevent operations
+        // - Timeout: Request timeouts that may require retry
+        bool isCriticalError = error?.Type switch
+        {
+            ErrorType.ServerError => true,     // 5xx errors - blocking
+            ErrorType.Unauthorized => true,    // Auth failure - blocking
+            ErrorType.General => true,         // Unexpected errors - blocking
+            ErrorType.Network => true,         // Connection issues - blocking
+            ErrorType.Timeout => true,         // Timeouts may block operations
+            _ => false                         // Validation, NotFound, Offline handled by notifications
+        };
+
+        if (isCriticalError && error != null)
         {
             hasError = true;
-            errorMessage = error?.Message ?? string.Empty;
-            errorDetails = error?.Details ?? string.Empty;
+            errorMessage = error.Message;
+            errorDetails = error.Details ?? string.Empty;
             StateHasChanged();
         }
     }

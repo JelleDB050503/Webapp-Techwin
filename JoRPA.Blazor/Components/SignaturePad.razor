@@ -49,15 +49,14 @@
     {
         try
         {
-            // TODO: JavaScript SignaturePad library moet volledig worden geïmplementeerd in wwwroot/js/signature.js
-            // TODO: Implementeer: initializeCanvas, startDrawing, draw, endDrawing, clear, getSignatureData
             // Roep JS-functie aan om canvas te configureren (DPI, event listeners, etc.)
             await JS.InvokeVoidAsync("SignaturePad.initializeCanvas", canvasElement);
         }
         catch (Exception ex)
         {
-            // TODO: Error handling moet naar ErrorService gaan, niet naar console
-            Console.WriteLine($"Error initializing canvas: {ex.Message}");
+            // Handle errors through ErrorService for consistent error handling
+            var error = ErrorService.CreateExceptionError(ex, "Failed to initialize signature canvas");
+            ErrorService.HandleError(error);
         }
     }
 

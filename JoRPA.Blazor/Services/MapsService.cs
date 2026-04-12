@@ -9,13 +9,15 @@ namespace JoRPA.Blazor.Services;
 public sealed class MapsService
 {
     private readonly IJSRuntime _js;
+    private readonly ErrorService? _errorService;
 
     /// <summary>
     /// Initialiseert de MapsService met JavaScript interop runtime
     /// </summary>
-    public MapsService(IJSRuntime js)
+    public MapsService(IJSRuntime js, ErrorService? errorService = null)
     {
         _js = js;
+        _errorService = errorService;
     }
 
     /// <summary>
@@ -37,9 +39,16 @@ public sealed class MapsService
         }
         catch (Exception ex)
         {
-            // TODO: Error handling moet naar ErrorService gaan, niet alleen naar console
-            // TODO: Gebruiker moet feedback krijgen als het openen van Google Maps mislukt
-            Console.WriteLine($"Error opening maps: {ex.Message}");
+            // Error handling via ErrorService with user feedback
+            var error = _errorService?.CreateExceptionError(ex, "Failed to open Google Maps");
+            if (error != null)
+            {
+                _errorService?.HandleError(error);
+            }
+            else
+            {
+                Console.WriteLine($"Error opening maps: {ex.Message}");
+            }
         }
     }
 
@@ -58,9 +67,16 @@ public sealed class MapsService
         }
         catch (Exception ex)
         {
-            // TODO: Error handling moet naar ErrorService gaan, niet alleen naar console
-            // TODO: Gebruiker moet feedback krijgen als het openen van Google Maps mislukt
-            Console.WriteLine($"Error opening maps: {ex.Message}");
+            // Error handling via ErrorService with user feedback
+            var error = _errorService?.CreateExceptionError(ex, "Failed to open Google Maps");
+            if (error != null)
+            {
+                _errorService?.HandleError(error);
+            }
+            else
+            {
+                Console.WriteLine($"Error opening maps: {ex.Message}");
+            }
         }
     }
 }

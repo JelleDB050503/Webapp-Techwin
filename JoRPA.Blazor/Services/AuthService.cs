@@ -90,11 +90,9 @@ public sealed class AuthService
     }
 
     /// <summary>
-    /// Verifieert PIN tegen backend (of lokaal in test mode voor admin)
+    /// Verifieert PIN tegen backend
     /// Sends plaintext PIN over HTTPS - backend validates securely
-    /// In development, falls back to local verification for admin user
-    ///
-    /// TODO: In de toekomst moet PIN-verificatie helemaal naar backend gaan (geen lokale fallback)
+    /// PIN verification is always handled server-side for security
     /// </summary>
     public async Task<bool> VerifyPinAsync(string userId, string plainPin)
     {
@@ -102,45 +100,6 @@ public sealed class AuthService
         {
 #if DEBUG
             System.Diagnostics.Debug.WriteLine($"AuthService.VerifyPinAsync - UserId: {userId}, PIN: {plainPin}");
-#endif
-
-            // TEST MODE: Local verification for admin user (DEBUG only)
-            // Admin PIN: 1234 (SHA256 hash: 03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4)
-#if DEBUG
-            if (userId == "0") // Admin user ID
-            {
-                System.Diagnostics.Debug.WriteLine($"✓ Test mode: Verifying admin PIN locally");
-
-                // Calculate SHA256 hash of entered PIN
-                using (var sha256 = System.Security.Cryptography.SHA256.Create())
-                {
-                    var hashedBytes = sha256.ComputeHash(System.Text.Encoding.UTF8.GetBytes(plainPin));
-                    var hashedPin = System.Convert.ToHexString(hashedBytes).ToLower();
-
-                    System.Diagnostics.Debug.WriteLine($"  Entered PIN: '{plainPin}'");
-                    System.Diagnostics.Debug.WriteLine($"  Entered PIN hash: {hashedPin}");
-                    System.Diagnostics.Debug.WriteLine($"  Expected PIN: '1234'");
-                    System.Diagnostics.Debug.WriteLine($"  Expected hash: 03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4");
-
-                    // Check if PIN matches admin PIN
-                    bool pinMatches = hashedPin == "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4";
-
-                    if (pinMatches)
-                    {
-                        System.Diagnostics.Debug.WriteLine($"✓ Admin PIN verified successfully (local test mode)");
-                        return true;
-                    }
-                    else
-                    {
-                        System.Diagnostics.Debug.WriteLine($"✗ Admin PIN verification failed - hash mismatch");
-                        return false;
-                    }
-                }
-            }
-#endif
-
-            // Production: Send to backend
-#if DEBUG
             System.Diagnostics.Debug.WriteLine($"Sending PIN verification to backend API...");
 #endif
             try
