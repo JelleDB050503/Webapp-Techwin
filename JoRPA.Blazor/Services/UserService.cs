@@ -14,12 +14,12 @@ namespace JoRPA.Blazor.Services;
 /// Full authentication flow integration is handled by AuthService.
 /// Update RoleSelection page to use this service instead of ConfigurationService for user lists.
 /// </summary>
-public sealed class UserService : BaseEntityService<User>
+public class UserService : BaseEntityService<User>
 {
     /// <summary>
     /// Initialize User service with OData and error handling
     /// </summary>
-    public UserService(ODataService oDataService, ErrorService errorService)
+    public UserService(IODataService oDataService, IErrorService errorService)
         : base(oDataService, errorService, "Users")
     {
     }
@@ -31,9 +31,10 @@ public sealed class UserService : BaseEntityService<User>
     {
         try
         {
+            var escapedId = id.Replace("'", "''"); // Escape single quotes for OData
             var options = new ODataQueryOptions
             {
-                Filter = $"Id eq '{id}'"
+                Filter = $"Id eq '{escapedId}'"
             };
             var response = await ODataService.GetAsync(EntitySet, options);
             if (response?.IsSuccessStatusCode == true)

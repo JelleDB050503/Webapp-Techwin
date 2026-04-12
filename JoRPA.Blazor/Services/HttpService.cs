@@ -12,12 +12,12 @@ namespace JoRPA.Blazor.Services;
 /// - Error creation and notification
 /// - Safe return values (default/false on failure)
 /// </summary>
-public sealed class HttpService : IHttpService
+public class HttpService : IHttpService
 {
-    private readonly HttpClient _httpClient;
-    private readonly ErrorService _errorService;
+    private readonly IHttpClientWrapper _httpClient;
+    private readonly IErrorService _errorService;
 
-    public HttpService(HttpClient httpClient, ErrorService errorService)
+    public HttpService(IHttpClientWrapper httpClient, IErrorService errorService)
     {
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         _errorService = errorService ?? throw new ArgumentNullException(nameof(errorService));

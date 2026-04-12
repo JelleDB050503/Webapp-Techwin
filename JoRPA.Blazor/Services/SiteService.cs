@@ -12,8 +12,8 @@ public sealed class SiteService : BaseEntityService<Site>
     private readonly ReviewService _reviewService;
 
     public SiteService(
-        ODataService oDataService,
-        ErrorService errorService,
+        IODataService oDataService,
+        IErrorService errorService,
         ReviewService reviewService)
         : base(oDataService, errorService, "Sites")
     {

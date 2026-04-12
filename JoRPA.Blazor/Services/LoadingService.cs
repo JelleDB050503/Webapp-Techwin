@@ -3,7 +3,7 @@ namespace JoRPA.Blazor.Services;
 /// <summary>
 /// Service voor het beheren van loading states in de applicatie
 /// </summary>
-public sealed class LoadingService
+public class LoadingService
 {
     private readonly Dictionary<string, bool> _loadingStates = new();
 

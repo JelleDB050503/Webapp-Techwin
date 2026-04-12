@@ -56,9 +56,9 @@ public static class ServiceCollectionExtensions
         ));
 
         services.AddScoped(sp => new AuthService(
-            sp.GetRequiredService<HttpClient>(),
+            sp.GetRequiredService<IHttpClientWrapper>(),
             configuration,
-            sp.GetRequiredService<ErrorService>()
+            sp.GetRequiredService<IErrorService>()
         ));
 
         return services;

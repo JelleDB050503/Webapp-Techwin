@@ -11,12 +11,12 @@ namespace JoRPA.Blazor.Services;
 /// INTEGRATION STATUS: Fully integrated - replaces ConfigurationService hardcoded data
 /// Provides article search, filtering, and lookup functionality
 /// </summary>
-public sealed class ArticleService : BaseEntityService<Article>
+public class ArticleService : BaseEntityService<Article>
 {
     /// <summary>
     /// Initialize Article service with OData and error handling
     /// </summary>
-    public ArticleService(ODataService oDataService, ErrorService errorService)
+    public ArticleService(IODataService oDataService, IErrorService errorService)
         : base(oDataService, errorService, "Articles")
     {
     }

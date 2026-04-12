@@ -12,7 +12,7 @@ public sealed class ReviewService : BaseEntityService<Review>
     /// <summary>
     /// Initialize Review service with OData and error handling
     /// </summary>
-    public ReviewService(ODataService oDataService, ErrorService errorService)
+    public ReviewService(IODataService oDataService, IErrorService errorService)
         : base(oDataService, errorService, "Reviews")
     {
     }

@@ -11,7 +11,7 @@ public sealed class CustomerService : BaseEntityService<Customer>
     /// <summary>
     /// Initialize Customer service with OData and error handling
     /// </summary>
-    public CustomerService(ODataService oDataService, ErrorService errorService)
+    public CustomerService(IODataService oDataService, IErrorService errorService)
         : base(oDataService, errorService, "Customers")
     {
     }

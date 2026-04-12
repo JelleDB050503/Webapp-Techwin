@@ -4,7 +4,7 @@ namespace JoRPA.Blazor.Services;
 /// Service voor het beheren van meertalige stringbronnen
 /// Ondersteunt Engels (en), Frans (fr) en Nederlands (nl)
 /// </summary>
-public sealed class LocalizationService
+public class LocalizationService
 {
     private string _currentLanguage = "en";
     /// <summary>

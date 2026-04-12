@@ -7,13 +7,13 @@ namespace JoRPA.Blazor.Services;
 /// Authenticatie service die PIN-gebaseerde inlog afhandelt
 /// Sends authentication requests to backend API for secure server-side PIN hashing
 /// </summary>
-public sealed class AuthService
+public class AuthService
 {
-    private readonly HttpClient _http;
+    private readonly IHttpClientWrapper _http;
     private readonly IConfiguration? _config;
-    private readonly ErrorService? _errorService;
+    private readonly IErrorService? _errorService;
 
-    public AuthService(HttpClient http, IConfiguration? config = null, ErrorService? errorService = null)
+    public AuthService(IHttpClientWrapper http, IConfiguration? config = null, IErrorService? errorService = null)
     {
         _http = http;
         _config = config;

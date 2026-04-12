@@ -11,7 +11,7 @@ public sealed class ProductionService : BaseEntityService<Production>
     /// <summary>
     /// Initialize Production service with OData and error handling
     /// </summary>
-    public ProductionService(ODataService oDataService, ErrorService errorService)
+    public ProductionService(IODataService oDataService, IErrorService errorService)
         : base(oDataService, errorService, "Productions")
     {
     }

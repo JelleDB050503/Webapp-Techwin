@@ -18,6 +18,7 @@ using JoRPA.Blazor.Models;
 /// - No static references of data
 ///
 /// ODATA SUPPORT:
+
 /// - $filter - Server-side filtering
 /// - $orderby - Server-side sorting
 /// - $skip/$top - Pagination
@@ -35,7 +36,7 @@ using JoRPA.Blazor.Models;
 /// };
 /// var response = await oDataService.GetAsync("Sites", options);
 /// </summary>
-public sealed class ODataService
+public class ODataService : IODataService
 {
     private readonly HttpClientFactory _httpClientFactory;
     private readonly ErrorService _errorService;
@@ -103,12 +104,12 @@ public sealed class ODataService
     ///     var json = await response.Content.ReadAsAsync<ODataResponse<Site>>();
     /// }
     /// </summary>
-    public async Task<HttpResponseMessage?> GetAsync(
+    public async Task<HttpResponseMessage> GetAsync(
         string entitySet,
         ODataQueryOptions? options = null)
     {
         var url = BuildODataUrl(entitySet, options);
-        return await _httpClientFactory.GetWithRetryAsync(url);
+        return await _httpClientFactory.GetWithRetryAsync(url) ?? new HttpResponseMessage(System.Net.HttpStatusCode.InternalServerError);
     }
 
     /// <summary>
@@ -145,14 +146,14 @@ public sealed class ODataService
     /// MEMORY:
     /// - JsonContent disposed automatisch
     /// </summary>
-    public async Task<HttpResponseMessage?> PatchAsync<T>(
+    public async Task<HttpResponseMessage> PatchAsync<T>(
         string entitySet,
-        int id,
+        string id,
         T data)
     {
         var url = $"{_apiBaseUrl}/{_odataRoot}/{entitySet}({id})";
         var content = JsonContent.Create(data);
-        return await _httpClientFactory.PatchWithRetryAsync(url, content);
+        return await _httpClientFactory.PatchWithRetryAsync(url, content) ?? new HttpResponseMessage(System.Net.HttpStatusCode.InternalServerError);
     }
 
     /// <summary>
@@ -164,13 +165,13 @@ public sealed class ODataService
     ///
     /// RETURNS: Response met Location header (nieuwe ID)
     /// </summary>
-    public async Task<HttpResponseMessage?> PostAsync<T>(
+    public async Task<HttpResponseMessage> PostAsync<T>(
         string entitySet,
         T data)
     {
         var url = $"{_apiBaseUrl}/{_odataRoot}/{entitySet}";
         var content = JsonContent.Create(data);
-        return await _httpClientFactory.PostWithRetryAsync(url, content);
+        return await _httpClientFactory.PostWithRetryAsync(url, content) ?? new HttpResponseMessage(System.Net.HttpStatusCode.InternalServerError);
     }
 
     /// <summary>
@@ -179,12 +180,12 @@ public sealed class ODataService
     /// EXAMPLE:
     /// var response = await oDataService.DeleteAsync("Sites", 1);
     /// </summary>
-    public async Task<HttpResponseMessage?> DeleteAsync(
+    public async Task<HttpResponseMessage> DeleteAsync(
         string entitySet,
-        int id)
+        string id)
     {
         var url = $"{_apiBaseUrl}/{_odataRoot}/{entitySet}({id})";
-        return await _httpClientFactory.DeleteWithRetryAsync(url);
+        return await _httpClientFactory.DeleteWithRetryAsync(url) ?? new HttpResponseMessage(System.Net.HttpStatusCode.InternalServerError);
     }
 }
 
