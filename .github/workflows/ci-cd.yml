@@ -27,8 +27,6 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
-          cache: true
-          cache-dependency-path: '**/packages.lock.json'
 
       - name: Restore dependencies
         run: dotnet restore
@@ -154,4 +152,5 @@ jobs:
           name: publish-artifacts
           path: ./publish
           retention-days: 30
+
 
