@@ -54,6 +54,29 @@ public class UserService : BaseEntityService<User>
             return null;
         }
     }
+
+    public async Task<List<User>> GetAllUsersAsync()
+    {
+        try
+        {
+            var response = await ODataService.GetAsync(EntitySet);
+            if (response?.IsSuccessStatusCode == true)
+            {
+                var json = await response.Content.ReadAsAsync<ODataResponse<User>>();
+                return json?.Value ?? new List<User>();
+            }
+            if (response != null)
+            {
+                ErrorService.HandleError(ErrorService.CreateHttpError(response, "Fout bij ophalen gebruikers"));
+            }
+            return new List<User>();
+        }
+        catch (Exception ex)
+        {
+            ErrorService.HandleError(ErrorService.CreateExceptionError(ex, "Fout bij ophalen gebruikers"));
+            return new List<User>();
+        }
+    }
 }
 
 

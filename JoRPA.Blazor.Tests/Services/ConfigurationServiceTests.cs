@@ -42,7 +42,7 @@ public class ConfigurationServiceTests
     {
         // Arrange
         _mockUserService
-            .Setup(s => s.GetAllAsync(It.IsAny<ODataQueryOptions?>()))
+            .Setup(s => s.GetAllAsync())
             .ThrowsAsync(new Exception("Service error"));
 
         var service = new ConfigurationService(_mockUserService.Object);
@@ -61,11 +61,11 @@ public class ConfigurationServiceTests
         // Arrange
         var backendUsers = new List<User>
         {
-            new() { Id = "1", Name = "BackendUser", HasSetupPin = true }
+            new() { Id = "1", Name = "BackendUser", Initials = "BU", HasSetupPin = true, Roles = new List<string> { "Installer" } }
         };
 
         _mockUserService
-            .Setup(s => s.GetAllAsync(It.IsAny<ODataQueryOptions?>()))
+            .Setup(s => s.GetAllAsync())
             .ReturnsAsync(backendUsers);
 
         var service = new ConfigurationService(_mockUserService.Object);
@@ -102,7 +102,7 @@ public class ConfigurationServiceTests
     {
         // Arrange
         _mockArticleService
-            .Setup(s => s.GetAllAsync(It.IsAny<ODataQueryOptions?>()))
+            .Setup(s => s.GetAllAsync())
             .ThrowsAsync(new Exception("Service error"));
 
         var service = new ConfigurationService(null, _mockArticleService.Object);
@@ -135,4 +135,7 @@ public class ConfigurationServiceTests
 
     #endregion
 }
+
+
+
 

@@ -23,7 +23,7 @@ public class HttpClientExtensionsTests
     #region SafeGetAsync Tests
 
     [Fact]
-    public async Task SafeGetAsync_WithValidJson_ReturnsDeserialized Object()
+    public async Task SafeGetAsync_WithValidJson_ReturnsDeserializedObject()
     {
         // Arrange
         var mockHandler = new MockHttpMessageHandler(
