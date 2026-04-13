@@ -1,4 +1,6 @@
 name: CI/CD Pipeline
+# Workflow for building, testing, and publishing the JoRPA Blazor application
+
 
 on:
   push:
@@ -164,5 +166,6 @@ jobs:
           name: publish-artifacts
           path: ./publish
           retention-days: 30
+
 
 
