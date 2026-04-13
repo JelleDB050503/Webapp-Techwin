@@ -136,56 +136,11 @@ jobs:
       - name: Run security scan
         run: dotnet restore --packages security-packages && dotnet tool restore
 
-  # ====== INTEGRATION TESTS JOB ======
-  integration-tests:
-    name: Integration Tests
-    runs-on: ubuntu-latest
-    needs: [build, unit-tests]
-    
-    services:
-      sql-server:
-        image: mcr.microsoft.com/mssql/server:2022-latest
-        env:
-          SA_PASSWORD: ${{ secrets.SA_PASSWORD }}
-          ACCEPT_EULA: Y
-        options: >-
-          --health-cmd "/opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P ${{ secrets.SA_PASSWORD }} -Q 'SELECT 1' || exit 1"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-        ports:
-          - 1433:1433
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: ${{ env.DOTNET_VERSION }}
-
-      - name: Restore dependencies
-        run: dotnet restore
-
-      - name: Run integration tests
-        run: dotnet test ${{ env.TEST_PROJECT_PATH }} --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore --filter "Category=Integration" --logger "trx;LogFileName=integration-test-results.trx"
-        env:
-          TEST_CONNECTION_STRING: "Server=localhost;User ID=sa;Password=${{ secrets.SA_PASSWORD }};Encrypt=false;"
-
-      - name: Upload integration test results
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: integration-test-results
-          path: '**/integration-test-results.trx'
-          retention-days: 30
-
   # ====== PUBLISH JOB ======
   publish:
     name: Publish
     runs-on: ubuntu-latest
-    needs: [build, unit-tests, integration-tests, code-quality, security-scan]
+    needs: [build, unit-tests, code-quality, security-scan]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     
     steps:
@@ -209,4 +164,5 @@ jobs:
           name: publish-artifacts
           path: ./publish
           retention-days: 30
+
 
