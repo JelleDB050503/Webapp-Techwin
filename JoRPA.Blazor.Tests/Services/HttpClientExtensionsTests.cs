@@ -1,6 +1,7 @@
 using Moq;
 using Xunit;
 using JoRPA.Blazor.Services;
+using JoRPA.Blazor.Services.Interfaces;
 using System.Net;
 
 namespace JoRPA.Blazor.Tests.Services;
@@ -11,12 +12,12 @@ namespace JoRPA.Blazor.Tests.Services;
 /// </summary>
 public class HttpClientExtensionsTests
 {
-    private readonly Mock<ErrorService> _mockErrorService;
+    private readonly Mock<IErrorService> _mockErrorService;
     private readonly HttpClient _httpClient;
 
     public HttpClientExtensionsTests()
     {
-        _mockErrorService = new Mock<ErrorService>();
+        _mockErrorService = new Mock<IErrorService>();
         _httpClient = new HttpClient();
     }
 

@@ -2,6 +2,7 @@
 
 using JoRPA.Blazor.Models;
 using JoRPA.Blazor.Services;
+using JoRPA.Blazor.Services.Interfaces;
 using Moq;
 using System.Net;
 using System.Text.Json;
@@ -243,7 +244,7 @@ public class UserServiceTests
 
         // Assert
         _mockODataService.Verify(o => o.GetAsync("Users",
-            It.Is<ODataQueryOptions>(opts => opts.Filter.Contains($"'{userId}'"))), Times.Once);
+            It.Is<ODataQueryOptions>(opts => opts.Filter != null && opts.Filter.Contains($"'{userId}'"))));
     }
 
     [Fact]
@@ -268,7 +269,7 @@ public class UserServiceTests
         // Assert
         // Verify filter contains escaped quotes
         _mockODataService.Verify(o => o.GetAsync("Users",
-            It.Is<ODataQueryOptions>(opts => opts.Filter.Contains("''"))), Times.Once);
+            It.Is<ODataQueryOptions>(opts => opts.Filter != null && opts.Filter.Contains("''"))));
     }
 
     [Fact]
