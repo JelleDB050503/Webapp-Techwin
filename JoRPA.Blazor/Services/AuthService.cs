@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using JoRPA.Blazor.Models;
+using BCrypt.Net;
 
 namespace JoRPA.Blazor.Services;
 
@@ -101,35 +102,37 @@ public sealed class AuthService
             System.Diagnostics.Debug.WriteLine($"AuthService.VerifyPinAsync - UserId: {userId}, PIN: {plainPin}");
 
             // TEST MODE: Local verification for admin user
-            // Admin PIN: 1234 (SHA256 hash: 03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4)
+            // Admin PIN: 1234 (Bcrypt hash: $2a$11$i8d6fFRQKhI7zLUQfDh4Ce/1.7vc3dME9rXfPXHKvFJV2TcKFLIpm)
             if (userId == "0") // Admin user ID
             {
-                System.Diagnostics.Debug.WriteLine($"✓ Test mode: Verifying admin PIN locally");
+                System.Diagnostics.Debug.WriteLine($"✓ Test mode: Verifying admin PIN locally with Bcrypt");
 
-                // Calculate SHA256 hash of entered PIN
-                using (var sha256 = System.Security.Cryptography.SHA256.Create())
+                try
                 {
-                    var hashedBytes = sha256.ComputeHash(System.Text.Encoding.UTF8.GetBytes(plainPin));
-                    var hashedPin = System.Convert.ToHexString(hashedBytes).ToLower();
+                    // Admin PIN hash for "1234"
+                    string adminPinHash = "$2a$11$i8d6fFRQKhI7zLUQfDh4Ce/1.7vc3dME9rXfPXHKvFJV2TcKFLIpm";
 
                     System.Diagnostics.Debug.WriteLine($"  Entered PIN: '{plainPin}'");
-                    System.Diagnostics.Debug.WriteLine($"  Entered PIN hash: {hashedPin}");
                     System.Diagnostics.Debug.WriteLine($"  Expected PIN: '1234'");
-                    System.Diagnostics.Debug.WriteLine($"  Expected hash: 03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4");
 
-                    // Check if PIN matches admin PIN
-                    bool pinMatches = hashedPin == "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4";
+                    // Use Bcrypt to verify PIN against stored hash
+                    bool pinMatches = BCrypt.Net.BCrypt.Verify(plainPin, adminPinHash);
 
                     if (pinMatches)
                     {
-                        System.Diagnostics.Debug.WriteLine($"✓ Admin PIN verified successfully (local test mode)");
+                        System.Diagnostics.Debug.WriteLine($"✓ Admin PIN verified successfully with Bcrypt (local test mode)");
                         return true;
                     }
                     else
                     {
-                        System.Diagnostics.Debug.WriteLine($"✗ Admin PIN verification failed - hash mismatch");
+                        System.Diagnostics.Debug.WriteLine($"✗ Admin PIN verification failed - Bcrypt hash mismatch");
                         return false;
                     }
+                }
+                catch (Exception bcryptEx)
+                {
+                    System.Diagnostics.Debug.WriteLine($"✗ Bcrypt verification error: {bcryptEx.Message}");
+                    return false;
                 }
             }
 
