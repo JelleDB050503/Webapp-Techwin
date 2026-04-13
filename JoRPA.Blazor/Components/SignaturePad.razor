@@ -1,5 +1,6 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
+@inject ErrorService ErrorService
 
 @* SignaturePad-component
     Canvas-gebaseerde handtekeningtekening-component met muis- en aanraakondersteuning
@@ -54,7 +55,9 @@
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error initializing canvas: {ex.Message}");
+            // Handle errors through ErrorService for consistent error handling
+            var error = ErrorService?.CreateExceptionError(ex, "Failed to initialize signature canvas");
+            ErrorService?.HandleError(error!);
         }
     }
 

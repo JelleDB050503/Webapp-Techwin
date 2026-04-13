@@ -134,20 +134,19 @@ public sealed class AppState : IDisposable
     /// <summary>
     /// KRITIEKE METHOD: Laadt alles API data in cache na succesvol inloggen
     /// 
-    /// Flow:
-    /// 1. Set IsLoadingData = true (loading indicator tonen)
-    /// 2. Laad sites van API via SiteService.GetAllAsync()
-    /// <summary>
-    /// Laad cache met API data (Sites, Productions, Teams)
-    ///
     /// FLOW:
-    /// 1. Set IsLoadingData = true
+    /// 1. Set IsLoadingData = true (loading indicator tonen)
     /// 2. Laad sites van API via SiteService.GetAllAsync()
     /// 3. Laad producties van API via ProductionService.GetAllAsync()
     /// 4. Laad teams van API via TeamService.GetAllAsync()
     /// 5. Set IsLoadingData = false
     /// 6. Trigger OnDataUpdated event (UI refresh)
     /// 
+    /// FUTURE: Worksites will be derived from Sites/Productions join:
+    /// - Worksites represent specific production tasks at a site
+    /// - Future implementation should join Sites with Productions where Production.SiteId == Site.Id
+    /// - Add worksite validation logic as backend provides more detailed production data
+    ///
     /// Exception handling: Logt errors maar werkt door met lege data
     /// </summary>
     public async Task LoadApiDataAsync(

@@ -61,7 +61,7 @@
         <button class="keypad-btn" @onclick="() => AddPin9()">9</button>
 
         <button class="keypad-btn keypad-action" @onclick="ClearPin">C</button>
-        <button class="keypad-btn" @onclick="() => AddPin0()">0</button>
+        <button class="keypad-btn" @onclick='() => AddPinDigit("0")'>0</button>
         <button class="keypad-btn keypad-action keypad-delete" @onclick="DeleteLastDigit">⌫</button>
     </div>
 
@@ -74,9 +74,6 @@
     }
 </div>
 
-<div style="margin-top: 20px; padding: 10px; background-color: #d1ecf1; border-radius: 4px; color: #0c5460;">
-<strong>Test Mode:</strong> PIN verification enabled. PIN: 1234
-</div>
 </div>
 </section>
 @code {

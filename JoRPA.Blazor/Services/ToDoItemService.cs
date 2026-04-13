@@ -12,7 +12,7 @@ public sealed class ToDoItemService : BaseEntityService<ParameterProductionToDoI
     /// <summary>
     /// Initialize ToDoItem service with OData and error handling
     /// </summary>
-    public ToDoItemService(ODataService oDataService, ErrorService errorService)
+    public ToDoItemService(IODataService oDataService, ErrorService errorService)
         : base(oDataService, errorService, "ToDoItems")
     {
     }

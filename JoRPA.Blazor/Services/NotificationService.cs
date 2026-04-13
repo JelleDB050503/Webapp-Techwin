@@ -4,7 +4,7 @@ namespace JoRPA.Blazor.Services;
 /// Service voor het beheren van toast-meldingen in de hele applicatie
 /// Ondersteunt succes-, fout-, waarschuwings- en infomeldingstypes met configureerbare duur
 /// </summary>
-public sealed class NotificationService
+public class NotificationService
 {
     private readonly List<Notification> _notifications = [];
     public event Action? OnNotificationAdded;

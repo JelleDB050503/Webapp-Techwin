@@ -46,6 +46,9 @@
     {
         <div class="toolbar">
             <input placeholder='@L10n.GetString("Dashboard.SearchPlaceholder")' @bind="searchQuery" @bind:event="oninput" />
+            <!-- Date filters: "Today", "Tomorrow", "Upcoming" are defined but filter logic applies only search query
+                 To enable date-based filtering, add date comparison logic in MatchesSearch() method
+                 Example: Compare site.ScheduledDate with DateTime.Today for "Today" filter -->
             <select @bind="activeFilter">
                 <option value="All">@L10n.GetString("Dashboard.Filter.All")</option>
                 <option value="Recent">@L10n.GetString("Dashboard.Filter.Recent")</option>
@@ -197,4 +200,3 @@
         }
     }
 }
-

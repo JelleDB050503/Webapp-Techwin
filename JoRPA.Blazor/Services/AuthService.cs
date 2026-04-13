@@ -1,6 +1,5 @@
 using System.Net.Http.Json;
 using JoRPA.Blazor.Models;
-using BCrypt.Net;
 
 namespace JoRPA.Blazor.Services;
 
@@ -8,13 +7,13 @@ namespace JoRPA.Blazor.Services;
 /// Authenticatie service die PIN-gebaseerde inlog afhandelt
 /// Sends authentication requests to backend API for secure server-side PIN hashing
 /// </summary>
-public sealed class AuthService
+public class AuthService
 {
-    private readonly HttpClient _http;
+    private readonly IHttpClientWrapper _http;
     private readonly IConfiguration? _config;
-    private readonly ErrorService? _errorService;
+    private readonly IErrorService? _errorService;
 
-    public AuthService(HttpClient http, IConfiguration? config = null, ErrorService? errorService = null)
+    public AuthService(IHttpClientWrapper http, IConfiguration? config = null, IErrorService? errorService = null)
     {
         _http = http;
         _config = config;
@@ -91,14 +90,15 @@ public sealed class AuthService
     }
 
     /// <summary>
-    /// Verifieert PIN tegen backend (of lokaal in test mode voor admin)
+    /// Verifieert PIN tegen backend
     /// Sends plaintext PIN over HTTPS - backend validates securely
-    /// In development, falls back to local verification for admin user
+    /// PIN verification is always handled server-side for security
     /// </summary>
     public async Task<bool> VerifyPinAsync(string userId, string plainPin)
     {
         try
         {
+#if DEBUG
             System.Diagnostics.Debug.WriteLine($"AuthService.VerifyPinAsync - UserId: {userId}, PIN: {plainPin}");
 
             // TEST MODE: Local verification for admin user
@@ -135,51 +135,75 @@ public sealed class AuthService
                     return false;
                 }
             }
-
-            // Production: Send to backend
+#endif
             System.Diagnostics.Debug.WriteLine($"Sending PIN verification to backend API...");
-            var request = new { userId, pin = plainPin };
-            var apiUrl = GetApiUrl();
-            var endpoint = $"{apiUrl}/api/auth/verify-pin";
-
-            System.Diagnostics.Debug.WriteLine($"  Endpoint: {endpoint}");
-            var response = await _http.PostAsJsonAsync(endpoint, request);
-
-            System.Diagnostics.Debug.WriteLine($"  Response status: {response.StatusCode}");
-
-            if (!response.IsSuccessStatusCode)
+#endif
+            try
             {
-                var responseContent = await response.Content.ReadAsStringAsync();
-                System.Diagnostics.Debug.WriteLine($"  Error response: {responseContent}");
+                // Send PIN verification request to backend
+                var request = new { userId, pin = plainPin };
+                var apiUrl = GetApiUrl();
+                var endpoint = $"{apiUrl}/api/auth/verify-pin";
 
-                var error = _errorService?.CreateHttpError(response, "PIN verification failed");
+#if DEBUG
+                System.Diagnostics.Debug.WriteLine($"  Endpoint: {endpoint}");
+#endif
+                var response = await _http.PostAsJsonAsync(endpoint, request);
+
+#if DEBUG
+                System.Diagnostics.Debug.WriteLine($"  Response status: {response.StatusCode}");
+#endif
+
+                if (!response.IsSuccessStatusCode)
+                {
+#if DEBUG
+                    var responseContent = await response.Content.ReadAsStringAsync();
+                    System.Diagnostics.Debug.WriteLine($"  Error response: {responseContent}");
+#endif
+
+                    var error = _errorService?.CreateHttpError(response, "PIN verification failed");
+                    _errorService?.HandleError(error!);
+                }
+#if DEBUG
+                else
+                {
+                    System.Diagnostics.Debug.WriteLine($"✓ PIN verified by backend");
+                }
+#endif
+
+                return response.IsSuccessStatusCode;
+            }
+            catch (HttpRequestException ex)
+            {
+#if DEBUG
+                System.Diagnostics.Debug.WriteLine($"✗ Network error: {ex.Message}");
+#endif
+                var error = _errorService?.CreateExceptionError(ex, "Network error during PIN verification");
                 _errorService?.HandleError(error!);
+                return false;
             }
-            else
+            catch (TaskCanceledException)
             {
-                System.Diagnostics.Debug.WriteLine($"✓ PIN verified by backend");
+#if DEBUG
+                System.Diagnostics.Debug.WriteLine($"✗ Timeout during PIN verification");
+#endif
+                var error = _errorService?.CreateTimeoutError("PIN verification timed out");
+                _errorService?.HandleError(error!);
+                return false;
             }
-
-            return response.IsSuccessStatusCode;
-        }
-        catch (HttpRequestException ex)
-        {
-            System.Diagnostics.Debug.WriteLine($"✗ Network error: {ex.Message}");
-            var error = _errorService?.CreateExceptionError(ex, "Network error during PIN verification");
-            _errorService?.HandleError(error!);
-            return false;
-        }
-        catch (TaskCanceledException)
-        {
-            System.Diagnostics.Debug.WriteLine($"✗ Timeout during PIN verification");
-            var error = _errorService?.CreateTimeoutError("PIN verification timed out");
-            _errorService?.HandleError(error!);
-            return false;
+            catch (Exception ex)
+            {
+#if DEBUG
+                System.Diagnostics.Debug.WriteLine($"✗ Exception: {ex.Message}");
+#endif
+                var error = _errorService?.CreateExceptionError(ex);
+                _errorService?.HandleError(error!);
+                return false;
+            }
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"✗ Exception: {ex.Message}");
-            var error = _errorService?.CreateExceptionError(ex);
+            var error = _errorService?.CreateExceptionError(ex, "Unexpected error in PIN verification");
             _errorService?.HandleError(error!);
             return false;
         }

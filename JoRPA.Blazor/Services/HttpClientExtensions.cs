@@ -30,9 +30,9 @@ public static class HttpClientExtensions
 
             return await response.Content.ReadAsAsync<T>();
         }
-        catch (HttpRequestException ex)
+        catch (HttpRequestException)
         {
-            var error = errorService.CreateExceptionError(ex, errorMessage ?? "Network error occurred");
+            var error = errorService.CreateExceptionError(new Exception("Network error occurred"), errorMessage ?? "Network error occurred");
             errorService.HandleError(error);
             return default;
         }
@@ -42,9 +42,9 @@ public static class HttpClientExtensions
             errorService.HandleError(error);
             return default;
         }
-        catch (Exception ex)
+        catch (Exception exception)
         {
-            var error = errorService.CreateExceptionError(ex, errorMessage);
+            var error = errorService.CreateExceptionError(exception, errorMessage);
             errorService.HandleError(error);
             return default;
         }
@@ -73,9 +73,9 @@ public static class HttpClientExtensions
 
             return await response.Content.ReadAsAsync<T>();
         }
-        catch (HttpRequestException ex)
+        catch (HttpRequestException)
         {
-            var error = errorService.CreateExceptionError(ex, errorMessage ?? "Network error occurred");
+            var error = errorService.CreateExceptionError(new Exception("Network error occurred"), errorMessage ?? "Network error occurred");
             errorService.HandleError(error);
             return default;
         }
@@ -85,9 +85,9 @@ public static class HttpClientExtensions
             errorService.HandleError(error);
             return default;
         }
-        catch (Exception ex)
+        catch (Exception exception)
         {
-            var error = errorService.CreateExceptionError(ex, errorMessage);
+            var error = errorService.CreateExceptionError(exception, errorMessage);
             errorService.HandleError(error);
             return default;
         }
@@ -115,9 +115,9 @@ public static class HttpClientExtensions
 
             return true;
         }
-        catch (HttpRequestException ex)
+        catch (HttpRequestException)
         {
-            var error = errorService.CreateExceptionError(ex, errorMessage ?? "Network error occurred");
+            var error = errorService.CreateExceptionError(new Exception("Network error occurred"), errorMessage ?? "Network error occurred");
             errorService.HandleError(error);
             return false;
         }
@@ -127,9 +127,9 @@ public static class HttpClientExtensions
             errorService.HandleError(error);
             return false;
         }
-        catch (Exception ex)
+        catch (Exception exception)
         {
-            var error = errorService.CreateExceptionError(ex, errorMessage);
+            var error = errorService.CreateExceptionError(exception, errorMessage);
             errorService.HandleError(error);
             return false;
         }
@@ -163,9 +163,9 @@ public static class HttpClientExtensions
 
             return await response.Content.ReadAsAsync<T>();
         }
-        catch (HttpRequestException ex)
+        catch (HttpRequestException)
         {
-            var error = errorService.CreateExceptionError(ex, errorMessage ?? "Network error occurred");
+            var error = errorService.CreateExceptionError(new Exception("Network error occurred"), errorMessage ?? "Network error occurred");
             errorService.HandleError(error);
             return default;
         }
@@ -175,9 +175,9 @@ public static class HttpClientExtensions
             errorService.HandleError(error);
             return default;
         }
-        catch (Exception ex)
+        catch (Exception exception)
         {
-            var error = errorService.CreateExceptionError(ex, errorMessage);
+            var error = errorService.CreateExceptionError(exception, errorMessage);
             errorService.HandleError(error);
             return default;
         }

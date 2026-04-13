@@ -1,101 +1,46 @@
 ﻿namespace JoRPA.Blazor.Services;
-using System.Net.Http.Json;
 using JoRPA.Blazor.Models;
+using JoRPA.Blazor.Services.Base;
+
 /// <summary>
 /// Service for Site entity operations
+/// Inherits common CRUD operations from BaseEntityService
+/// Provides custom GetByIdAsync to load related reviews
 /// </summary>
-public sealed class SiteService
+public sealed class SiteService : BaseEntityService<Site>
 {
-    private readonly ODataService _oDataService;
-    private readonly ErrorService _errorService;
     private readonly ReviewService _reviewService;
-    private const string EntitySet = "Sites";
 
     public SiteService(
-        ODataService oDataService,
-        ErrorService errorService,
+        IODataService oDataService,
+        IErrorService errorService,
         ReviewService reviewService)
+        : base(oDataService, errorService, "Sites")
     {
-        _oDataService = oDataService;
-        _errorService = errorService;
         _reviewService = reviewService;
     }
+
     /// <summary>
-    /// Get all items
-    /// </summary>
-    public async Task<List<Site>?> GetAllAsync()
-    {
-        try
-        {
-            System.Diagnostics.Debug.WriteLine("SiteService.GetAllAsync() - Starting API request");
-
-            var response = await _oDataService.GetAsync(EntitySet);
-
-            if (response?.IsSuccessStatusCode == true)
-            {
-                try
-                {
-                    System.Diagnostics.Debug.WriteLine($"API Response Status: {response.StatusCode}");
-                    var responseContent = await response.Content.ReadAsStringAsync();
-                    System.Diagnostics.Debug.WriteLine($"API Response Body (first 500 chars): {responseContent.Substring(0, Math.Min(500, responseContent.Length))}");
-
-                    var json = await response.Content.ReadAsAsync<ODataResponse<Site>>();
-                    System.Diagnostics.Debug.WriteLine($"Deserialized {json?.Value?.Count ?? 0} sites");
-                    return json?.Value;
-                }
-                catch (Exception deserializeEx)
-                {
-                    System.Diagnostics.Debug.WriteLine($"Deserialization error: {deserializeEx.Message}");
-                    System.Diagnostics.Debug.WriteLine($"Stack trace: {deserializeEx.StackTrace}");
-                    _errorService.HandleError(_errorService.CreateExceptionError(deserializeEx, "Sites deserialisatie mislukt"));
-                    return null;
-                }
-            }
-
-            if (response != null)
-            {
-                var errorContent = await response.Content.ReadAsStringAsync();
-                System.Diagnostics.Debug.WriteLine($"API Error Response: {errorContent}");
-                _errorService.HandleError(_errorService.CreateHttpError(response, $"Site ophalen mislukt: {response.StatusCode}"));
-            }
-            return null;
-        }
-        catch (Exception ex)
-        {
-            System.Diagnostics.Debug.WriteLine($"SiteService.GetAllAsync() Exception: {ex.Message}");
-            System.Diagnostics.Debug.WriteLine($"Stack trace: {ex.StackTrace}");
-            _errorService.HandleError(_errorService.CreateExceptionError(ex, "Fout bij ophalen items"));
-            return null;
-        }
-    }
-    /// <summary>
-    /// Get item by ID with related data (Reviews loaded separately)
+    /// Get site by ID with related data (Reviews loaded separately)
     /// Uses filter query instead of GetByIdAsync to ensure backend compatibility
     /// </summary>
-    public async Task<Site?> GetByIdAsync(int id)
+    public override async Task<Site?> GetByIdAsync(int id)
     {
         try
         {
-            System.Diagnostics.Debug.WriteLine($"=== SiteService.GetByIdAsync({id}) ===");
-
             // Step 1: Fetch Site using filter query
-            System.Diagnostics.Debug.WriteLine($"Step 1: Fetching Site {id} using filter...");
-
             var options = new ODataQueryOptions
             {
                 Filter = $"Id eq {id}"
             };
 
-            var response = await _oDataService.GetAsync(EntitySet, options);
+            var response = await ODataService.GetAsync(EntitySet, options);
 
             if (response?.IsSuccessStatusCode != true)
             {
-                System.Diagnostics.Debug.WriteLine($"✗ Failed to load Site {id}: {response?.StatusCode}");
                 if (response != null)
                 {
-                    var errorContent = await response.Content.ReadAsStringAsync();
-                    System.Diagnostics.Debug.WriteLine($"Error: {errorContent}");
-                    _errorService.HandleError(_errorService.CreateHttpError(response, $"Site {id} niet gevonden"));
+                    ErrorService.HandleError(ErrorService.CreateHttpError(response, $"Site {id} niet gevonden"));
                 }
                 return null;
             }
@@ -106,54 +51,39 @@ public sealed class SiteService
 
             if (site == null)
             {
-                System.Diagnostics.Debug.WriteLine($"✗ Site {id} not found in response or deserialization failed");
-                _errorService.HandleError(_errorService.CreateHttpError(response, $"Site {id} niet gevonden"));
+                ErrorService.HandleError(ErrorService.CreateHttpError(response, $"Site {id} niet gevonden"));
                 return null;
             }
 
-            System.Diagnostics.Debug.WriteLine($"✓ Loaded Site {id}: {site.Name}");
-
-            // Step 2: If Reviews weren't included, load them all and use them regardless of SiteId
+            // Step 2: If Reviews weren't included, load them all
             if (site.Reviews == null || site.Reviews.Count == 0)
             {
-                System.Diagnostics.Debug.WriteLine($"Step 2: Site has no Reviews, attempting to load all Reviews...");
                 try
                 {
                     var allReviews = await _reviewService.GetAllAsync();
                     if (allReviews != null && allReviews.Count > 0)
                     {
-                        System.Diagnostics.Debug.WriteLine($"✓ Loaded {allReviews.Count} total reviews");
-
                         // For now, use ALL reviews (we'll filter later if needed)
                         // This will help us see if reviews are actually being loaded
-                        System.Diagnostics.Debug.WriteLine($"  Using ALL {allReviews.Count} reviews as items (no SiteId filter)");
                         site.Reviews = allReviews;
                     }
                     else
                     {
-                        System.Diagnostics.Debug.WriteLine($"⚠ No reviews found in backend");
                         site.Reviews = [];
                     }
                 }
-                catch (Exception reviewEx)
+                catch (Exception)
                 {
-                    System.Diagnostics.Debug.WriteLine($"⚠ Failed to load Reviews: {reviewEx.Message}");
+                    // Failed to load reviews - continue with empty list
                     site.Reviews = [];
                 }
             }
-            else
-            {
-                System.Diagnostics.Debug.WriteLine($"✓ Site already has {site.Reviews.Count} Reviews from API");
-            }
 
-            System.Diagnostics.Debug.WriteLine($"✓ SiteService.GetByIdAsync({id}) complete - returning Site with {site.Reviews?.Count ?? 0} reviews");
             return site;
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"✗ Exception in GetByIdAsync: {ex.Message}");
-            System.Diagnostics.Debug.WriteLine($"Stack trace: {ex.StackTrace}");
-            _errorService.HandleError(_errorService.CreateExceptionError(ex, $"Fout bij ophalen site {id}"));
+            ErrorService.HandleError(ErrorService.CreateExceptionError(ex, $"Fout bij ophalen site {id}"));
             return null;
         }
     }

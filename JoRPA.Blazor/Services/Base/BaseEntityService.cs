@@ -17,14 +17,14 @@ using JoRPA.Blazor.Models;
 /// <typeparam name="TEntity">Entity type (Production, Site, Customer, etc.)</typeparam>
 public abstract class BaseEntityService<TEntity> where TEntity : class
 {
-    protected readonly ODataService ODataService;
-    protected readonly ErrorService ErrorService;
+    protected readonly IODataService ODataService;
+    protected readonly IErrorService ErrorService;
     protected readonly string EntitySet;
 
     /// <summary>
     /// Initialize base service with OData service, error handling, and entity set name
     /// </summary>
-    protected BaseEntityService(ODataService oDataService, ErrorService errorService, string entitySet)
+    protected BaseEntityService(IODataService oDataService, IErrorService errorService, string entitySet)
     {
         ODataService = oDataService;
         ErrorService = errorService;
@@ -96,7 +96,7 @@ public abstract class BaseEntityService<TEntity> where TEntity : class
     {
         try
         {
-            var response = await ODataService.PatchAsync(EntitySet, id, entity);
+            var response = await ODataService.PatchAsync(EntitySet, id.ToString(), entity);
             if (response?.IsSuccessStatusCode == true)
                 return await response.Content.ReadAsAsync<TEntity>();
 
@@ -142,7 +142,7 @@ public abstract class BaseEntityService<TEntity> where TEntity : class
         }
     }
 
-    /// <summary>
+     /// <summary>
     /// Delete entity by ID
     /// Handles: HTTP calls, error handling
     /// </summary>
@@ -150,7 +150,7 @@ public abstract class BaseEntityService<TEntity> where TEntity : class
     {
         try
         {
-            var response = await ODataService.DeleteAsync(EntitySet, id);
+            var response = await ODataService.DeleteAsync(EntitySet, id.ToString());
             if (response?.IsSuccessStatusCode == true)
                 return true;
 

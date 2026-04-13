@@ -46,7 +46,7 @@ public enum ErrorType
 /// Gecentraliseerde error handling service
 /// Beheert error logging, display, en recovery
 /// </summary>
-public sealed class ErrorService
+public class ErrorService : IErrorService
 {
     private readonly NotificationService _notificationService;
     private readonly LocalizationService _localizationService;
