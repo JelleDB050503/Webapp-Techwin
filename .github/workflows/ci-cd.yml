@@ -1,12 +1,10 @@
 name: CI/CD Pipeline
-# Workflow for building, testing, and publishing the JoRPA Blazor application
-
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [main, develop]
   pull_request:
-    branches: [ main, develop ]
+    branches: [main, develop]
   workflow_dispatch:
 
 env:
@@ -16,11 +14,9 @@ env:
   TEST_PROJECT_PATH: 'JoRPA.Blazor.Tests'
 
 jobs:
-  # ====== BUILD JOB ======
   build:
     name: Build & Compile
     runs-on: ubuntu-latest
-    
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -48,12 +44,10 @@ jobs:
           path: '**/bin/Release'
           retention-days: 30
 
-  # ====== UNIT TESTS JOB ======
   unit-tests:
     name: Unit Tests
     runs-on: ubuntu-latest
     needs: build
-    
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -92,12 +86,10 @@ jobs:
           files: '**/test-results.trx'
           check_name: Unit Test Results
 
-  # ====== CODE QUALITY JOB ======
   code-quality:
     name: Code Quality Analysis
     runs-on: ubuntu-latest
     needs: build
-    
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -115,12 +107,10 @@ jobs:
       - name: Run code analysis
         run: dotnet build --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore /p:EnforceCodeStyleInBuild=true /p:EnableNETAnalyzers=true
 
-  # ====== SECURITY SCAN JOB ======
   security-scan:
     name: Security Scan
     runs-on: ubuntu-latest
     needs: build
-    
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -136,15 +126,13 @@ jobs:
         run: dotnet restore
 
       - name: Run security scan
-        run: dotnet restore --packages security-packages && dotnet tool restore
+        run: dotnet build --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore /p:TreatWarningsAsErrors=true
 
-  # ====== PUBLISH JOB ======
   publish:
     name: Publish
     runs-on: ubuntu-latest
     needs: [build, unit-tests, code-quality, security-scan]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -166,6 +154,4 @@ jobs:
           name: publish-artifacts
           path: ./publish
           retention-days: 30
-
-
 
