@@ -46,7 +46,7 @@ public class HttpService : IHttpService
 
             if (!response.IsSuccessStatusCode)
             {
-                var error = _errorService.CreateHttpError(response, errorMessage);
+                var error = _errorService.CreateHttpError(response, errorMessage ?? "Delete request failed");
                 _errorService.HandleError(error);
                 return false;
             }
@@ -55,19 +55,19 @@ public class HttpService : IHttpService
         }
         catch (HttpRequestException ex)
         {
-            var error = _errorService.CreateExceptionError(ex, errorMessage ?? "Network error occurred");
+            var error = _errorService.CreateExceptionError(ex, errorMessage ?? "Network error during delete");
             _errorService.HandleError(error);
             return false;
         }
         catch (TaskCanceledException)
         {
-            var error = _errorService.CreateTimeoutError(errorMessage ?? "Request timed out");
+            var error = _errorService.CreateTimeoutError(errorMessage ?? "Delete request timed out");
             _errorService.HandleError(error);
             return false;
         }
         catch (Exception ex)
         {
-            var error = _errorService.CreateExceptionError(ex, errorMessage);
+            var error = _errorService.CreateExceptionError(ex, errorMessage ?? "Delete failed");
             _errorService.HandleError(error);
             return false;
         }
@@ -100,7 +100,7 @@ public class HttpService : IHttpService
 
             if (!response.IsSuccessStatusCode)
             {
-                var error = _errorService.CreateHttpError(response, errorMessage);
+                var error = _errorService.CreateHttpError(response, errorMessage ?? "Request failed");
                 _errorService.HandleError(error);
                 return default;
             }
@@ -121,7 +121,7 @@ public class HttpService : IHttpService
         }
         catch (Exception ex)
         {
-            var error = _errorService.CreateExceptionError(ex, errorMessage);
+            var error = _errorService.CreateExceptionError(ex, errorMessage ?? "An error occurred");
             _errorService.HandleError(error);
             return default;
         }

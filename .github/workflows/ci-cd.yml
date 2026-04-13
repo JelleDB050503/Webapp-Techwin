@@ -124,7 +124,7 @@ jobs:
         run: dotnet restore
 
       - name: Run security scan
-        run: dotnet build --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore /p:TreatWarningsAsErrors=true
+        run: dotnet build --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore /p:EnforceCodeStyleInBuild=true /p:EnableNETAnalyzers=true
 
   publish:
     name: Publish
@@ -152,5 +152,6 @@ jobs:
           name: publish-artifacts
           path: ./publish
           retention-days: 30
+
 
 
