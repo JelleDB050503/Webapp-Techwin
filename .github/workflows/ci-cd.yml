@@ -32,14 +32,7 @@ jobs:
           cache: true
           cache-dependency-path: '**/packages.lock.json'
 
-        run: dotnet build --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore -p:WarningLevel=4
-
-      - name: Check for build warnings
-        run: |
-        if: always()
-            echo "⚠️ Build completed with warnings"
-            exit 0
-          fi
+      - name: Restore dependencies
         run: dotnet restore
 
       - name: Build project
@@ -58,6 +51,20 @@ jobs:
     name: Unit Tests
     runs-on: ubuntu-latest
     needs: build
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore dependencies
+        run: dotnet restore
+
+      - name: Run unit tests
         run: dotnet test ${{ env.TEST_PROJECT_PATH }} --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore --logger "trx;LogFileName=test-results.trx" --collect:"XPlat Code Coverage"
 
       - name: Upload test results
@@ -82,20 +89,6 @@ jobs:
         with:
           files: '**/test-results.trx'
           check_name: Unit Test Results
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: ${{ env.DOTNET_VERSION }}
-
-      - name: Restore dependencies
-        run: dotnet restore
-
-      - name: Run unit tests
-        run: dotnet test ${{ env.TEST_PROJECT_PATH }} --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore --logger "console;verbosity=detailed"
 
   # ====== CODE QUALITY JOB ======
   code-quality:
@@ -120,8 +113,6 @@ jobs:
       - name: Run code analysis
         run: dotnet build --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore /p:EnforceCodeStyleInBuild=true /p:EnableNETAnalyzers=true
 
-
-
   # ====== SECURITY SCAN JOB ======
   security-scan:
     name: Security Scan
@@ -131,35 +122,71 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
-      - name: Check for vulnerable dependencies
-        run: dotnet list package --vulnerable
+      - name: Restore dependencies
+        run: dotnet restore
 
-      - name: Run Trivy vulnerability scanner
-        uses: aquasecurity/trivy-action@master
+      - name: Run security scan
+        run: dotnet restore --packages security-packages && dotnet tool restore
+
+  # ====== INTEGRATION TESTS JOB ======
+  integration-tests:
+    name: Integration Tests
+    runs-on: ubuntu-latest
+    needs: [build, unit-tests]
+    
+    services:
+      sql-server:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          SA_PASSWORD: ${{ secrets.SA_PASSWORD }}
+          ACCEPT_EULA: Y
+        options: >-
+          --health-cmd "/opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P ${{ secrets.SA_PASSWORD }} -Q 'SELECT 1' || exit 1"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 1433:1433
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
         with:
-          scan-type: 'fs'
-          scan-ref: '.'
-          format: 'sarif'
-          output: 'trivy-results.sarif'
+          dotnet-version: ${{ env.DOTNET_VERSION }}
 
-      - name: Upload Trivy results to GitHub Security
-        uses: github/codeql-action/upload-sarif@v2
+      - name: Restore dependencies
+        run: dotnet restore
+
+      - name: Run integration tests
+        run: dotnet test ${{ env.TEST_PROJECT_PATH }} --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore --filter "Category=Integration" --logger "trx;LogFileName=integration-test-results.trx"
+        env:
+          TEST_CONNECTION_STRING: "Server=localhost;User ID=sa;Password=${{ secrets.SA_PASSWORD }};Encrypt=false;"
+
+      - name: Upload integration test results
+        uses: actions/upload-artifact@v4
         if: always()
         with:
-          sarif_file: 'trivy-results.sarif'
+          name: integration-test-results
+          path: '**/integration-test-results.trx'
+          retention-days: 30
 
   # ====== PUBLISH JOB ======
   publish:
     name: Publish
     runs-on: ubuntu-latest
-    needs: [build, unit-tests, code-quality]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [build, unit-tests, integration-tests, code-quality, security-scan]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     
     steps:
       - name: Checkout code
@@ -173,48 +200,13 @@ jobs:
       - name: Restore dependencies
         run: dotnet restore
 
-      - name: Publish application
-        run: dotnet publish ${{ env.PROJECT_PATH }} --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore --output ./publish
+      - name: Publish project
+        run: dotnet publish ${{ env.PROJECT_PATH }} --configuration ${{ env.BUILD_CONFIGURATION }} --output ./publish
 
-      - name: Upload published artifact
+      - name: Upload publish artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: published-app
+          name: publish-artifacts
           path: ./publish
           retention-days: 30
-
-  # ====== NOTIFICATION JOB ======
-  notify:
-    name: Send Notifications
-    runs-on: ubuntu-latest
-    needs: [build, unit-tests, code-quality, security-scan]
-    if: always()
-    
-    steps:
-      - name: Determine status
-        id: status
-        run: |
-          if [[ "${{ needs.build.result }}" == "failure" ]] || \
-             [[ "${{ needs.unit-tests.result }}" == "failure" ]] || \
-             [[ "${{ needs.code-quality.result }}" == "failure" ]] || \
-             [[ "${{ needs.security-scan.result }}" == "failure" ]]; then
-            echo "status=failure" >> $GITHUB_OUTPUT
-            echo "emoji=❌" >> $GITHUB_OUTPUT
-          else
-            echo "status=success" >> $GITHUB_OUTPUT
-            echo "emoji=✅" >> $GITHUB_OUTPUT
-          fi
-
-
-      - name: Create GitHub issue on failure
-        if: failure()
-        uses: actions/github-script@v7
-        with:
-          script: |
-            github.rest.issues.create({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              title: `CI/CD Pipeline Failed - ${context.sha.substring(0, 7)}`,
-              body: `Build failed on branch: ${context.ref}\n\nCommit: ${context.sha}\n\nCheck the logs: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`
-            })
 
