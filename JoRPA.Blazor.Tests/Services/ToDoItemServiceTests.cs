@@ -6,15 +6,12 @@ namespace JoRPA.Blazor.Tests.Services;
 /// <summary>
 /// Unit tests for ToDoItemService
 /// Tests to-do item management
+///
+/// TODO: Add meaningful tests when custom behavior is added beyond BaseEntityService
+/// For now, ToDoItemService inherits standard CRUD from BaseEntityService which is tested separately
 /// </summary>
 public class ToDoItemServiceTests
 {
-    [Fact]
-    public void ToDoItemService_IsValidService()
-    {
-        // Arrange & Act
-        // Assert
-        Assert.NotNull(typeof(ToDoItemService));
-    }
+    // Placeholder for future ToDoItemService-specific tests
 }
 

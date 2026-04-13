@@ -6,15 +6,11 @@ namespace JoRPA.Blazor.Tests.Services;
 /// <summary>
 /// Unit tests for PlanningService
 /// Tests planning management
+///
+/// TODO: Add meaningful tests when custom behavior is added beyond BaseEntityService
 /// </summary>
 public class PlanningServiceTests
 {
-    [Fact]
-    public void PlanningService_IsValidService()
-    {
-        // Arrange & Act
-        // Assert
-        Assert.NotNull(typeof(PlanningService));
-    }
+    // Placeholder for future PlanningService-specific tests
 }
 

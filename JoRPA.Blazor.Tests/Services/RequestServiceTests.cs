@@ -6,15 +6,11 @@ namespace JoRPA.Blazor.Tests.Services;
 /// <summary>
 /// Unit tests for RequestService
 /// Tests service request management
+///
+/// TODO: Add meaningful tests when custom behavior is added beyond BaseEntityService
 /// </summary>
 public class RequestServiceTests
 {
-    [Fact]
-    public void RequestService_IsValidService()
-    {
-        // Arrange & Act
-        // Assert
-        Assert.NotNull(typeof(RequestService));
-    }
+    // Placeholder for future RequestService-specific tests
 }
 
