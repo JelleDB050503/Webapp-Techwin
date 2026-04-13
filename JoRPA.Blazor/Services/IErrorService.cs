@@ -38,7 +38,7 @@ public interface IErrorService
     /// <summary>
     /// Create an HTTP response error
     /// </summary>
-    AppError CreateHttpError(HttpResponseMessage response, string context);
+    AppError CreateHttpError(HttpResponseMessage response, string? context = null);
 
     /// <summary>
     /// Create a validation error
