@@ -137,7 +137,6 @@ public class AuthService
             }
 #endif
             System.Diagnostics.Debug.WriteLine($"Sending PIN verification to backend API...");
-#endif
             try
             {
                 // Send PIN verification request to backend
