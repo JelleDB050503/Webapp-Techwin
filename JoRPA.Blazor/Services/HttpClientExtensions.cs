@@ -1,4 +1,5 @@
 using System.Net;
+using JoRPA.Blazor.Services.Interfaces;
 
 namespace JoRPA.Blazor.Services;
 
@@ -14,7 +15,7 @@ public static class HttpClientExtensions
     public static async Task<T?> SafeGetAsync<T>(
         this HttpClient http,
         string url,
-        ErrorService errorService,
+        IErrorService errorService,
         string? errorMessage = null)
     {
         try
@@ -142,7 +143,7 @@ public static class HttpClientExtensions
         this HttpClient http,
         string url,
         HttpContent content,
-        ErrorService errorService,
+        IErrorService errorService,
         string? errorMessage = null)
     {
         try
@@ -188,7 +189,7 @@ public static class HttpClientExtensions
     /// </summary>
     public static Task EnsureSuccessAsync(
         this HttpResponseMessage response,
-        ErrorService errorService,
+        IErrorService errorService,
         string? customMessage = null)
     {
         if (!response.IsSuccessStatusCode)

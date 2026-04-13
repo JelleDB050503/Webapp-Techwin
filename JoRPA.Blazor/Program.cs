@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using DevExpress.Blazor;
 using JoRPA.Blazor;
 using JoRPA.Blazor.Services;
+using JoRPA.Blazor.Services.Interfaces;
 
 /// <summary>
 /// Application Startup Configuration
@@ -92,8 +93,9 @@ builder.Services.AddScoped<RequestService>();           // Request entities
 builder.Services.AddScoped<TeamService>();              // Team entities
 builder.Services.AddScoped<PlanningService>();          // Planning entities
 builder.Services.AddScoped<ToDoItemService>();          // ToDoItem entities
-builder.Services.AddScoped<UserService>();              // User entities (replaces hardcoded ConfigurationService data)
-builder.Services.AddScoped<ArticleService>();           // Article entities (replaces hardcoded ConfigurationService data)
+builder.Services.AddScoped<IUserService, UserService>();              // User entities (replaces hardcoded ConfigurationService data)
+builder.Services.AddScoped<IArticleService,ArticleService>();
+builder.Services.AddScoped<IErrorService,ErrorService>(); // Article entities (replaces hardcoded ConfigurationService data)
 
 // Configuration service (uses UserService and ArticleService with fallback to hardcoded data)
 builder.Services.AddScoped(sp => new ConfigurationService(

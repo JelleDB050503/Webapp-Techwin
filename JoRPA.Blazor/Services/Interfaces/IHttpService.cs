@@ -1,4 +1,4 @@
-namespace JoRPA.Blazor.Services;
+namespace JoRPA.Blazor.Services.Interfaces;
 
 /// <summary>
 /// Interface for HTTP communication with error handling

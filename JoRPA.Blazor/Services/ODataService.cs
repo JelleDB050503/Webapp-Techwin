@@ -2,6 +2,7 @@ namespace JoRPA.Blazor.Services;
 
 using System.Net.Http.Json;
 using JoRPA.Blazor.Models;
+using JoRPA.Blazor.Services.Interfaces;
 
 /// <summary>
 /// Base OData Service - Foundation voor alle OData API communicatie

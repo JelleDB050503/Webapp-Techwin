@@ -2,6 +2,8 @@ using System.Net;
 
 namespace JoRPA.Blazor.Services;
 
+using JoRPA.Blazor.Services.Interfaces;
+
 /// <summary>
 /// Implements IHttpService with centralized error handling
 /// Eliminates code duplication by using a single error handling pipeline

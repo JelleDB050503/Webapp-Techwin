@@ -1,5 +1,6 @@
 using JoRPA.Blazor.Models;
 using JoRPA.Blazor.Services.Base;
+using JoRPA.Blazor.Services.Interfaces;
 
 namespace JoRPA.Blazor.Services;
 
@@ -11,7 +12,7 @@ namespace JoRPA.Blazor.Services;
 /// INTEGRATION STATUS: Fully integrated - replaces ConfigurationService hardcoded data
 /// Provides article search, filtering, and lookup functionality
 /// </summary>
-public class ArticleService : BaseEntityService<Article>
+public class ArticleService : BaseEntityService<Article>, IArticleService
 {
     /// <summary>
     /// Initialize Article service with OData and error handling
@@ -120,5 +121,20 @@ public class ArticleService : BaseEntityService<Article>
             return null;
         }
     }
-}
 
+    /// <summary>
+    /// Explicit implementation of IArticleService.UpdateAsync to satisfy interface contract
+    /// </summary>
+    Task<Article?> IArticleService.UpdateAsync(Article article)
+    {
+        return UpdateAsync(article);
+    }
+
+    /// <summary>
+    /// Explicit implementation of IArticleService.DeleteAsync to satisfy interface contract
+    /// </summary>
+    Task IArticleService.DeleteAsync(int id)
+    {
+        return DeleteAsync(id);
+    }
+}

@@ -150,6 +150,7 @@ public sealed class Worksite
 /// </summary>
 public sealed class Article
 {
+    public int Id { get; set; }
     public required string Code { get; init; }
     public required string Name { get; init; }
     public required string Unit { get; init; }

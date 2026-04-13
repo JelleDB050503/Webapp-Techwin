@@ -276,3 +276,4 @@ public sealed class ODataResponse<T>
     /// </summary>
     public List<T>? Value { get; set; } = [];
 }
+

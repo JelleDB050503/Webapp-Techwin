@@ -2,6 +2,8 @@ using System.Net;
 
 namespace JoRPA.Blazor.Services;
 
+using JoRPA.Blazor.Services.Interfaces;
+
 /// <summary>
 /// Gestructureerde error informatie met context
 /// </summary>

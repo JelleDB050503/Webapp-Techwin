@@ -1,4 +1,5 @@
 using JoRPA.Blazor.Models;
+using JoRPA.Blazor.Services.Interfaces;
 
 namespace JoRPA.Blazor.Services;
 
@@ -13,8 +14,8 @@ namespace JoRPA.Blazor.Services;
 /// </summary>
 public sealed class ConfigurationService
 {
-    private readonly UserService? _userService;
-    private readonly ArticleService? _articleService;
+    private readonly IUserService? _userService;
+    private readonly IArticleService? _articleService;
 
     /// <summary>
     /// Lokale gebruikers fallback data (voor development/testing)
@@ -41,7 +42,7 @@ public sealed class ConfigurationService
         new() { Code = "FOAM-001", Name = "Expanding foam", Unit = "pcs", Price = 7.20m }
     ];
 
-    public ConfigurationService(UserService? userService = null, ArticleService? articleService = null)
+    public ConfigurationService(IUserService? userService = null, IArticleService? articleService = null)
     {
         _userService = userService;
         _articleService = articleService;

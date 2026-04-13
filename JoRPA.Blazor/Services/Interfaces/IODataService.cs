@@ -1,4 +1,4 @@
-namespace JoRPA.Blazor.Services;
+namespace JoRPA.Blazor.Services.Interfaces;
 
 using JoRPA.Blazor.Models;
 

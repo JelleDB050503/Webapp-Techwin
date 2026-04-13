@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 env:
-  DOTNET_VERSION: '9.0.x'
+  DOTNET_VERSION: '10.0.x'
   BUILD_CONFIGURATION: 'Release'
   PROJECT_PATH: 'JoRPA.Blazor'
   TEST_PROJECT_PATH: 'JoRPA.Blazor.Tests'
@@ -30,6 +30,9 @@ jobs:
 
       - name: Restore dependencies
         run: dotnet restore
+
+      - name: Clean solution
+        run: dotnet clean
 
       - name: Build project
         run: dotnet build --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore
@@ -61,6 +64,9 @@ jobs:
 
       - name: Restore dependencies
         run: dotnet restore
+
+      - name: Clean solution
+        run: dotnet clean
 
       - name: Run unit tests
         run: dotnet test ${{ env.TEST_PROJECT_PATH }} --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore --logger "trx;LogFileName=test-results.trx" --collect:"XPlat Code Coverage"
@@ -106,6 +112,9 @@ jobs:
       - name: Restore dependencies
         run: dotnet restore
 
+      - name: Clean solution
+        run: dotnet clean
+
       - name: Run code analysis
         run: dotnet build --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore /p:EnforceCodeStyleInBuild=true /p:EnableNETAnalyzers=true
 
@@ -127,6 +136,9 @@ jobs:
       - name: Restore dependencies
         run: dotnet restore
 
+      - name: Clean solution
+        run: dotnet clean
+
       - name: Run security scan
         run: dotnet build --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore /p:EnforceCodeStyleInBuild=true /p:EnableNETAnalyzers=true
 
@@ -146,6 +158,9 @@ jobs:
 
       - name: Restore dependencies
         run: dotnet restore
+
+      - name: Clean solution
+        run: dotnet clean
 
       - name: Publish project
         run: dotnet publish ${{ env.PROJECT_PATH }} --configuration ${{ env.BUILD_CONFIGURATION }} --output ./publish

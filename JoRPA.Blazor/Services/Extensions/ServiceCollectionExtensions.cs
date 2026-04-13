@@ -2,6 +2,7 @@ namespace JoRPA.Blazor.Services.Extensions;
 
 using Microsoft.Extensions.DependencyInjection;
 using JoRPA.Blazor.Services;
+using JoRPA.Blazor.Services.Interfaces;
 
 /// <summary>
 /// Extension methods for IServiceCollection to register application services

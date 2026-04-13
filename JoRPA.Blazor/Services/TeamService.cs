@@ -1,6 +1,7 @@
 ﻿namespace JoRPA.Blazor.Services;
 using JoRPA.Blazor.Models;
 using JoRPA.Blazor.Services.Base;
+using JoRPA.Blazor.Services.Interfaces;
 
 /// <summary>
 /// Service for Team entity operations

@@ -1,6 +1,7 @@
 namespace JoRPA.Blazor.Services;
 
 using System.Net.Http.Json;
+using JoRPA.Blazor.Services.Interfaces;
 
 /// <summary>
 /// Wrapper around HttpClient to enable mocking in tests

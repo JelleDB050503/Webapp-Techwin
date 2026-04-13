@@ -1,7 +1,6 @@
 using System.Net.Http.Json;
 using JoRPA.Blazor.Models;
-
-namespace JoRPA.Blazor.Services;
+using JoRPA.Blazor.Services.Interfaces;
 
 /// <summary>
 /// Authenticatie service die PIN-gebaseerde inlog afhandelt

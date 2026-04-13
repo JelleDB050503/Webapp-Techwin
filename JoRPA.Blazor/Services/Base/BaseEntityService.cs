@@ -2,6 +2,7 @@ namespace JoRPA.Blazor.Services.Base;
 
 using System.Net.Http.Json;
 using JoRPA.Blazor.Models;
+using JoRPA.Blazor.Services.Interfaces;
 
 /// <summary>
 /// Generic base service for common CRUD operations on OData entities
@@ -92,11 +93,18 @@ public abstract class BaseEntityService<TEntity> where TEntity : class
     /// Update entity (PATCH - partial update)
     /// Handles: HTTP calls, error handling, response deserialization
     /// </summary>
-    public virtual async Task<TEntity?> UpdateAsync(int id, TEntity entity)
+    public virtual async Task<TEntity?> UpdateAsync(TEntity entity)
     {
         try
         {
-            var response = await ODataService.PatchAsync(EntitySet, id.ToString(), entity);
+            // Extract ID from entity using reflection
+            var idProperty = entity.GetType().GetProperty("Id");
+            if (idProperty == null)
+                throw new InvalidOperationException($"{typeof(TEntity).Name} does not have an Id property");
+
+            var id = idProperty.GetValue(entity)?.ToString() ?? throw new InvalidOperationException("Entity Id is null");
+
+            var response = await ODataService.PatchAsync(EntitySet, id, entity);
             if (response?.IsSuccessStatusCode == true)
                 return await response.Content.ReadAsAsync<TEntity>();
 
@@ -142,30 +150,28 @@ public abstract class BaseEntityService<TEntity> where TEntity : class
         }
     }
 
-     /// <summary>
+    /// <summary>
     /// Delete entity by ID
     /// Handles: HTTP calls, error handling
     /// </summary>
-    public virtual async Task<bool> DeleteAsync(int id)
+    public virtual async Task DeleteAsync(int id)
     {
         try
         {
             var response = await ODataService.DeleteAsync(EntitySet, id.ToString());
             if (response?.IsSuccessStatusCode == true)
-                return true;
+                return;
 
             if (response != null)
             {
                 var errorMessage = $"{typeof(TEntity).Name} verwijderen mislukt";
                 ErrorService.HandleError(ErrorService.CreateHttpError(response, errorMessage));
             }
-            return false;
         }
         catch (Exception ex)
         {
             var errorMessage = $"Fout bij verwijderen {typeof(TEntity).Name}";
             ErrorService.HandleError(ErrorService.CreateExceptionError(ex, errorMessage));
-            return false;
         }
     }
 }

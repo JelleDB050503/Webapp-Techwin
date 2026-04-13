@@ -1,5 +1,6 @@
 using JoRPA.Blazor.Models;
 using JoRPA.Blazor.Services.Base;
+using JoRPA.Blazor.Services.Interfaces;
 
 namespace JoRPA.Blazor.Services;
 
@@ -14,7 +15,7 @@ namespace JoRPA.Blazor.Services;
 /// Full authentication flow integration is handled by AuthService.
 /// Update RoleSelection page to use this service instead of ConfigurationService for user lists.
 /// </summary>
-public class UserService : BaseEntityService<User>
+public class UserService : BaseEntityService<User>, IUserService
 {
     /// <summary>
     /// Initialize User service with OData and error handling
@@ -77,6 +78,20 @@ public class UserService : BaseEntityService<User>
             return new List<User>();
         }
     }
+
+    /// <summary>
+    /// Explicit implementation of IUserService.UpdateAsync to satisfy interface contract
+    /// </summary>
+    Task<User?> IUserService.UpdateAsync(User user)
+    {
+        return UpdateAsync(user);
+    }
+
+    /// <summary>
+    /// Explicit implementation of IUserService.DeleteAsync to satisfy interface contract
+    /// </summary>
+    Task IUserService.DeleteAsync(int id)
+    {
+        return DeleteAsync(id);
+    }
 }
-
-

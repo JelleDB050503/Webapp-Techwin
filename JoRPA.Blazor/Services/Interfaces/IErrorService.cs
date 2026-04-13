@@ -1,4 +1,4 @@
-namespace JoRPA.Blazor.Services;
+namespace JoRPA.Blazor.Services.Interfaces;
 
 /// <summary>
 /// Interface for error handling service - enables mocking in tests
