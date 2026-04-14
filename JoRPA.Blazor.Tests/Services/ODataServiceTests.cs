@@ -12,7 +12,7 @@ namespace JoRPA.Blazor.Tests.Services;
 
 public class ODataServiceTests
 {
-    private readonly Mock<HttpClient> _mockHttpClient;
+    private readonly Mock<HttpClientFactory> _mockHttpClientFactory;
     private readonly Mock<NotificationService> _mockNotificationService;
     private readonly Mock<LocalizationService> _mockLocalizationService;
     private readonly Mock<IConfiguration> _mockConfiguration;
@@ -20,7 +20,6 @@ public class ODataServiceTests
 
     public ODataServiceTests()
     {
-        _mockHttpClient = new Mock<HttpClient>(MockBehavior.Loose);
         _mockNotificationService = new Mock<NotificationService>(MockBehavior.Loose);
         _mockLocalizationService = new Mock<LocalizationService>(MockBehavior.Loose);
         _mockConfiguration = new Mock<IConfiguration>(MockBehavior.Loose);
@@ -32,12 +31,13 @@ public class ODataServiceTests
             _mockNotificationService.Object,
             _mockLocalizationService.Object);
 
-        var httpClientFactory = new HttpClientFactory(
-            _mockHttpClient.Object,
-            errorService,
-            _mockLocalizationService.Object);
+        // Create a mock HttpClientFactory with protected members
+        _mockHttpClientFactory = new Mock<HttpClientFactory>(new HttpClient(), errorService, _mockLocalizationService.Object)
+        {
+            CallBase = true
+        };
 
-        _service = new ODataService(httpClientFactory, errorService, _mockConfiguration.Object);
+        _service = new ODataService(_mockHttpClientFactory.Object, errorService, _mockConfiguration.Object);
     }
 
     [Fact]
@@ -48,6 +48,9 @@ public class ODataServiceTests
         {
             Content = new StringContent(JsonSerializer.Serialize(expectedContent), System.Text.Encoding.UTF8, new MediaTypeHeaderValue("application/json"))
         };
+
+        _mockHttpClientFactory.Setup(h => h.GetWithRetryAsync(It.IsAny<string>(), It.IsAny<int>()))
+            .ReturnsAsync(response);
 
         var result = await _service.GetAsync("Sites");
         Assert.NotNull(result);
@@ -62,6 +65,9 @@ public class ODataServiceTests
             Content = new StringContent(JsonSerializer.Serialize(new { value = new List<object>() }), System.Text.Encoding.UTF8, new MediaTypeHeaderValue("application/json"))
         };
 
+        _mockHttpClientFactory.Setup(h => h.GetWithRetryAsync(It.IsAny<string>(), It.IsAny<int>()))
+            .ReturnsAsync(response);
+
         var result = await _service.GetAsync("Sites", options);
         Assert.NotNull(result);
     }
@@ -75,6 +81,9 @@ public class ODataServiceTests
             Content = new StringContent(JsonSerializer.Serialize(expectedSite), System.Text.Encoding.UTF8, new MediaTypeHeaderValue("application/json"))
         };
 
+        _mockHttpClientFactory.Setup(h => h.GetWithRetryAsync(It.IsAny<string>(), It.IsAny<int>()))
+            .ReturnsAsync(response);
+
         var result = await _service.GetByIdAsync("Sites", 1);
         Assert.NotNull(result);
     }
@@ -87,6 +96,9 @@ public class ODataServiceTests
         {
             Content = new StringContent(JsonSerializer.Serialize(new { id = 1, name = "New Site" }), System.Text.Encoding.UTF8, new MediaTypeHeaderValue("application/json"))
         };
+
+        _mockHttpClientFactory.Setup(h => h.PostWithRetryAsync(It.IsAny<string>(), It.IsAny<HttpContent>(), It.IsAny<int>()))
+            .ReturnsAsync(response);
 
         var result = await _service.PostAsync("Sites", newSite);
         Assert.NotNull(result);

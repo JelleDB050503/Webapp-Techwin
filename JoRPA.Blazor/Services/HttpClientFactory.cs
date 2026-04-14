@@ -30,7 +30,7 @@ public class HttpClientFactory
     /// <summary>
     /// Voert een GET-aanvraag uit met retry-logica
     /// </summary>
-    public async Task<HttpResponseMessage?> GetWithRetryAsync(
+    public virtual async Task<HttpResponseMessage?> GetWithRetryAsync(
         string url,
         int maxRetries = MaxRetries)
     {
@@ -40,7 +40,7 @@ public class HttpClientFactory
     /// <summary>
     /// Voert een POST-aanvraag uit met retry-logica
     /// </summary>
-    public async Task<HttpResponseMessage?> PostWithRetryAsync(
+    public virtual async Task<HttpResponseMessage?> PostWithRetryAsync(
         string url,
         HttpContent content,
         int maxRetries = MaxRetries)
@@ -51,7 +51,7 @@ public class HttpClientFactory
     /// <summary>
     /// Voert een DELETE-aanvraag uit met retry-logica
     /// </summary>
-    public async Task<HttpResponseMessage?> DeleteWithRetryAsync(
+    public virtual async Task<HttpResponseMessage?> DeleteWithRetryAsync(
         string url,
         int maxRetries = MaxRetries)
     {
@@ -61,7 +61,7 @@ public class HttpClientFactory
     /// <summary>
     /// Voert een PATCH-aanvraag uit met retry-logica
     /// </summary>
-    public async Task<HttpResponseMessage?> PatchWithRetryAsync(
+    public virtual async Task<HttpResponseMessage?> PatchWithRetryAsync(
         string url,
         HttpContent content,
         int maxRetries = MaxRetries)
