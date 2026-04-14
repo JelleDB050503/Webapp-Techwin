@@ -8,7 +8,7 @@ using JoRPA.Blazor.Services.Interfaces;
 /// Inherits common CRUD operations from BaseEntityService
 /// Provides custom GetBySiteIdAsync for filtering reviews by site
 /// </summary>
-public sealed class ReviewService : BaseEntityService<Review>
+public class ReviewService : BaseEntityService<Review>
 {
     /// <summary>
     /// Initialize Review service with OData and error handling

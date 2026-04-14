@@ -3,7 +3,7 @@ namespace JoRPA.Blazor.Services;
 /// <summary>
 /// Factory voor HttpClient-configuratie met retry en timeout-afhandeling
 /// </summary>
-public sealed class HttpClientFactory
+public class HttpClientFactory
 {
     private readonly HttpClient _httpClient;
     private readonly ErrorService _errorService;

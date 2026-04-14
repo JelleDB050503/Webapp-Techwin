@@ -12,21 +12,32 @@ namespace JoRPA.Blazor.Tests.Services;
 
 public class ODataServiceTests
 {
-    private readonly Mock<HttpClientFactory> _mockHttpClientFactory;
-    private readonly Mock<ErrorService> _mockErrorService;
+    private readonly Mock<HttpClient> _mockHttpClient;
+    private readonly Mock<NotificationService> _mockNotificationService;
+    private readonly Mock<LocalizationService> _mockLocalizationService;
     private readonly Mock<IConfiguration> _mockConfiguration;
     private readonly ODataService _service;
 
     public ODataServiceTests()
     {
-        _mockHttpClientFactory = new Mock<HttpClientFactory>(MockBehavior.Loose);
-        _mockErrorService = new Mock<ErrorService>(MockBehavior.Loose);
+        _mockHttpClient = new Mock<HttpClient>(MockBehavior.Loose);
+        _mockNotificationService = new Mock<NotificationService>(MockBehavior.Loose);
+        _mockLocalizationService = new Mock<LocalizationService>(MockBehavior.Loose);
         _mockConfiguration = new Mock<IConfiguration>(MockBehavior.Loose);
 
         _mockConfiguration.Setup(c => c["ApiSettings:BaseUrl"]).Returns("http://localhost:8000");
         _mockConfiguration.Setup(c => c["ApiSettings:ODataRoot"]).Returns("OData");
 
-        _service = new ODataService(_mockHttpClientFactory.Object, _mockErrorService.Object, _mockConfiguration.Object);
+        var errorService = new ErrorService(
+            _mockNotificationService.Object,
+            _mockLocalizationService.Object);
+
+        var httpClientFactory = new HttpClientFactory(
+            _mockHttpClient.Object,
+            errorService,
+            _mockLocalizationService.Object);
+
+        _service = new ODataService(httpClientFactory, errorService, _mockConfiguration.Object);
     }
 
     [Fact]
