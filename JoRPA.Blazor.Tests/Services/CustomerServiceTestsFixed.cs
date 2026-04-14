@@ -9,13 +9,13 @@ using System.Text.Json;
 
 namespace JoRPA.Blazor.Tests.Services;
 
-public class CustomerServiceTests
+public class CustomerServiceTestsFixed
 {
     private readonly Mock<IODataService> _mockODataService;
     private readonly Mock<IErrorService> _mockErrorService;
     private readonly CustomerService _service;
 
-    public CustomerServiceTests()
+    public CustomerServiceTestsFixed()
     {
         _mockODataService = new Mock<IODataService>(MockBehavior.Loose);
         _mockErrorService = new Mock<IErrorService>(MockBehavior.Loose);
