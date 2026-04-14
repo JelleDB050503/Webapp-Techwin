@@ -40,7 +40,7 @@ public class ReviewServiceTests
             Content = new StringContent(
                 JsonSerializer.Serialize(JsonSerializer.Serialize(new JoRPA.Blazor.Models.ODataResponse<Review> { Value = reviews }),
                 System.Text.Encoding.UTF8,
-                "application/json")
+                "application/json"))
         };
 
         _mockODataService.Setup(o => o.GetAsync("Reviews", null))
@@ -65,7 +65,7 @@ public class ReviewServiceTests
             Content = new StringContent(
                 JsonSerializer.Serialize(JsonSerializer.Serialize(review),
                 System.Text.Encoding.UTF8,
-                "application/json")
+                "application/json"))
         };
 
         _mockODataService.Setup(o => o.GetByIdAsync("Reviews", 1, null))

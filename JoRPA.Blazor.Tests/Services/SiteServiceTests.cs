@@ -42,7 +42,7 @@ public class SiteServiceTests
             Content = new StringContent(
                 JsonSerializer.Serialize(JsonSerializer.Serialize(new JoRPA.Blazor.Models.ODataResponse<Site> { Value = sites }),
                 System.Text.Encoding.UTF8,
-                "application/json")
+                "application/json"))
         };
 
         _mockODataService.Setup(o => o.GetAsync("Sites", null))
@@ -67,7 +67,7 @@ public class SiteServiceTests
             Content = new StringContent(
                 JsonSerializer.Serialize(JsonSerializer.Serialize(new JoRPA.Blazor.Models.ODataResponse<Site> { Value = new List<Site> { site } }),
                 System.Text.Encoding.UTF8,
-                "application/json")
+                "application/json"))
         };
 
         _mockODataService.Setup(o => o.GetAsync("Sites", It.IsAny<ODataQueryOptions>()))

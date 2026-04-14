@@ -36,6 +36,7 @@ public class CustomerServiceTests
             Content = new StringContent(
                 JsonSerializer.Serialize(new JoRPA.Blazor.Models.ODataResponse<Customer> { Value = customers }),
                 System.Text.Encoding.UTF8,
+
                 new MediaTypeHeaderValue("application/json"))
         };
 
