@@ -12,7 +12,7 @@ public sealed class TeamService : BaseEntityService<Team>
     /// <summary>
     /// Initialize Team service with OData and error handling
     /// </summary>
-    public TeamService(ODataService oDataService, ErrorService errorService)
+    public TeamService(IODataService oDataService, IErrorService errorService)
         : base(oDataService, errorService, "Teams")
     {
     }

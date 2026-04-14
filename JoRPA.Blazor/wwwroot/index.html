@@ -38,6 +38,20 @@
         <a href="." class="reload">Reload</a>
         <span class="dismiss">🗙</span>
     </div>
+
+    <script>
+        // Global error logging for debugging
+        window.addEventListener('error', function(e) {
+            console.error('Global Error:', e.error);
+        });
+        window.addEventListener('unhandledrejection', function(e) {
+            console.error('Unhandled Promise Rejection:', e.reason);
+        });
+
+        // Blazor module loading configuration
+        window.Module = {};
+    </script>
+
     <script src="js/loading.js"></script>
     <script src="_framework/blazor.webassembly.js"></script>
     <script src="js/camera.js"></script>

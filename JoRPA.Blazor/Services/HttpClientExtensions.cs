@@ -4,13 +4,48 @@ using JoRPA.Blazor.Services.Interfaces;
 namespace JoRPA.Blazor.Services;
 
 /// <summary>
-/// Extension methods voor HttpClient error handling
-/// Biedt hulpmethodes voor het verwerken van HTTP responses
+/// Extensiemethoden voor HttpClient-foutafhandeling
+/// Biedt hulpmethodes voor het verwerken van HTTP-antwoorden
 /// </summary>
 public static class HttpClientExtensions
 {
     /// <summary>
-    /// Generic GET met error handling
+    /// Generieke handler voor HTTP-aanvraagfouten
+    /// Centraliseert uitzonderingsafhandeling om codeverdubbeling te verminderen
+    /// </summary>
+    private static T? HandleRequestError<T>(
+        Exception exception,
+        IErrorService errorService,
+        string? errorMessage = null)
+    {
+        switch (exception)
+        {
+            case HttpRequestException:
+                var networkError = errorService.CreateExceptionError(
+                    new Exception("Netwerkfout opgetreden"),
+                    errorMessage ?? "Netwerkfout opgetreden");
+                errorService.HandleError(networkError);
+                break;
+
+            case TaskCanceledException:
+                var timeoutError = errorService.CreateTimeoutError(
+                    errorMessage ?? "Aanvraag time-out");
+                errorService.HandleError(timeoutError);
+                break;
+
+            default:
+                var generalError = errorService.CreateExceptionError(
+                    exception,
+                    errorMessage);
+                errorService.HandleError(generalError);
+                break;
+        }
+
+        return default;
+    }
+
+    /// <summary>
+    /// Generieke GET met foutafhandeling
     /// </summary>
     public static async Task<T?> SafeGetAsync<T>(
         this HttpClient http,
@@ -33,13 +68,13 @@ public static class HttpClientExtensions
         }
         catch (HttpRequestException)
         {
-            var error = errorService.CreateExceptionError(new Exception("Network error occurred"), errorMessage ?? "Network error occurred");
+            var error = errorService.CreateExceptionError(new Exception("Netwerkfout opgetreden"), errorMessage ?? "Netwerkfout opgetreden");
             errorService.HandleError(error);
             return default;
         }
         catch (TaskCanceledException)
         {
-            var error = errorService.CreateTimeoutError(errorMessage ?? "Request timed out");
+            var error = errorService.CreateTimeoutError(errorMessage ?? "Aanvraag time-out");
             errorService.HandleError(error);
             return default;
         }
@@ -52,7 +87,7 @@ public static class HttpClientExtensions
     }
 
     /// <summary>
-    /// Generic POST met error handling
+    /// Generieke POST met foutafhandeling
     /// </summary>
     public static async Task<T?> SafePostAsync<T>(
         this HttpClient http,
@@ -76,13 +111,13 @@ public static class HttpClientExtensions
         }
         catch (HttpRequestException)
         {
-            var error = errorService.CreateExceptionError(new Exception("Network error occurred"), errorMessage ?? "Network error occurred");
+            var error = errorService.CreateExceptionError(new Exception("Netwerkfout opgetreden"), errorMessage ?? "Netwerkfout opgetreden");
             errorService.HandleError(error);
             return default;
         }
         catch (TaskCanceledException)
         {
-            var error = errorService.CreateTimeoutError(errorMessage ?? "Request timed out");
+            var error = errorService.CreateTimeoutError(errorMessage ?? "Aanvraag time-out");
             errorService.HandleError(error);
             return default;
         }
@@ -95,7 +130,7 @@ public static class HttpClientExtensions
     }
 
     /// <summary>
-    /// Generic DELETE met error handling
+    /// Generieke DELETE met foutafhandeling
     /// </summary>
     public static async Task<bool> SafeDeleteAsync(
         this HttpClient http,
@@ -118,13 +153,13 @@ public static class HttpClientExtensions
         }
         catch (HttpRequestException)
         {
-            var error = errorService.CreateExceptionError(new Exception("Network error occurred"), errorMessage ?? "Network error occurred");
+            var error = errorService.CreateExceptionError(new Exception("Netwerkfout opgetreden"), errorMessage ?? "Netwerkfout opgetreden");
             errorService.HandleError(error);
             return false;
         }
         catch (TaskCanceledException)
         {
-            var error = errorService.CreateTimeoutError(errorMessage ?? "Request timed out");
+            var error = errorService.CreateTimeoutError(errorMessage ?? "Aanvraag time-out");
             errorService.HandleError(error);
             return false;
         }
@@ -137,7 +172,7 @@ public static class HttpClientExtensions
     }
 
     /// <summary>
-    /// Generic PATCH met error handling
+    /// Generieke PATCH met foutafhandeling
     /// </summary>
     public static async Task<T?> SafePatchAsync<T>(
         this HttpClient http,
@@ -164,28 +199,14 @@ public static class HttpClientExtensions
 
             return await response.Content.ReadAsAsync<T>();
         }
-        catch (HttpRequestException)
+        catch (Exception ex)
         {
-            var error = errorService.CreateExceptionError(new Exception("Network error occurred"), errorMessage ?? "Network error occurred");
-            errorService.HandleError(error);
-            return default;
-        }
-        catch (TaskCanceledException)
-        {
-            var error = errorService.CreateTimeoutError(errorMessage ?? "Request timed out");
-            errorService.HandleError(error);
-            return default;
-        }
-        catch (Exception exception)
-        {
-            var error = errorService.CreateExceptionError(exception, errorMessage);
-            errorService.HandleError(error);
-            return default;
+            return HandleRequestError<T>(ex, errorService, errorMessage);
         }
     }
 
     /// <summary>
-    /// Check of response succesvol is, anders throw AppException
+    /// Controleer of antwoord geslaagd is, anders throw AppException
     /// </summary>
     public static Task EnsureSuccessAsync(
         this HttpResponseMessage response,
@@ -202,7 +223,7 @@ public static class HttpClientExtensions
     }
 
     /// <summary>
-    /// Get response content als JSON
+    /// Antwoordinhoud als JSON
     /// </summary>
     public static async Task<T?> ReadAsAsync<T>(this HttpContent content)
     {
@@ -217,7 +238,7 @@ public static class HttpClientExtensions
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"JSON deserialization error: {ex.Message}");
+            System.Diagnostics.Debug.WriteLine($"JSON-deserialisatiefout: {ex.Message}");
             return default;
         }
     }

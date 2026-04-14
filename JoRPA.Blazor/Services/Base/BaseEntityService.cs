@@ -5,17 +5,17 @@ using JoRPA.Blazor.Models;
 using JoRPA.Blazor.Services.Interfaces;
 
 /// <summary>
-/// Generic base service for common CRUD operations on OData entities
-/// Eliminates code duplication across entity-specific services
+/// Generieke basisservice voor algemene CRUD-operaties op OData-entiteiten
+/// Elimineert codeverdubbeling in entiteit-specifieke services
 ///
-/// USAGE:
+/// GEBRUIK:
 /// public sealed class ProductionService : BaseEntityService&lt;Production&gt;
 /// {
 ///     public ProductionService(ODataService oDataService, ErrorService errorService)
 ///         : base(oDataService, errorService, "Productions") { }
 /// }
 /// </summary>
-/// <typeparam name="TEntity">Entity type (Production, Site, Customer, etc.)</typeparam>
+/// <typeparam name="TEntity">Entiteitstype (Production, Site, Customer, enzovoort)</typeparam>
 public abstract class BaseEntityService<TEntity> where TEntity : class
 {
     protected readonly IODataService ODataService;
@@ -23,7 +23,7 @@ public abstract class BaseEntityService<TEntity> where TEntity : class
     protected readonly string EntitySet;
 
     /// <summary>
-    /// Initialize base service with OData service, error handling, and entity set name
+    /// Initialiseer basisservice met OData-service, foutafhandeling en entiteitssetname
     /// </summary>
     protected BaseEntityService(IODataService oDataService, IErrorService errorService, string entitySet)
     {
@@ -33,8 +33,8 @@ public abstract class BaseEntityService<TEntity> where TEntity : class
     }
 
     /// <summary>
-    /// Get all entities
-    /// Handles: HTTP calls, error handling, response deserialization
+    /// Alle entiteiten ophalen
+    /// Afhandelt: HTTP-oproepen, foutafhandeling, antwoorddeserialisatie
     /// </summary>
     public virtual async Task<List<TEntity>?> GetAllAsync()
     {
@@ -63,8 +63,8 @@ public abstract class BaseEntityService<TEntity> where TEntity : class
     }
 
     /// <summary>
-    /// Get single entity by ID
-    /// Handles: HTTP calls, error handling, response deserialization
+    /// Enkele entiteit op ID ophalen
+    /// Afhandelt: HTTP-oproepen, foutafhandeling, antwoorddeserialisatie
     /// </summary>
     public virtual async Task<TEntity?> GetByIdAsync(int id)
     {
@@ -90,19 +90,19 @@ public abstract class BaseEntityService<TEntity> where TEntity : class
     }
 
     /// <summary>
-    /// Update entity (PATCH - partial update)
-    /// Handles: HTTP calls, error handling, response deserialization
+    /// Entiteit bijwerken (PATCH - gedeeltelijke update)
+    /// Afhandelt: HTTP-oproepen, foutafhandeling, antwoorddeserialisatie
     /// </summary>
     public virtual async Task<TEntity?> UpdateAsync(TEntity entity)
     {
         try
         {
-            // Extract ID from entity using reflection
+            // Extraheer ID van entiteit met behulp van reflectie
             var idProperty = entity.GetType().GetProperty("Id");
             if (idProperty == null)
-                throw new InvalidOperationException($"{typeof(TEntity).Name} does not have an Id property");
+                throw new InvalidOperationException($"{typeof(TEntity).Name} heeft geen Id-eigenschap");
 
-            var id = idProperty.GetValue(entity)?.ToString() ?? throw new InvalidOperationException("Entity Id is null");
+            var id = idProperty.GetValue(entity)?.ToString() ?? throw new InvalidOperationException("Entiteits-ID is null");
 
             var response = await ODataService.PatchAsync(EntitySet, id, entity);
             if (response?.IsSuccessStatusCode == true)
@@ -124,8 +124,8 @@ public abstract class BaseEntityService<TEntity> where TEntity : class
     }
 
     /// <summary>
-    /// Create new entity (POST)
-    /// Handles: HTTP calls, error handling, response deserialization
+    /// Nieuwe entiteit aanmaken (POST)
+    /// Afhandelt: HTTP-oproepen, foutafhandeling, antwoorddeserialisatie
     /// </summary>
     public virtual async Task<TEntity?> CreateAsync(TEntity entity)
     {
@@ -151,8 +151,8 @@ public abstract class BaseEntityService<TEntity> where TEntity : class
     }
 
     /// <summary>
-    /// Delete entity by ID
-    /// Handles: HTTP calls, error handling
+    /// Entiteit op ID verwijderen
+    /// Afhandelt: HTTP-oproepen, foutafhandeling
     /// </summary>
     public virtual async Task DeleteAsync(int id)
     {

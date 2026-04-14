@@ -1,25 +1,25 @@
 /**
  * SignaturePad
- * Canvas-based signature drawing module for Blazor
- * Supports mouse (desktop) and touch (mobile) input with DPI-aware rendering
- * 
- * Features:
- * - High-resolution drawing with device pixel ratio scaling
- * - Stateful drawing state management for multiple canvases
- * - Touch and mouse event support
- * - Base64 PNG export for storage and transmission
- * - Drawing state tracking (active drawing, has content)
+ * Canvas-gebaseerde module voor tekenonderteking voor Blazor
+ * Ondersteunt muis (bureaublad) en aanraakingsinvoer (mobiel) met DPI-bewuste rendering
+ *
+ * Functies:
+ * - Tekenresolutie met schaling naar apparaatpixelverhouding
+ * - Stateful tekenstatusbeheer voor meerdere canvas
+ * - Aanraak- en muisgebeurtenisondersteuning
+ * - Base64 PNG-export voor opslag en verzending
+ * - Tekenstatustracking (actief tekenen, heeft inhoud)
  */
 
 window.SignaturePad = {
-    // Store drawing state per canvas element
+    // Sla tekenstatusbeheer op per canvas-element
     _drawingState: new Map(),
 
     /**
-     * Initializes canvas for drawing with DPI-aware scaling
-     * Sets up stroke style, line properties, and drawing state
-     * Must be called before any drawing operations
-     * @param {HTMLCanvasElement} canvasElement - The canvas element to initialize
+     * Initialiseert canvas voor tekenen met DPI-bewuste schaling
+     * Stelt tekengeometrie, lijngeometrie en tekenstatusin
+     * Moet vóór tekenoperaties worden aangeroepen
+     * @param {HTMLCanvasElement} canvasElement - Het te initialiseren canvas-element
      * @example
      * const canvas = document.getElementById('signaturePad');
      * SignaturePad.initializeCanvas(canvas);
@@ -30,7 +30,7 @@ window.SignaturePad = {
         const rect = canvasElement.getBoundingClientRect();
         const dpr = window.devicePixelRatio || 1;
 
-        // Set canvas size to match display size with proper DPI scaling
+        // Stel canvasgrootte in zodat deze aangeeft dat er DPI-schaling is
         canvasElement.width = rect.width * dpr;
         canvasElement.height = rect.height * dpr;
 
@@ -48,11 +48,11 @@ window.SignaturePad = {
     },
 
     /**
-     * Begins a drawing stroke at the specified coordinates
-     * Marks canvas as having signature content
-     * @param {HTMLCanvasElement} canvasElement - The canvas element
-     * @param {number} clientX - X coordinate (relative to viewport)
-     * @param {number} clientY - Y coordinate (relative to viewport)
+     * Begint een tekenstreek op de gespecificeerde coördinaten
+     * Markeert canvas als ondertekeningsinhoud
+     * @param {HTMLCanvasElement} canvasElement - Het canvas-element
+     * @param {number} clientX - X-coördinaat (relatief aan viewport)
+     * @param {number} clientY - Y-coördinaat (relatief aan viewport)
      * @example
      * SignaturePad.startDrawing(canvas, event.clientX, event.clientY);
      */
@@ -74,11 +74,11 @@ window.SignaturePad = {
     },
 
     /**
-     * Draws a line from the current position to the specified coordinates
-     * Only draws if actively in a drawing stroke (startDrawing called)
-     * @param {HTMLCanvasElement} canvasElement - The canvas element
-     * @param {number} clientX - X coordinate (relative to viewport)
-     * @param {number} clientY - Y coordinate (relative to viewport)
+     * Tekent een lijn van de huidige positie naar de gespecificeerde coördinaten
+     * Tekent alleen als actief in een tekenstreek (startDrawing aangeroepen)
+     * @param {HTMLCanvasElement} canvasElement - Het canvas-element
+     * @param {number} clientX - X-coördinaat (relatief aan viewport)
+     * @param {number} clientY - Y-coördinaat (relatief aan viewport)
      * @example
      * SignaturePad.draw(canvas, event.clientX, event.clientY);
      */
@@ -98,8 +98,8 @@ window.SignaturePad = {
     },
 
     /**
-     * Ends the current drawing stroke and closes the path
-     * @param {HTMLCanvasElement} canvasElement - The canvas element
+     * Beëindigt de huidige tekenstreek en sluit het pad
+     * @param {HTMLCanvasElement} canvasElement - Het canvas-element
      * @example
      * SignaturePad.endDrawing(canvas);
      */
@@ -117,9 +117,9 @@ window.SignaturePad = {
     },
 
     /**
-     * Exports the signature as a base64-encoded PNG image
-     * @param {HTMLCanvasElement} canvasElement - The canvas element
-     * @returns {string} Base64-encoded PNG data URL (data:image/png;base64,...)
+     * Exporteert de ondertekening als een base64-gecodeerde PNG-afbeelding
+     * @param {HTMLCanvasElement} canvasElement - Het canvas-element
+     * @returns {string} Base64-gecodeerde PNG-gegevens-URL (data:image/png;base64,...)
      * @example
      * const signatureImage = SignaturePad.getSignatureData(canvas);
      * console.log(signatureImage); // "data:image/png;base64,..."
@@ -130,8 +130,8 @@ window.SignaturePad = {
     },
 
     /**
-     * Clears the canvas drawing surface and resets signature state
-     * @param {HTMLCanvasElement} canvasElement - The canvas element
+     * Wist de canvas-tekenoppervlak en stelt ondertekeningsstatus opnieuw in
+     * @param {HTMLCanvasElement} canvasElement - Het canvas-element
      * @example
      * SignaturePad.clearCanvas(canvas);
      */
@@ -151,9 +151,9 @@ window.SignaturePad = {
     },
 
     /**
-     * Checks if the canvas has active signature content
-     * @param {HTMLCanvasElement} canvasElement - The canvas element
-     * @returns {boolean} True if canvas has signature data, false if empty
+     * Controleert of het canvas actieve ondertekeningsinhoud heeft
+     * @param {HTMLCanvasElement} canvasElement - Het canvas-element
+     * @returns {boolean} Waar als canvas ondertekeningsgegevens heeft, onwaar als leeg
      * @example
      * if (SignaturePad.hasSignature(canvas)) {
      *   const data = SignaturePad.getSignatureData(canvas);

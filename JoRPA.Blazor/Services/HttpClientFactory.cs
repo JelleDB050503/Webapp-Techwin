@@ -1,7 +1,7 @@
 namespace JoRPA.Blazor.Services;
 
 /// <summary>
-/// Factory voor HttpClient configuratie met retry en timeout handling
+/// Factory voor HttpClient-configuratie met retry en timeout-afhandeling
 /// </summary>
 public sealed class HttpClientFactory
 {
@@ -9,7 +9,7 @@ public sealed class HttpClientFactory
     private readonly ErrorService _errorService;
     private readonly LocalizationService _localizationService;
 
-    // Configuratie constants
+    // Configuratieconstanten
     public const int DefaultTimeoutSeconds = 30;
     public const int MaxRetries = 3;
     public const int RetryDelayMilliseconds = 1000;
@@ -28,7 +28,7 @@ public sealed class HttpClientFactory
     }
 
     /// <summary>
-    /// Voert een GET request uit met retry logica
+    /// Voert een GET-aanvraag uit met retry-logica
     /// </summary>
     public async Task<HttpResponseMessage?> GetWithRetryAsync(
         string url,
@@ -38,7 +38,7 @@ public sealed class HttpClientFactory
     }
 
     /// <summary>
-    /// Voert een POST request uit met retry logica
+    /// Voert een POST-aanvraag uit met retry-logica
     /// </summary>
     public async Task<HttpResponseMessage?> PostWithRetryAsync(
         string url,
@@ -49,7 +49,7 @@ public sealed class HttpClientFactory
     }
 
     /// <summary>
-    /// Voert een DELETE request uit met retry logica
+    /// Voert een DELETE-aanvraag uit met retry-logica
     /// </summary>
     public async Task<HttpResponseMessage?> DeleteWithRetryAsync(
         string url,
@@ -59,7 +59,7 @@ public sealed class HttpClientFactory
     }
 
     /// <summary>
-    /// Voert een PATCH request uit met retry logica
+    /// Voert een PATCH-aanvraag uit met retry-logica
     /// </summary>
     public async Task<HttpResponseMessage?> PatchWithRetryAsync(
         string url,
@@ -91,35 +91,35 @@ public sealed class HttpClientFactory
                 attempt++;
                 var response = await requestFunc();
 
-                // Log successful response with status
-                System.Diagnostics.Debug.WriteLine($"✓ {method} request succeeded: {response.StatusCode}");
+                // Log geslaagde reactie met status
+                System.Diagnostics.Debug.WriteLine($"✓ {method}-aanvraag geslaagd: {response.StatusCode}");
 
-                // Als succesvol, return de response
+                // Als geslaagd, reactie retourneren
                 if (response.IsSuccessStatusCode)
                 {
                     return response;
                 }
 
-                // Log error response details
-                System.Diagnostics.Debug.WriteLine($"⚠ {method} request returned error: {response.StatusCode}");
+                // Log foutreactiedetails
+                System.Diagnostics.Debug.WriteLine($"⚠ {method}-aanvraag gaf fout terug: {response.StatusCode}");
 
-                // Check for CORS errors in response
+                // Controleer op CORS-fouten in reactie
                 if (response.StatusCode == System.Net.HttpStatusCode.Forbidden ||
                     response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
                 {
-                    System.Diagnostics.Debug.WriteLine("📍 Possible CORS or authorization issue detected");
+                    System.Diagnostics.Debug.WriteLine("📍 Mogelijk CORS- of autorisatieprobleem gedetecteerd");
                 }
 
-                // Voor client errors (4xx), geen retry
+                // Voor clientfouten (4xx), geen opnieuw proberen
                 if ((int)response.StatusCode >= 400 && (int)response.StatusCode < 500)
                 {
                     return response;
                 }
 
-                // Voor server errors (5xx), probeer opnieuw
+                // Voor serverfouten (5xx), probeer opnieuw
                 if (attempt < maxRetries)
                 {
-                    await Task.Delay(RetryDelayMilliseconds * attempt); // Exponential backoff
+                    await Task.Delay(RetryDelayMilliseconds * attempt); // Exponentieel uitstel
                     continue;
                 }
 
@@ -128,7 +128,7 @@ public sealed class HttpClientFactory
             catch (TaskCanceledException ex)
             {
                 lastException = ex;
-                System.Diagnostics.Debug.WriteLine($"⏱ {method} request TIMEOUT (attempt {attempt}/{maxRetries}): {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"⏱ {method}-aanvraag TIME-OUT (poging {attempt}/{maxRetries}): {ex.Message}");
 
                 if (attempt < maxRetries)
                 {
@@ -136,19 +136,19 @@ public sealed class HttpClientFactory
                     continue;
                 }
 
-                // Last attempt timed out
+                // Laatste poging time-out
                 var error = _errorService.CreateTimeoutError(
-                    $"{method} request timed out after {DefaultTimeoutSeconds} seconds");
+                    $"{method}-aanvraag time-out na {DefaultTimeoutSeconds} seconden");
                 _errorService.HandleError(error);
                 return null;
             }
             catch (HttpRequestException ex)
             {
                 lastException = ex;
-                System.Diagnostics.Debug.WriteLine($"🌐 {method} request NETWORK ERROR (attempt {attempt}/{maxRetries}):");
-                System.Diagnostics.Debug.WriteLine($"   Message: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"🌐 {method}-aanvraag NETWERKFOUT (poging {attempt}/{maxRetries}):");
+                System.Diagnostics.Debug.WriteLine($"   Bericht: {ex.Message}");
                 System.Diagnostics.Debug.WriteLine($"   InnerException: {ex.InnerException?.Message}");
-                System.Diagnostics.Debug.WriteLine($"   This might be a CORS issue if backend is not accessible");
+                System.Diagnostics.Debug.WriteLine($"   Dit kan een CORS-probleem zijn als backend niet bereikbaar is");
 
                 if (attempt < maxRetries)
                 {
@@ -156,9 +156,9 @@ public sealed class HttpClientFactory
                     continue;
                 }
 
-                // Network error
+                // Netwerkfout
                 var error = _errorService.CreateExceptionError(ex,
-                    $"Network error during {method} request - Possible CORS issue?");
+                    $"Netwerkfout tijdens {method}-aanvraag - Mogelijk CORS-probleem?");
                 _errorService.HandleError(error);
                 return null;
             }
@@ -173,7 +173,7 @@ public sealed class HttpClientFactory
                 }
 
                 var error = _errorService.CreateExceptionError(ex,
-                    $"Error during {method} request");
+                    $"Fout tijdens {method}-aanvraag");
                 _errorService.HandleError(error);
                 return null;
             }
@@ -183,7 +183,7 @@ public sealed class HttpClientFactory
         if (lastException != null)
         {
             var error = _errorService.CreateExceptionError(lastException,
-                $"{method} request failed after {maxRetries} attempts");
+                $"{method}-aanvraag mislukt na {maxRetries} pogingen");
             _errorService.HandleError(error);
         }
 

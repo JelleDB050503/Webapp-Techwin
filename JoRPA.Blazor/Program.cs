@@ -1,116 +1,172 @@
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
-using DevExpress.Blazor;
+using Microsoft.AspNetCore.Components;
+// using DevExpress.Blazor;  // TEMPORARILY DISABLED: Causing module loading errors
 using JoRPA.Blazor;
 using JoRPA.Blazor.Services;
 using JoRPA.Blazor.Services.Interfaces;
 
 /// <summary>
-/// Application Startup Configuration
-/// Configures Blazor WebAssembly with dependency injection, HTTP client, and third-party libraries
+/// Applicatie opstartconfiguratie
+/// Configureert Blazor WebAssembly met dependency injection, HTTP-client en bibliotheken van derden
 ///
-/// SERVICE ORGANIZATION:
-/// 1. Infrastructure services (HTTP, Configuration, Error handling)
-/// 2. Core application services (State, Notifications, Localization)
-/// 3. Data access services (OData base service)
-/// 4. Entity-specific services (CRUD operations per entity)
-/// 5. Third-party integrations (DevExpress)
+/// SERVICEORGANISATIE:
+/// 1. Infrastructuurservices (HTTP, Configuratie, Foutafhandeling)
+/// 2. Kernmogelijkheden van de toepassing (Status, Meldingen, Lokalisatie)
+/// 3. Gegevenstoegangsservices (OData basisservice)
+/// 4. Entiteit-specifieke services (CRUD-operaties per entiteitstype)
+/// 5. Integratie van derden (DevExpress)
 /// </summary>
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
+
+// ============================================================================
+// CONFIGURATIEBESTANDEN LADEN
+// ============================================================================
+// DISABLED: Complex environment-specific config loading caused issues
+// Sticking with HTTP for now - CreateDefault() loads base appsettings.json
+/*
+var http = new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) };
+builder.Services.AddScoped(sp => http);
+
+var environment = builder.HostEnvironment.Environment;
+try
+{
+    var envConfigTask = http.GetAsync($"appsettings.{environment}.json");
+    envConfigTask.Wait(5000);
+    if (envConfigTask.Result.IsSuccessStatusCode)
+    {
+        var contentTask = envConfigTask.Result.Content.ReadAsStringAsync();
+        contentTask.Wait();
+        using var jsonDoc = System.Text.Json.JsonDocument.Parse(contentTask.Result);
+        builder.Configuration.AddJsonStream(new System.IO.MemoryStream(
+            System.Text.Encoding.UTF8.GetBytes(contentTask.Result)
+        ));
+    }
+}
+catch
+{
+    // If environment-specific config fails to load, that's OK
+}
+*/
+
 builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
 // ============================================================================
-// INFRASTRUCTURE SERVICES
+// INFRASTRUCTUURSERVICES
 // ============================================================================
-// HTTP client with default base address for API communication
+// HTTP-client met standaard basisadres voor API-communicatie
 builder.Services.AddScoped(sp => new HttpClient
 {
     BaseAddress = new Uri(builder.HostEnvironment.BaseAddress)
 });
 
-// HTTP client wrapper for testability (enables mocking in unit tests)
+// HTTP-clientwrapper voor testbaarheid (mocking in unittests mogelijk maken)
 builder.Services.AddScoped<IHttpClientWrapper>(sp => new HttpClientWrapper(
     sp.GetRequiredService<HttpClient>()
 ));
 
 // ============================================================================
-// CORE APPLICATION SERVICES (Singleton - shared across entire application)
+// KERNSERVICES VAN DE TOEPASSING (Singleton - gedeeld in de gehele toepassing)
 // ============================================================================
-builder.Services.AddSingleton<AppState>();              // Global state management
-builder.Services.AddSingleton<NotificationService>();   // Toast notifications system
-builder.Services.AddSingleton<LocalizationService>();   // Multi-language support
+builder.Services.AddSingleton<AppState>();              // Globaal statusbeheer
+builder.Services.AddSingleton<NotificationService>();   // Tostsysteem voor meldingen
+builder.Services.AddSingleton<LocalizationService>();   // Meertalige ondersteuning
 
 // ============================================================================
-// SCOPED SERVICES (One instance per component hierarchy)
+// GESCPTE SERVICES (Eén exemplaar per componenthiërarchie)
 // ============================================================================
 
-// Configuration & Error Handling
-builder.Services.AddScoped<LoadingService>();           // Loading states management
+// Configuratie & Foutafhandeling
+builder.Services.AddScoped<LoadingService>();           // Beheer van laadstatussen
 builder.Services.AddScoped(sp => new ErrorService(
     sp.GetRequiredService<NotificationService>(),
     sp.GetRequiredService<LocalizationService>()
-));                                                       // Centralized error handling
+));                                                       // Gecentraliseerde foutafhandeling
 builder.Services.AddScoped<IErrorService>(sp => sp.GetRequiredService<ErrorService>());
 
-// HTTP Communication
+// HTTP-communicatie
 builder.Services.AddScoped(sp => new HttpClientFactory(
     sp.GetRequiredService<HttpClient>(),
     sp.GetRequiredService<ErrorService>(),
     sp.GetRequiredService<LocalizationService>()
-));                                                       // HTTP client with retry logic
+));                                                       // HTTP-client met logica voor opnieuw proberen
 
-// HTTP service for safe HTTP operations
+// HTTP-service voor veilige HTTP-operaties
 builder.Services.AddScoped<IHttpService>(sp => new HttpService(
     sp.GetRequiredService<IHttpClientWrapper>(),
     sp.GetRequiredService<IErrorService>()
-));                                                       // Safe HTTP operations with error handling
+));                                                       // Veilige HTTP-operaties met foutafhandeling
 
-// Authentication
+// Verificatie
 builder.Services.AddScoped(sp => new AuthService(
     sp.GetRequiredService<IHttpClientWrapper>(),
     builder.Configuration,
     sp.GetRequiredService<IErrorService>()
-));                                                       // PIN-based authentication (server-side validation)
+));                                                       // PIN-gebaseerde verificatie (servervalidatie)
 
-// External Integrations
-builder.Services.AddScoped<MapsService>();              // Google Maps integration
+// Externe integraties
+builder.Services.AddScoped<MapsService>();              // Google Maps-integratie
 
 // ============================================================================
-// DATA ACCESS SERVICES (OData operations)
+// GEGEVENSTOEGANGSSERVICES (OData-operaties)
 // ============================================================================
 
-// Base OData service for all API communication
+// Basis OData-service voor alle API-communicatie
 builder.Services.AddScoped<ODataService>();
 builder.Services.AddScoped<IODataService>(sp => sp.GetRequiredService<ODataService>());
 
-// Entity-specific services - CRUD operations for each entity type
-builder.Services.AddScoped<ProductionService>();        // Production entities
-builder.Services.AddScoped<SiteService>();              // Site entities
-builder.Services.AddScoped<CustomerService>();          // Customer entities
-builder.Services.AddScoped<ReviewService>();            // Review entities
-builder.Services.AddScoped<RequestService>();           // Request entities
-builder.Services.AddScoped<TeamService>();              // Team entities
-builder.Services.AddScoped<PlanningService>();          // Planning entities
-builder.Services.AddScoped<ToDoItemService>();          // ToDoItem entities
-builder.Services.AddScoped<IUserService, UserService>();              // User entities (replaces hardcoded ConfigurationService data)
-builder.Services.AddScoped<IArticleService,ArticleService>();
-builder.Services.AddScoped<IErrorService,ErrorService>(); // Article entities (replaces hardcoded ConfigurationService data)
+// Entiteit-specifieke services - CRUD-operaties voor elk entiteitstype
+builder.Services.AddScoped<ProductionService>();        // Productie-entiteiten
+builder.Services.AddScoped<SiteService>();              // Site-entiteiten
+builder.Services.AddScoped<CustomerService>();          // Klant-entiteiten
+builder.Services.AddScoped<ReviewService>();            // Beoordeling-entiteiten
+builder.Services.AddScoped<RequestService>();           // Verzoek-entiteiten
+builder.Services.AddScoped<TeamService>();              // Team-entiteiten
+builder.Services.AddScoped<PlanningService>();          // Planning-entiteiten
+builder.Services.AddScoped<ToDoItemService>();          // ToDoItem-entiteiten
 
-// Configuration service (uses UserService and ArticleService with fallback to hardcoded data)
+// Gebruiker- en Artikel-entiteiten - registreer als concrete types EN interfaces
+builder.Services.AddScoped<UserService>();              // Concrete UserService
+builder.Services.AddScoped<IUserService>(sp => sp.GetRequiredService<UserService>()); // Interface mapping
+builder.Services.AddScoped<ArticleService>();           // Concrete ArticleService
+builder.Services.AddScoped<IArticleService>(sp => sp.GetRequiredService<ArticleService>()); // Interface mapping
+
+// Configuratieservice (gebruikt UserService en ArticleService met fallback naar hardgecodeerde gegevens)
 builder.Services.AddScoped(sp => new ConfigurationService(
     sp.GetRequiredService<UserService>(),
     sp.GetRequiredService<ArticleService>()
 ));
 
 // ============================================================================
-// THIRD-PARTY LIBRARIES
+// BIBLIOTHEKEN VAN DERDEN
 // ============================================================================
-builder.Services.AddDevExpressBlazor();
+// TEMPORARILY DISABLED: DevExpress may be causing initialization errors with .NET 10
+// and dynamic module loading. Comment this out if module loading errors persist.
+// try
+// {
+//     builder.Services.AddDevExpressBlazor();
+// }
+// catch (Exception ex)
+// {
+//     Console.WriteLine($"Warning: DevExpress Blazor registration failed: {ex.Message}");
+// }
 
 // ============================================================================
-// BUILD AND RUN
+// BOUWEN EN UITVOEREN - STANDALONE WEBASSEMBLY
 // ============================================================================
-await builder.Build().RunAsync();
+var host = builder.Build();
 
+// Add global error handling
+host.Services.GetRequiredService<NotificationService>();
+
+try
+{
+    await host.RunAsync();
+}
+catch (Exception ex)
+{
+    Console.Error.WriteLine($"Fatal error: {ex}");
+    throw;
+}
 

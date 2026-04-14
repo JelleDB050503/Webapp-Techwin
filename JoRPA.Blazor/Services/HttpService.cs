@@ -5,14 +5,14 @@ namespace JoRPA.Blazor.Services;
 using JoRPA.Blazor.Services.Interfaces;
 
 /// <summary>
-/// Implements IHttpService with centralized error handling
-/// Eliminates code duplication by using a single error handling pipeline
+/// Implementeert IHttpService met gecentraliseerde foutafhandeling
+/// Verwijdert codeverdubbeling door een enkele foutafhandelingspijplijn te gebruiken
 ///
-/// ALL HTTP operations go through ExecuteSafelyAsync which handles:
-/// - Response status code validation
-/// - Exception catching (HttpRequestException, TaskCanceledException, etc.)
-/// - Error creation and notification
-/// - Safe return values (default/false on failure)
+/// ALLE HTTP-operaties gaan via ExecuteSafelyAsync die afhandelt:
+/// - Validatie van statuscode van antwoord
+/// - Uitzonderingsvangst (HttpRequestException, TaskCanceledException, etc.)
+/// - Foutcreatie en -melding
+/// - Veilige retourwaarden (standaard/onwaar bij fout)
 /// </summary>
 public class HttpService : IHttpService
 {
@@ -26,19 +26,19 @@ public class HttpService : IHttpService
     }
 
     /// <summary>
-    /// Performs a safe GET request with automatic error handling
+    /// Voert een veilige GET-aanvraag uit met automatische foutafhandeling
     /// </summary>
     public async Task<T?> GetAsync<T>(string url, string? errorMessage = null)
         => await ExecuteSafelyAsync<T>(() => _httpClient.GetAsync(url), errorMessage);
 
     /// <summary>
-    /// Performs a safe POST request with automatic error handling
+    /// Voert een veilige POST-aanvraag uit met automatische foutafhandeling
     /// </summary>
     public async Task<T?> PostAsync<T>(string url, HttpContent content, string? errorMessage = null)
         => await ExecuteSafelyAsync<T>(() => _httpClient.PostAsync(url, content), errorMessage);
 
     /// <summary>
-    /// Performs a safe DELETE request with automatic error handling
+    /// Voert een veilige DELETE-aanvraag uit met automatische foutafhandeling
     /// </summary>
     public async Task<bool> DeleteAsync(string url, string? errorMessage = null)
     {
@@ -48,7 +48,7 @@ public class HttpService : IHttpService
 
             if (!response.IsSuccessStatusCode)
             {
-                var error = _errorService.CreateHttpError(response, errorMessage ?? "Delete request failed");
+                var error = _errorService.CreateHttpError(response, errorMessage ?? "DELETE-aanvraag mislukt");
                 _errorService.HandleError(error);
                 return false;
             }
@@ -57,26 +57,26 @@ public class HttpService : IHttpService
         }
         catch (HttpRequestException ex)
         {
-            var error = _errorService.CreateExceptionError(ex, errorMessage ?? "Network error during delete");
+            var error = _errorService.CreateExceptionError(ex, errorMessage ?? "Netwerkfout tijdens verwijderen");
             _errorService.HandleError(error);
             return false;
         }
         catch (TaskCanceledException)
         {
-            var error = _errorService.CreateTimeoutError(errorMessage ?? "Delete request timed out");
+            var error = _errorService.CreateTimeoutError(errorMessage ?? "DELETE-aanvraag time-out");
             _errorService.HandleError(error);
             return false;
         }
         catch (Exception ex)
         {
-            var error = _errorService.CreateExceptionError(ex, errorMessage ?? "Delete failed");
+            var error = _errorService.CreateExceptionError(ex, errorMessage ?? "Verwijderen mislukt");
             _errorService.HandleError(error);
             return false;
         }
     }
 
     /// <summary>
-    /// Performs a safe PATCH request with automatic error handling
+    /// Voert een veilige PATCH-aanvraag uit met automatische foutafhandeling
     /// </summary>
     public async Task<T?> PatchAsync<T>(string url, HttpContent content, string? errorMessage = null)
     {
@@ -89,8 +89,8 @@ public class HttpService : IHttpService
     // ============================================================================
 
     /// <summary>
-    /// Central error handling pipeline for all HTTP operations
-    /// Reduces code duplication across GET, POST, PATCH methods
+    /// Centrale foutafhandelingspijplijn voor alle HTTP-operaties
+    /// Vermindeert codeverdubbeling in GET-, POST-, PATCH-methoden
     /// </summary>
     private async Task<T?> ExecuteSafelyAsync<T>(
         Func<Task<HttpResponseMessage>> operation,
@@ -102,7 +102,7 @@ public class HttpService : IHttpService
 
             if (!response.IsSuccessStatusCode)
             {
-                var error = _errorService.CreateHttpError(response, errorMessage ?? "Request failed");
+                var error = _errorService.CreateHttpError(response, errorMessage ?? "Aanvraag mislukt");
                 _errorService.HandleError(error);
                 return default;
             }
@@ -111,19 +111,19 @@ public class HttpService : IHttpService
         }
         catch (HttpRequestException ex)
         {
-            var error = _errorService.CreateExceptionError(ex, errorMessage ?? "Network error occurred");
+            var error = _errorService.CreateExceptionError(ex, errorMessage ?? "Netwerkfout opgetreden");
             _errorService.HandleError(error);
             return default;
         }
         catch (TaskCanceledException)
         {
-            var error = _errorService.CreateTimeoutError(errorMessage ?? "Request timed out");
+            var error = _errorService.CreateTimeoutError(errorMessage ?? "Aanvraag time-out");
             _errorService.HandleError(error);
             return default;
         }
         catch (Exception ex)
         {
-            var error = _errorService.CreateExceptionError(ex, errorMessage ?? "An error occurred");
+            var error = _errorService.CreateExceptionError(ex, errorMessage ?? "Er is een fout opgetreden");
             _errorService.HandleError(error);
             return default;
         }

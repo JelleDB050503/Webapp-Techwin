@@ -83,22 +83,22 @@ public class ODataService : IODataService
     }
 
     /// <summary>
-    /// GET request met OData support
+    /// GET-aanvraag met OData-ondersteuning
     ///
-    /// FLOW:
-    /// 1. Build URL met OData options
-    /// 2. Execute GET via HttpClientFactory (met retry)
-    /// 3. Return response (caller deserializes)
+    /// STROOM:
+    /// 1. URL samenstellen met OData-opties
+    /// 2. GET uitvoeren via HttpClientFactory (met retry)
+    /// 3. Antwoord retourneren (aanroeper deserialisatie)
     ///
-    /// EXCEPTION HANDLING:
-    /// - Network errors → Retry 3x
-    /// - Timeout → Retry 3x
-    /// - HTTP errors (4xx, 5xx) → No retry
+    /// UITZONDERINGSAFHANDELING:
+    /// - Netwerkfouten → Opnieuw proberen 3x
+    /// - Time-out → Opnieuw proberen 3x
+    /// - HTTP-fouten (4xx, 5xx) → Geen opnieuw proberen
     ///
-    /// MEMORY:
-    /// - Response moet disposed worden door caller!
+    /// GEHEUGEN:
+    /// - Antwoord moet door aanroeper worden verwijderd!
     ///
-    /// EXAMPLE:
+    /// VOORBEELD:
     /// var response = await oDataService.GetAsync("Sites");
     /// if (response?.IsSuccessStatusCode == true)
     /// {
@@ -114,11 +114,11 @@ public class ODataService : IODataService
     }
 
     /// <summary>
-    /// GET single item by ID with optional expand
+    /// GET enkel item op ID met optioneel uitbreiden
     ///
-    /// OData syntax: /OData/Sites(1)?$expand=Review,Production
+    /// OData-syntaxis: /OData/Sites(1)?$expand=Review,Production
     ///
-    /// EXAMPLE:
+    /// VOORBEELD:
     /// var response = await oDataService.GetByIdAsync("Sites", 123, "$expand=Review,Production");
     /// var site = await response.Content.ReadAsAsync<Site>();
     /// </summary>
@@ -134,18 +134,18 @@ public class ODataService : IODataService
     }
 
     /// <summary>
-    /// PATCH (partial update) - Update subset van properties
+    /// PATCH (gedeeltelijke update) - Update subset van eigenschappen
     ///
-    /// BEST PRACTICE: Gebruik PATCH voor updates (niet PUT)
+    /// BEST PRACTICE: PATCH gebruiken voor updates (niet PUT)
     /// - PATCH: Update enkele velden
-    /// - PUT: Replace hele entity
+    /// - PUT: Vervang gehele entiteit
     ///
-    /// EXAMPLE:
+    /// VOORBEELD:
     /// var siteUpdate = new { Name = "New Name" };
     /// var response = await oDataService.PatchAsync("Sites", 1, siteUpdate);
     ///
-    /// MEMORY:
-    /// - JsonContent disposed automatisch
+    /// GEHEUGEN:
+    /// - JsonContent automatisch verwijderd
     /// </summary>
     public async Task<HttpResponseMessage> PatchAsync<T>(
         string entitySet,
@@ -158,13 +158,13 @@ public class ODataService : IODataService
     }
 
     /// <summary>
-    /// POST (create new record)
+    /// POST (nieuw record aanmaken)
     ///
-    /// EXAMPLE:
+    /// VOORBEELD:
     /// var newSite = new Site { Name = "Amsterdam", Address = "..." };
     /// var response = await oDataService.PostAsync("Sites", newSite);
     ///
-    /// RETURNS: Response met Location header (nieuwe ID)
+    /// RETOURNEERT: Antwoord met Location-header (nieuwe ID)
     /// </summary>
     public async Task<HttpResponseMessage> PostAsync<T>(
         string entitySet,
@@ -176,9 +176,9 @@ public class ODataService : IODataService
     }
 
     /// <summary>
-    /// DELETE (verwijder record)
+    /// DELETE (record verwijderen)
     ///
-    /// EXAMPLE:
+    /// VOORBEELD:
     /// var response = await oDataService.DeleteAsync("Sites", 1);
     /// </summary>
     public async Task<HttpResponseMessage> DeleteAsync(

@@ -12,7 +12,7 @@ public sealed class PlanningService : BaseEntityService<Planning>
     /// <summary>
     /// Initialize Planning service with OData and error handling
     /// </summary>
-    public PlanningService(IODataService oDataService, ErrorService errorService)
+    public PlanningService(IODataService oDataService, IErrorService errorService)
         : base(oDataService, errorService, "Planning")
     {
     }

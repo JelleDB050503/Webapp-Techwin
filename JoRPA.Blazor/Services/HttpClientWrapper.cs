@@ -4,8 +4,8 @@ using System.Net.Http.Json;
 using JoRPA.Blazor.Services.Interfaces;
 
 /// <summary>
-/// Wrapper around HttpClient to enable mocking in tests
-/// Provides a testable abstraction for HttpClient operations
+/// Wrapper rond HttpClient om mocking in tests mogelijk te maken
+/// Biedt een testbare abstractie voor HttpClient-operaties
 /// </summary>
 public class HttpClientWrapper : IHttpClientWrapper
 {
@@ -17,7 +17,7 @@ public class HttpClientWrapper : IHttpClientWrapper
     }
 
     /// <summary>
-    /// Send a GET request
+    /// Verstuur een GET-aanvraag
     /// </summary>
     public async Task<HttpResponseMessage> GetAsync(string requestUri)
     {
@@ -25,7 +25,7 @@ public class HttpClientWrapper : IHttpClientWrapper
     }
 
     /// <summary>
-    /// Send a POST request
+    /// Verstuur een POST-aanvraag
     /// </summary>
     public async Task<HttpResponseMessage> PostAsync(string requestUri, HttpContent content)
     {
@@ -33,7 +33,7 @@ public class HttpClientWrapper : IHttpClientWrapper
     }
 
     /// <summary>
-    /// Send a DELETE request
+    /// Verstuur een DELETE-aanvraag
     /// </summary>
     public async Task<HttpResponseMessage> DeleteAsync(string requestUri)
     {
@@ -41,7 +41,7 @@ public class HttpClientWrapper : IHttpClientWrapper
     }
 
     /// <summary>
-    /// Send a POST request with JSON serialization
+    /// Verstuur een POST-aanvraag met JSON-serialisatie
     /// </summary>
     public async Task<HttpResponseMessage> PostAsJsonAsync<T>(string? requestUri, T value, System.Text.Json.JsonSerializerOptions? options = null, CancellationToken cancellationToken = default)
     {
@@ -49,7 +49,7 @@ public class HttpClientWrapper : IHttpClientWrapper
     }
 
     /// <summary>
-    /// Send a generic HTTP request
+    /// Verstuur een generieke HTTP-aanvraag
     /// </summary>
     public async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken = default)
     {
@@ -57,7 +57,7 @@ public class HttpClientWrapper : IHttpClientWrapper
     }
 
     /// <summary>
-    /// Set default request header
+    /// Stel standaardaanvraagheader in
     /// </summary>
     public void SetDefaultRequestHeader(string name, string value)
     {
@@ -65,7 +65,7 @@ public class HttpClientWrapper : IHttpClientWrapper
     }
 
     /// <summary>
-    /// Base address for all requests
+    /// Basisadres voor alle aanvragen
     /// </summary>
     public Uri? BaseAddress
     {

@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace JoRPA.Blazor.Utilities;
 
 /// <summary>
-/// Input validatie en sanitatie utilities
+/// Invoer validatie en sanitatie hulpprogramma's
 /// </summary>
 public static class InputValidator
 {
@@ -31,20 +31,20 @@ public static class InputValidator
     }
 
     /// <summary>
-    /// Sanitize user input (remove dangerous characters)
+    /// Reinig gebruikersinvoer (verwijder gevaarlijke tekens)
     /// </summary>
     public static string SanitizeInput(string? input)
     {
         if (string.IsNullOrEmpty(input))
             return string.Empty;
 
-        // Remove potentially dangerous characters
+        // Verwijder potentieel gevaarlijke tekens
         var pattern = @"[<>""\';%()&+]";
         return Regex.Replace(input, pattern, string.Empty);
     }
 
     /// <summary>
-    /// Valideer email adres format
+    /// Valideer e-mailadres formaat
     /// </summary>
     public static bool IsValidEmail(string? email)
     {
@@ -63,26 +63,26 @@ public static class InputValidator
     }
 
     /// <summary>
-    /// Valideer telefoon nummer format
+    /// Valideer telefoonnummer formaat
     /// </summary>
     public static bool IsValidPhoneNumber(string? phone)
     {
         if (string.IsNullOrEmpty(phone))
             return false;
 
-        // Belgium phone format: +32 or 0, followed by 8-9 digits
+        // Belgisch telefoonnummer formaat: +32 of 0, gevolgd door 8-9 cijfers
         return Regex.IsMatch(phone, @"^(\+32|0)[0-9]{8,9}$");
     }
 
     /// <summary>
-    /// Valideer postale code format
+    /// Valideer postcode formaat
     /// </summary>
     public static bool IsValidPostalCode(string? postalCode)
     {
         if (string.IsNullOrEmpty(postalCode))
             return false;
 
-        // Belgium postal codes are 4 digits
+        // Belgische postcodes zijn 4 cijfers
         return Regex.IsMatch(postalCode, @"^[0-9]{4}$");
     }
 

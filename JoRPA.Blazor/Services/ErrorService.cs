@@ -50,6 +50,12 @@ public enum ErrorType
 /// </summary>
 public class ErrorService : IErrorService
 {
+    /// <summary>
+    /// Maximum number of errors to keep in history
+    /// Prevents unbounded memory growth from long-running sessions
+    /// </summary>
+    private const int MAX_ERROR_HISTORY = 100;
+
     private readonly NotificationService _notificationService;
     private readonly LocalizationService _localizationService;
     private readonly List<AppError> _errorHistory = [];
@@ -71,7 +77,7 @@ public class ErrorService : IErrorService
         _errorHistory.Add(error);
 
         // Begrens history grootte
-        if (_errorHistory.Count > 100)
+        if (_errorHistory.Count > MAX_ERROR_HISTORY)
         {
             _errorHistory.RemoveAt(0);
         }

@@ -7,15 +7,15 @@ namespace JoRPA.Blazor.Services;
 /// <summary>
 /// Service voor het beheren van artikelen/materialen via OData API
 /// Haalt beschikbare artikelen op van de backend in plaats van hardcoded data
-/// Inherits common CRUD operations from BaseEntityService
+/// Erft algemene CRUD-operaties over van BaseEntityService
 ///
-/// INTEGRATION STATUS: Fully integrated - replaces ConfigurationService hardcoded data
-/// Provides article search, filtering, and lookup functionality
+/// INTEGRATIESTATUS: Volledig geïntegreerd - vervangt hardgecodeerde ConfigurationService-gegevens
+/// Biedt zoeken, filteren en lookupfunctionaliteit voor artikelen
 /// </summary>
 public class ArticleService : BaseEntityService<Article>, IArticleService
 {
     /// <summary>
-    /// Initialize Article service with OData and error handling
+    /// Initialiseer artikel service met OData en foutafhandeling
     /// </summary>
     public ArticleService(IODataService oDataService, IErrorService errorService)
         : base(oDataService, errorService, "Articles")
@@ -23,7 +23,7 @@ public class ArticleService : BaseEntityService<Article>, IArticleService
     }
 
     /// <summary>
-    /// Search articles by code or name (case-insensitive substring match)
+    /// Zoeken naar artikelen op code of naam (hoofdletterongevoelig substring match)
     /// OData $filter: substringof(SearchTerm, Code) or substringof(SearchTerm, Name)
     /// </summary>
     public async Task<List<Article>?> SearchAsync(string searchTerm)
@@ -35,7 +35,7 @@ public class ArticleService : BaseEntityService<Article>, IArticleService
 
         try
         {
-            var escapedTerm = searchTerm.Replace("'", "''"); // Escape single quotes for OData
+            var escapedTerm = searchTerm.Replace("'", "''"); // Escapeer enkele aanhalingstekens voor OData
             var filter = $"contains(tolower(Code), tolower('{escapedTerm}')) or contains(tolower(Name), tolower('{escapedTerm}'))";
             var options = new ODataQueryOptions { Filter = filter };
 
@@ -60,7 +60,7 @@ public class ArticleService : BaseEntityService<Article>, IArticleService
     }
 
     /// <summary>
-    /// Get article by code (exact match)
+    /// Artikel ophalen op basis van code (exact match)
     /// </summary>
     public async Task<Article?> GetByCodeAsync(string code)
     {
@@ -91,8 +91,8 @@ public class ArticleService : BaseEntityService<Article>, IArticleService
     }
 
     /// <summary>
-    /// Get articles by unit type
-    /// Useful for filtering articles by measurement unit (pcs, box, etc.)
+    /// Artikelen ophalen op basis van eenheidstype
+    /// Nuttig voor het filteren van artikelen op meeteenheid (stuks, doos, enz.)
     /// </summary>
     public async Task<List<Article>?> GetByUnitAsync(string unit)
     {
@@ -123,7 +123,7 @@ public class ArticleService : BaseEntityService<Article>, IArticleService
     }
 
     /// <summary>
-    /// Explicit implementation of IArticleService.UpdateAsync to satisfy interface contract
+    /// Expliciete implementatie van IArticleService.UpdateAsync om interfacecontract in te vullen
     /// </summary>
     Task<Article?> IArticleService.UpdateAsync(Article article)
     {
@@ -131,7 +131,7 @@ public class ArticleService : BaseEntityService<Article>, IArticleService
     }
 
     /// <summary>
-    /// Explicit implementation of IArticleService.DeleteAsync to satisfy interface contract
+    /// Expliciete implementatie van IArticleService.DeleteAsync om interfacecontract in te vullen
     /// </summary>
     Task IArticleService.DeleteAsync(int id)
     {
