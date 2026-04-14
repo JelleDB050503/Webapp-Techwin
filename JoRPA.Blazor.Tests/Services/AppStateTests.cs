@@ -4,8 +4,8 @@ using JoRPA.Blazor.Services;
 namespace JoRPA.Blazor.Tests.Services;
 
 /// <summary>
-/// Unit tests for AppState - Global application state management
-/// Tests user management, role selection, worksite operations, and data updates
+/// Unittests voor AppState - Beheer van globale applicatiestatus
+/// Test gebruikersbeheer, rolselectie, werkplaatsoperaties en gegevensupdates
 /// </summary>
 public class AppStateTests
 {
@@ -31,8 +31,8 @@ public class AppStateTests
         var user = new User
         {
             Id = "user-1",
-            Name = "John Doe",
-            Initials = "JD",
+            Name = "Jaap Jannsen",
+            Initials = "JJ",
             Roles = new List<string> { "Installer" }
         };
 
@@ -48,8 +48,8 @@ public class AppStateTests
         var user = new User
         {
             Id = "user-1",
-            Name = "John Doe",
-            Initials = "JD",
+            Name = "Jaap Jannsen",
+            Initials = "JJ",
             Roles = new List<string> { "Installer" }
         };
         _appState.SetCurrentUser(user);

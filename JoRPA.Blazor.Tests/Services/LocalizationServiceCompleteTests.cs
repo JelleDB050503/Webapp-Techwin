@@ -3,9 +3,9 @@ using JoRPA.Blazor.Services;
 namespace JoRPA.Blazor.Tests.Services;
 
 /// <summary>
-/// Unit tests for LocalizationService - Multilingual string resource management
-/// Tests language switching, string retrieval, and formatting
-/// Supports English (en), French (fr), and Dutch (nl)
+/// Unittests voor LocalizationService - Beheer van meertalige stringmiddelen
+/// Test taalwissel, string-ophaling en opmaak
+/// Ondersteunt Engels (en), Frans (fr) en Nederlands (nl)
 /// </summary>
 public class LocalizationServiceCompleteTests
 {

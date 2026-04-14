@@ -8,8 +8,8 @@ using System.Text.Json;
 namespace JoRPA.Blazor.Tests.Services;
 
 /// <summary>
-/// Unit tests for ArticleService - Article/material management via OData
-/// Tests search, filtering, and lookup functionality
+/// Unittests voor ArticleService - Beheer van artikelen/materialen via OData
+/// Test zoeken, filteren en lookupfunctionaliteit
 /// </summary>
 public class ArticleServiceTests
 {

@@ -3,8 +3,8 @@ using JoRPA.Blazor.Services;
 namespace JoRPA.Blazor.Tests.Services;
 
 /// <summary>
-/// Unit tests for LoadingService
-/// Tests loading state management and async operation handling
+/// Unittests voor LoadingService
+/// Test beheer van laadstatussen en afhandeling van asynchrone operaties
 /// </summary>
 public class LoadingServiceTests
 {

@@ -4,9 +4,9 @@ using System.Net;
 namespace JoRPA.Blazor.Tests.Services;
 
 /// <summary>
-/// Unit tests for ErrorService
-/// Tests error creation, handling, history, and notification integration
-/// Note: Uses real instances instead of mocks since NotificationService and LocalizationService are sealed
+/// Unittests voor ErrorService
+/// Test foutcreatie, -afhandeling, -geschiedenis en integratie van meldingen
+/// Opmerking: Gebruikt echte exemplaren in plaats van mocks omdat NotificationService en LocalizationService sealed zijn
 /// </summary>
 public class ErrorServiceTests
 {
@@ -26,7 +26,7 @@ public class ErrorServiceTests
     [Fact]
     public void CreateHttpError_WithBadRequest_CreatesValidationError()
     {
-        // Arrange
+        // Rangschikken
         var response = new HttpResponseMessage(HttpStatusCode.BadRequest)
         {
             ReasonPhrase = "Bad Request"

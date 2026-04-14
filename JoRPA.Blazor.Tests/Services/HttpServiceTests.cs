@@ -8,8 +8,8 @@ using System.Text.Json;
 namespace JoRPA.Blazor.Tests.Services;
 
 /// <summary>
-/// Unit tests for HttpService - Centralized HTTP request handling with error management
-/// Tests GET, POST, DELETE, PATCH operations with error scenarios
+/// Unittests voor HttpService - Gecentraliseerde HTTP-aanvraagafhandeling met foutbeheer
+/// Test GET-, POST-, DELETE-, PATCH-operaties met foutsituaties
 /// </summary>
 public class HttpServiceTests
 {
@@ -29,7 +29,7 @@ public class HttpServiceTests
     [Fact]
     public async Task GetAsync_WithSuccessResponse_ReturnsDeserializedData()
     {
-        // Arrange
+        // Rangschikken
         var testData = new { Id = 1, Name = "Test" };
         var json = JsonSerializer.Serialize(testData);
         var response = new HttpResponseMessage(HttpStatusCode.OK)
@@ -40,10 +40,10 @@ public class HttpServiceTests
         _mockHttpClient.Setup(c => c.GetAsync(It.IsAny<string>()))
             .ReturnsAsync(response);
 
-        // Act
+        // Handelen
         var result = await _service.GetAsync<dynamic>("http://api/test");
 
-        // Assert
+        // Controleren
         Assert.NotNull(result);
         _mockErrorService.Verify(e => e.HandleError(It.IsAny<AppError>()), Times.Never);
     }

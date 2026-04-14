@@ -8,9 +8,9 @@ using System.Text.Json;
 namespace JoRPA.Blazor.Tests.Services;
 
 /// <summary>
-/// Unit tests for AuthService - Server-side PIN verification via API
-/// Tests async authentication methods that send plaintext PIN over HTTPS
-/// Tests PIN registration, verification, and error handling
+/// Unittests voor AuthService - Serverzijde PIN-verificatie via API
+/// Test asynchrone verificatiemethoden die platte tekst PIN via HTTPS verzenden
+/// Test PIN-registratie, -verificatie en foutafhandeling
 /// </summary>
 public class AuthServiceTests
 {
@@ -35,7 +35,7 @@ public class AuthServiceTests
     [Fact]
     public async Task RegisterNewPinAsync_WithValidUserIdAndPin_ReturnsTrue()
     {
-        // Arrange
+        // Rangschikken
         var userId = "user-123";
         var plainPin = "1234";
         var response = new HttpResponseMessage(HttpStatusCode.OK)

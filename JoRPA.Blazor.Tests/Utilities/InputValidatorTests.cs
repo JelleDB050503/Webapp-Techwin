@@ -106,10 +106,10 @@ public class InputValidatorTests
     [InlineData("email+tag@example.com")]
     public void IsValidEmail_WithValidEmail_ReturnsTrue(string email)
     {
-        // Act
+        // Uitvoeren
         var result = InputValidator.IsValidEmail(email);
 
-        // Assert
+        // Controleren
         Assert.True(result);
     }
 

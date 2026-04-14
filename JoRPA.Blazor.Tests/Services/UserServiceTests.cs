@@ -10,8 +10,8 @@ using System.Text.Json;
 namespace JoRPA.Blazor.Tests.Services;
 
 /// <summary>
-/// Unit tests for UserService - User management via OData API
-/// Tests retrieval and filtering of user data
+/// Unittests voor UserService - Gebruikersbeheer via OData API
+/// Test ophalen en filteren van gebruikersgegevens
 /// </summary>
 public class UserServiceTests
 {

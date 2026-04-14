@@ -3,8 +3,8 @@ using JoRPA.Blazor.Services;
 namespace JoRPA.Blazor.Tests.Services;
 
 /// <summary>
-/// Unit tests for NotificationService
-/// Tests notification lifecycle, types, and event handling
+/// Unittests voor NotificationService
+/// Test levenscyclus van meldingen, typen en event-afhandeling
 /// </summary>
 public class NotificationServiceTests
 {
@@ -18,14 +18,14 @@ public class NotificationServiceTests
     [Fact]
     public void ShowSuccess_CreatesSuccessNotification()
     {
-        // Act
-        _service.ShowSuccess("Success message");
+        // Handelen
+        _service.ShowSuccess("Succesmelding");
 
-        // Assert
+        // Controleren
         var notifications = _service.GetNotifications();
         Assert.Single(notifications);
         Assert.Equal(NotificationType.Success, notifications[0].Type);
-        Assert.Equal("Success message", notifications[0].Message);
+        Assert.Equal("Succesmelding", notifications[0].Message);
     }
 
     [Fact]

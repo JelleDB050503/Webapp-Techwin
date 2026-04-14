@@ -7,8 +7,8 @@ using System.Net;
 namespace JoRPA.Blazor.Tests.Services;
 
 /// <summary>
-/// Unit tests for HttpClientExtensions
-/// Tests safe HTTP operations with error handling
+/// Unittests voor HttpClientExtensions
+/// Test veilige HTTP-operaties met foutafhandeling
 /// </summary>
 public class HttpClientExtensionsTests
 {
@@ -26,7 +26,7 @@ public class HttpClientExtensionsTests
     [Fact]
     public async Task SafeGetAsync_WithValidJson_ReturnsDeserializedObject()
     {
-        // Arrange
+        // Rangschikken
         var mockHandler = new MockHttpMessageHandler(
             new HttpResponseMessage(HttpStatusCode.OK)
             {
@@ -35,10 +35,10 @@ public class HttpClientExtensionsTests
         );
         var client = new HttpClient(mockHandler);
 
-        // Act
+        // Handelen
         var result = await client.SafeGetAsync<dynamic>("http://api.test/data", _mockErrorService.Object);
 
-        // Assert
+        // Controleren
         Assert.NotNull(result);
         _mockErrorService.Verify(e => e.HandleError(It.IsAny<AppError>()), Times.Never);
     }
@@ -46,7 +46,7 @@ public class HttpClientExtensionsTests
     [Fact]
     public async Task SafeGetAsync_With404_ReturnsNullAndHandlesError()
     {
-        // Arrange
+        // Rangschikken
         var mockHandler = new MockHttpMessageHandler(
             new HttpResponseMessage(HttpStatusCode.NotFound)
         );
@@ -98,7 +98,7 @@ public class HttpClientExtensionsTests
 }
 
 /// <summary>
-/// Mock HTTP message handler for testing
+/// Mock HTTP-berichthandler voor testen
 /// </summary>
 public class MockHttpMessageHandler : HttpMessageHandler
 {
