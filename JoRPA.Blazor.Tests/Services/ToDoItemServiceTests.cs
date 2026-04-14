@@ -4,6 +4,7 @@ using JoRPA.Blazor.Services;
 using JoRPA.Blazor.Services.Interfaces;
 using Moq;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text.Json;
 
 namespace JoRPA.Blazor.Tests.Services;
@@ -33,9 +34,9 @@ public class ToDoItemServiceTests
         var response = new HttpResponseMessage(HttpStatusCode.OK)
         {
             Content = new StringContent(
-                JsonSerializer.Serialize(JsonSerializer.Serialize(new JoRPA.Blazor.Models.ODataResponse<ParameterProductionToDoItem> { Value = items }),
+                JsonSerializer.Serialize(new JoRPA.Blazor.Models.ODataResponse<ParameterProductionToDoItem> { Value = items }),
                 System.Text.Encoding.UTF8,
-                "application/json"))
+                new MediaTypeHeaderValue("application/json"))
         };
 
         _mockODataService.Setup(o => o.GetAsync("ToDoItems", null))
@@ -55,9 +56,9 @@ public class ToDoItemServiceTests
         var response = new HttpResponseMessage(HttpStatusCode.OK)
         {
             Content = new StringContent(
-                JsonSerializer.Serialize(JsonSerializer.Serialize(item),
+                JsonSerializer.Serialize(item),
                 System.Text.Encoding.UTF8,
-                "application/json"))
+                new MediaTypeHeaderValue("application/json"))
         };
 
         _mockODataService.Setup(o => o.GetByIdAsync("ToDoItems", 1, null))

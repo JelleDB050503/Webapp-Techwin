@@ -64,7 +64,7 @@ public class ODataServiceTests
             Content = new StringContent(JsonSerializer.Serialize(expectedSite), System.Text.Encoding.UTF8, new MediaTypeHeaderValue("application/json"))
         };
 
-        var result = await _service.GetByIdAsync("Sites", "1");
+        var result = await _service.GetByIdAsync("Sites", 1);
         Assert.NotNull(result);
     }
 

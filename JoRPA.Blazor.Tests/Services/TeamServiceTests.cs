@@ -4,6 +4,7 @@ using JoRPA.Blazor.Services;
 using JoRPA.Blazor.Services.Interfaces;
 using Moq;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text.Json;
 
 namespace JoRPA.Blazor.Tests.Services;
@@ -34,9 +35,9 @@ public class TeamServiceTests
         var response = new HttpResponseMessage(HttpStatusCode.OK)
         {
             Content = new StringContent(
-                JsonSerializer.Serialize(JsonSerializer.Serialize(new JoRPA.Blazor.Models.ODataResponse<Team> { Value = teams }),
+                JsonSerializer.Serialize(new JoRPA.Blazor.Models.ODataResponse<Team> { Value = teams }),
                 System.Text.Encoding.UTF8,
-                "application/json"))
+                new MediaTypeHeaderValue("application/json"))
         };
 
         _mockODataService.Setup(o => o.GetAsync("Teams", null))
@@ -56,9 +57,9 @@ public class TeamServiceTests
         var response = new HttpResponseMessage(HttpStatusCode.OK)
         {
             Content = new StringContent(
-                JsonSerializer.Serialize(JsonSerializer.Serialize(team),
+                JsonSerializer.Serialize(team),
                 System.Text.Encoding.UTF8,
-                "application/json"))
+                new MediaTypeHeaderValue("application/json"))
         };
 
         _mockODataService.Setup(o => o.GetByIdAsync("Teams", 1, null))

@@ -4,6 +4,7 @@ using JoRPA.Blazor.Services;
 using JoRPA.Blazor.Services.Interfaces;
 using Moq;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text.Json;
 
 namespace JoRPA.Blazor.Tests.Services;
@@ -38,9 +39,9 @@ public class ProductionServiceTests
         var response = new HttpResponseMessage(HttpStatusCode.OK)
         {
             Content = new StringContent(
-                JsonSerializer.Serialize(JsonSerializer.Serialize(new JoRPA.Blazor.Models.ODataResponse<Production> { Value = productions }),
+                JsonSerializer.Serialize(new JoRPA.Blazor.Models.ODataResponse<Production> { Value = productions }),
                 System.Text.Encoding.UTF8,
-                "application/json"))
+                new MediaTypeHeaderValue("application/json"))
         };
 
         _mockODataService.Setup(o => o.GetAsync("Productions", null))
@@ -63,9 +64,9 @@ public class ProductionServiceTests
         var response = new HttpResponseMessage(HttpStatusCode.OK)
         {
             Content = new StringContent(
-                JsonSerializer.Serialize(JsonSerializer.Serialize(production),
+                JsonSerializer.Serialize(production),
                 System.Text.Encoding.UTF8,
-                "application/json"))
+                new MediaTypeHeaderValue("application/json"))
         };
 
         _mockODataService.Setup(o => o.GetByIdAsync("Productions", 1, null))
