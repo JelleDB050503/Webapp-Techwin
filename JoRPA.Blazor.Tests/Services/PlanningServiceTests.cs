@@ -35,7 +35,7 @@ public class PlanningServiceTests
             Content = new StringContent(
                 JsonSerializer.Serialize(JsonSerializer.Serialize(new JoRPA.Blazor.Models.ODataResponse<Planning> { Value = plannings }),
                 System.Text.Encoding.UTF8,
-                "application/json")
+                "application/json"))
         };
 
         _mockODataService.Setup(o => o.GetAsync("Planning", null))
@@ -56,7 +56,7 @@ public class PlanningServiceTests
             Content = new StringContent(
                 JsonSerializer.Serialize(JsonSerializer.Serialize(planning),
                 System.Text.Encoding.UTF8,
-                "application/json")
+                "application/json"))
         };
 
         _mockODataService.Setup(o => o.GetByIdAsync("Planning", 1, null))

@@ -35,7 +35,7 @@ public class ToDoItemServiceTests
             Content = new StringContent(
                 JsonSerializer.Serialize(JsonSerializer.Serialize(new JoRPA.Blazor.Models.ODataResponse<ParameterProductionToDoItem> { Value = items }),
                 System.Text.Encoding.UTF8,
-                "application/json")
+                "application/json"))
         };
 
         _mockODataService.Setup(o => o.GetAsync("ToDoItems", null))
@@ -57,7 +57,7 @@ public class ToDoItemServiceTests
             Content = new StringContent(
                 JsonSerializer.Serialize(JsonSerializer.Serialize(item),
                 System.Text.Encoding.UTF8,
-                "application/json")
+                "application/json"))
         };
 
         _mockODataService.Setup(o => o.GetByIdAsync("ToDoItems", 1, null))
