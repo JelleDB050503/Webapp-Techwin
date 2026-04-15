@@ -1,11 +1,11 @@
-using Xunit;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text.Json;
 using JoRPA.Blazor.Models;
 using JoRPA.Blazor.Services;
 using JoRPA.Blazor.Services.Interfaces;
 using Moq;
-using System.Net;
-using System.Net.Http.Headers;
-using System.Text.Json;
+using Xunit;
 
 namespace JoRPA.Blazor.Tests.Services;
 
