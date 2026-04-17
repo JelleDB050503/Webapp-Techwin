@@ -87,9 +87,6 @@ public class ErrorService : IErrorService
 
         // Toon notification
         ShowErrorNotification(error);
-
-        // Console logging in development
-        LogToConsole(error);
     }
 
     /// <summary>
