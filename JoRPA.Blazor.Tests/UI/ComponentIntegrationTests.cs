@@ -47,14 +47,24 @@ public class ComponentIntegrationTests : TestContext
         notificationService.ShowSuccess("First", 5000);
         notificationService.ShowError("Second", 5000);
 
+        // Wait for notifications to render
+        cut.WaitForAssertion(() =>
+        {
+            var buttons = cut.FindAll(".notification-close");
+            Assert.Equal(2, buttons.Count);
+        });
+
         // Act - Remove first notification
         var closeButtons = cut.FindAll(".notification-close");
         closeButtons[0].Click();
 
-        // Assert
-        var notifications = cut.FindAll(".notification");
-        Assert.Single(notifications);
-        Assert.Contains("notification--error", notifications[0].ClassName);
+        // Assert - wait for removal
+        cut.WaitForAssertion(() =>
+        {
+            var notifications = cut.FindAll(".notification");
+            Assert.Single(notifications);
+            Assert.Contains("notification--error", notifications[0].ClassName);
+        });
     }
 
     [Fact]
@@ -140,16 +150,22 @@ public class ComponentIntegrationTests : TestContext
         notificationService.ShowSuccess("Quick", 100);
         notificationService.ShowError("Slow", 5000);
 
-        // Assert initial state
-        var notifications = cut.FindAll(".notification");
-        Assert.Equal(2, notifications.Count);
+        // Assert initial state - wait for render
+        cut.WaitForAssertion(() =>
+        {
+            var notifications = cut.FindAll(".notification");
+            Assert.Equal(2, notifications.Count);
+        });
 
         // Wait for quick notification to disappear
         System.Threading.Thread.Sleep(200);
 
         // Assert after short delay
-        notifications = cut.FindAll(".notification");
-        Assert.Single(notifications); // Only slow notification remains
+        cut.WaitForAssertion(() =>
+        {
+            var notifications = cut.FindAll(".notification");
+            Assert.Single(notifications); // Only slow notification remains
+        });
     }
 
     [Fact]
@@ -166,19 +182,22 @@ public class ComponentIntegrationTests : TestContext
         notificationService.ShowWarning("Warning notification", 5000);
         notificationService.ShowInfo("Info notification", 5000);
 
-        // Assert
-        var notifications = cut.FindAll(".notification");
-        Assert.Equal(4, notifications.Count);
+        // Assert - wait for all to render
+        cut.WaitForAssertion(() =>
+        {
+            var notifications = cut.FindAll(".notification");
+            Assert.Equal(4, notifications.Count);
 
-        var successIcon = cut.FindAll(".notification-icon")[0].TextContent;
-        var errorIcon = cut.FindAll(".notification-icon")[1].TextContent;
-        var warningIcon = cut.FindAll(".notification-icon")[2].TextContent;
-        var infoIcon = cut.FindAll(".notification-icon")[3].TextContent;
+            var successIcon = cut.FindAll(".notification-icon")[0].TextContent;
+            var errorIcon = cut.FindAll(".notification-icon")[1].TextContent;
+            var warningIcon = cut.FindAll(".notification-icon")[2].TextContent;
+            var infoIcon = cut.FindAll(".notification-icon")[3].TextContent;
 
-        Assert.Equal("✓", successIcon);
-        Assert.Equal("✕", errorIcon);
-        Assert.Equal("⚠", warningIcon);
-        Assert.Equal("ℹ", infoIcon);
+            Assert.Equal("✓", successIcon);
+            Assert.Equal("✕", errorIcon);
+            Assert.Equal("⚠", warningIcon);
+            Assert.Equal("ℹ", infoIcon);
+        });
     }
 
     [Fact]
@@ -219,7 +238,7 @@ public class ComponentIntegrationTests : TestContext
 
         notificationService.ShowSuccess("Test message", 5000);
 
-        // Act
+        // Act & Assert
         cut.WaitForAssertion(() =>
         {
             var closeButton = cut.Find(".notification-close");
@@ -229,8 +248,11 @@ public class ComponentIntegrationTests : TestContext
         });
 
         // Assert - Verify notification is removed
-        var notifications = cut.FindAll(".notification");
-        Assert.Empty(notifications);
+        cut.WaitForAssertion(() =>
+        {
+            var notifications = cut.FindAll(".notification");
+            Assert.Empty(notifications);
+        });
     }
 
     [Fact]

@@ -45,7 +45,7 @@ public class LocalizationService
     /// <param name="key">De sleutel van de stringbron</param>
     /// <param name="language">De taalcode ("en", "fr" of "nl")</param>
     /// <returns>De gelokaliseerde string, of de sleutel zelf als niet gevonden</returns>
-    public string GetString(string key, string language) => (language, key) switch
+    public virtual string GetString(string key, string language) => (language, key) switch
     {
         // LOGIN PAGE - English
         // Gebruik pattern matching om snel de juiste vertaling te vinden

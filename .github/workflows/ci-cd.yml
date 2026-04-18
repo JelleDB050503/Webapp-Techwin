@@ -94,6 +94,55 @@ jobs:
           files: '**/test-results.trx'
           check_name: Unit Test Results
 
+  ui-tests:
+    name: UI Tests
+    runs-on: ubuntu-latest
+    needs: build
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore dependencies
+        run: dotnet restore
+
+      - name: Clean solution
+        run: dotnet clean
+
+      - name: Run UI tests
+        run: dotnet test ${{ env.TEST_PROJECT_PATH }} --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore --logger "trx;LogFileName=ui-test-results.trx" --collect:"XPlat Code Coverage" --filter "FullyQualifiedName~UI"
+
+      - name: Upload UI test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-test-results
+          path: '**/ui-test-results.trx'
+          retention-days: 30
+
+      - name: Upload UI coverage reports
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-coverage-reports
+          path: '**/coverage.cobertura.xml'
+          retention-days: 30
+
+      - name: Publish UI test results
+        uses: EnricoMi/publish-unit-test-result-action@v2
+        if: always()
+        with:
+          files: '**/ui-test-results.trx'
+          check_name: UI Test Results
+
   code-quality:
     name: Code Quality Analysis
     runs-on: ubuntu-latest
@@ -145,7 +194,7 @@ jobs:
   publish:
     name: Publish
     runs-on: ubuntu-latest
-    needs: [build, unit-tests, code-quality, security-scan]
+    needs: [build, unit-tests, ui-tests, code-quality, security-scan]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     steps:
       - name: Checkout code
@@ -171,9 +220,4 @@ jobs:
           name: publish-artifacts
           path: ./publish
           retention-days: 30
-
-
-
-
-
 
