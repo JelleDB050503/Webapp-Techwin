@@ -40,7 +40,7 @@
     {
         // Haal alle meldingen op van service
         notifications = NotificationService.GetNotifications();
-        StateHasChanged();
+        InvokeAsync(StateHasChanged);
 
         // Planautomatische verwijdering voor elke melding op basis van duur
         foreach (var notification in notifications)
@@ -55,7 +55,7 @@
     }
 
     // Handmatig verwijdert melding en ververst UI
-    private void RemoveNotification(string id)
+    private async Task RemoveNotification(string id)
     {
         // Verwijder uit service
         NotificationService.RemoveNotification(id);
@@ -63,7 +63,10 @@
         dismissTasks.Remove(id);
         // Ververs UI
         notifications = NotificationService.GetNotifications();
-        StateHasChanged();
+        await InvokeAsync(() =>
+        {
+            StateHasChanged();
+        });
     }
 
     // Bepaalt CSS-klasse op basis van meldingstype

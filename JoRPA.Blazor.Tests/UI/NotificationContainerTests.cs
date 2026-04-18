@@ -37,11 +37,14 @@ public class NotificationContainerTests : TestContext
         // Act
         notificationService.ShowSuccess("Test success message", 5000);
 
-        // Assert
-        var notifications = cut.FindAll(".notification");
-        Assert.Single(notifications);
-        Assert.Contains("notification--success", notifications[0].ClassName);
-        Assert.Contains("Test success message", cut.Markup);
+        // Assert - wait for render
+        cut.WaitForAssertion(() =>
+        {
+            var notifications = cut.FindAll(".notification");
+            Assert.Single(notifications);
+            Assert.Contains("notification--success", notifications[0].ClassName);
+            Assert.Contains("Test success message", cut.Markup);
+        });
     }
 
     [Fact]
@@ -55,11 +58,14 @@ public class NotificationContainerTests : TestContext
         // Act
         notificationService.ShowError("Test error message", 5000);
 
-        // Assert
-        var notifications = cut.FindAll(".notification");
-        Assert.Single(notifications);
-        Assert.Contains("notification--error", notifications[0].ClassName);
-        Assert.Contains("Test error message", cut.Markup);
+        // Assert - wait for render
+        cut.WaitForAssertion(() =>
+        {
+            var notifications = cut.FindAll(".notification");
+            Assert.Single(notifications);
+            Assert.Contains("notification--error", notifications[0].ClassName);
+            Assert.Contains("Test error message", cut.Markup);
+        });
     }
 
     [Fact]
@@ -73,11 +79,14 @@ public class NotificationContainerTests : TestContext
         // Act
         notificationService.ShowWarning("Test warning message", 5000);
 
-        // Assert
-        var notifications = cut.FindAll(".notification");
-        Assert.Single(notifications);
-        Assert.Contains("notification--warning", notifications[0].ClassName);
-        Assert.Contains("Test warning message", cut.Markup);
+        // Assert - wait for render
+        cut.WaitForAssertion(() =>
+        {
+            var notifications = cut.FindAll(".notification");
+            Assert.Single(notifications);
+            Assert.Contains("notification--warning", notifications[0].ClassName);
+            Assert.Contains("Test warning message", cut.Markup);
+        });
     }
 
     [Fact]
@@ -91,11 +100,14 @@ public class NotificationContainerTests : TestContext
         // Act
         notificationService.ShowInfo("Test info message", 5000);
 
-        // Assert
-        var notifications = cut.FindAll(".notification");
-        Assert.Single(notifications);
-        Assert.Contains("notification--info", notifications[0].ClassName);
-        Assert.Contains("Test info message", cut.Markup);
+        // Assert - wait for render
+        cut.WaitForAssertion(() =>
+        {
+            var notifications = cut.FindAll(".notification");
+            Assert.Single(notifications);
+            Assert.Contains("notification--info", notifications[0].ClassName);
+            Assert.Contains("Test info message", cut.Markup);
+        });
     }
 
     [Fact]
@@ -111,12 +123,15 @@ public class NotificationContainerTests : TestContext
         notificationService.ShowError("Second message", 5000);
         notificationService.ShowWarning("Third message", 5000);
 
-        // Assert
-        var notifications = cut.FindAll(".notification");
-        Assert.Equal(3, notifications.Count);
-        Assert.Contains("First message", cut.Markup);
-        Assert.Contains("Second message", cut.Markup);
-        Assert.Contains("Third message", cut.Markup);
+        // Assert - wait for render
+        cut.WaitForAssertion(() =>
+        {
+            var notifications = cut.FindAll(".notification");
+            Assert.Equal(3, notifications.Count);
+            Assert.Contains("First message", cut.Markup);
+            Assert.Contains("Second message", cut.Markup);
+            Assert.Contains("Third message", cut.Markup);
+        });
     }
 
     [Fact]
@@ -128,13 +143,23 @@ public class NotificationContainerTests : TestContext
         var cut = RenderComponent<NotificationContainer>();
         notificationService.ShowSuccess("Test message", 5000);
 
+        // Wait for render
+        cut.WaitForAssertion(() =>
+        {
+            var buttons = cut.FindAll(".notification-close");
+            Assert.NotEmpty(buttons);
+        });
+
         // Act
         var closeButton = cut.Find(".notification-close");
         closeButton.Click();
 
-        // Assert
-        var notifications = cut.FindAll(".notification");
-        Assert.Empty(notifications);
+        // Assert - wait for removal
+        cut.WaitForAssertion(() =>
+        {
+            var notifications = cut.FindAll(".notification");
+            Assert.Empty(notifications);
+        });
     }
 
     [Fact]
@@ -151,13 +176,16 @@ public class NotificationContainerTests : TestContext
         notificationService.ShowWarning("Warning", 5000);
         notificationService.ShowInfo("Info", 5000);
 
-        // Assert
-        var icons = cut.FindAll(".notification-icon");
-        Assert.Equal(4, icons.Count);
-        Assert.Contains("✓", icons[0].TextContent); // Success
-        Assert.Contains("✕", icons[1].TextContent); // Error
-        Assert.Contains("⚠", icons[2].TextContent); // Warning
-        Assert.Contains("ℹ", icons[3].TextContent); // Info
+        // Assert - wait for all notifications to render
+        cut.WaitForAssertion(() =>
+        {
+            var icons = cut.FindAll(".notification-icon");
+            Assert.Equal(4, icons.Count);
+            Assert.Contains("✓", icons[0].TextContent); // Success
+            Assert.Contains("✕", icons[1].TextContent); // Error
+            Assert.Contains("⚠", icons[2].TextContent); // Warning
+            Assert.Contains("ℹ", icons[3].TextContent); // Info
+        });
     }
 
     [Fact]
@@ -171,9 +199,12 @@ public class NotificationContainerTests : TestContext
         // Act
         notificationService.ShowSuccess("Test message", 5000);
 
-        // Assert
-        var notification = cut.Find(".notification");
-        Assert.Equal("alert", notification.GetAttribute("role"));
+        // Assert - wait for render
+        cut.WaitForAssertion(() =>
+        {
+            var notification = cut.Find(".notification");
+            Assert.Equal("alert", notification.GetAttribute("role"));
+        });
     }
 
     [Fact]
