@@ -739,6 +739,96 @@ public sealed class AppState : IDisposable
     }
 
     /// <summary>
+    /// Load demo worksites (used in mock mode to populate camera/registration functionality)
+    /// Creates realistic worksites with installation items for demo purposes
+    /// </summary>
+    public void LoadDemoWorksites()
+    {
+        lock (_cacheLock)
+        {
+            // Create demo worksites with items for testing camera functionality
+            var demoWorksites = new List<Worksite>
+            {
+                new Worksite
+                {
+                    Id = "1",
+                    Address = "Herengracht 123",
+                    City = "Amsterdam",
+                    PostalCode = "1015 BK",
+                    ContactPerson = "Dhr. A. Bakker",
+                    ContactPhone = "020-123456",
+                    ProjectType = ProjectType.Renovation,
+                    Status = WorksiteStatus.InProgress,
+                    Date = DateTime.Now.AddDays(-5).ToString("yyyy-MM-dd"),
+                    Crew = new List<string> { "Jan Jansen", "Maria Garcia" },
+                    Items = new List<InstallationItem>
+                    {
+                        new InstallationItem { Id = "1", Type = ItemType.Window, Description = "Glazen raam voorzijde", Floor = "1e verdieping", Location = "Woonkamer", Quantity = 1, Status = ItemStatus.Installed, Remark = "Uitstekend afgewerkt", Photos = [] },
+                        new InstallationItem { Id = "2", Type = ItemType.Door, Description = "Voordeur houten frame", Floor = "Begane grond", Location = "Ingang", Quantity = 1, Status = ItemStatus.Pending, Remark = null, Photos = [] },
+                        new InstallationItem { Id = "3", Type = ItemType.SlidingDoor, Description = "Schuifdeur balkon", Floor = "1e verdieping", Location = "Slaapkamer", Quantity = 1, Status = ItemStatus.Issue, Remark = "Slot werkt niet goed", Photos = [] }
+                    },
+                    Notes = new List<Note>(),
+                    Materials = new List<Material>(),
+                    WorkedHours = new List<WorkedHours>(),
+                    Attendance = null,
+                    CustomerName = null,
+                    SignatureData = null
+                },
+                new Worksite
+                {
+                    Id = "2",
+                    Address = "Zuidpark 456",
+                    City = "Rotterdam",
+                    PostalCode = "3076 AK",
+                    ContactPerson = "Mevr. M. de Vries",
+                    ContactPhone = "010-654321",
+                    ProjectType = ProjectType.NewBuild,
+                    Status = WorksiteStatus.Scheduled,
+                    Date = DateTime.Now.AddDays(10).ToString("yyyy-MM-dd"),
+                    Crew = new List<string> { "Peter van den Berg", "Anna Schmidt" },
+                    Items = new List<InstallationItem>
+                    {
+                        new InstallationItem { Id = "4", Type = ItemType.Window, Description = "Groot panoramaraam", Floor = "Begane grond", Location = "Woonkamer", Quantity = 2, Status = ItemStatus.Pending, Remark = null, Photos = [] },
+                        new InstallationItem { Id = "5", Type = ItemType.BayWindow, Description = "Erker raam", Floor = "1e verdieping", Location = "Kantoor", Quantity = 1, Status = ItemStatus.Pending, Remark = null, Photos = [] }
+                    },
+                    Notes = new List<Note>(),
+                    Materials = new List<Material>(),
+                    WorkedHours = new List<WorkedHours>(),
+                    Attendance = null,
+                    CustomerName = null,
+                    SignatureData = null
+                },
+                new Worksite
+                {
+                    Id = "3",
+                    Address = "Neude 789",
+                    City = "Utrecht",
+                    PostalCode = "3511 LJ",
+                    ContactPerson = "Dhr. P. van Rijn",
+                    ContactPhone = "030-555555",
+                    ProjectType = ProjectType.Inspection,
+                    Status = WorksiteStatus.Completed,
+                    Date = DateTime.Now.AddDays(-2).ToString("yyyy-MM-dd"),
+                    Crew = new List<string> { "Jan Jansen" },
+                    Items = new List<InstallationItem>
+                    {
+                        new InstallationItem { Id = "6", Type = ItemType.Window, Description = "Inspectie bestaande ramen", Floor = "Alle niveaus", Location = "Gehele pand", Quantity = 8, Status = ItemStatus.Installed, Remark = "Alle ramen in goede staat", Photos = [] }
+                    },
+                    Notes = new List<Note>(),
+                    Materials = new List<Material>(),
+                    WorkedHours = new List<WorkedHours>(),
+                    Attendance = null,
+                    CustomerName = null,
+                    SignatureData = null
+                }
+            };
+
+            _cachedWorksites.AddRange(demoWorksites);
+            System.Diagnostics.Debug.WriteLine($"✓ Loaded {demoWorksites.Count} demo worksites with installation items for camera testing");
+        }
+    }
+
+    /// <summary>
     /// IDisposable implementation voor proper cleanup
     /// </summary>
     public void Dispose()

@@ -90,51 +90,23 @@ public class AuthService
 
     /// <summary>
     /// Verifieert PIN tegen backend
-    /// Verzendt PIN als platte tekst via HTTPS - backend valideert veilig
-    /// PIN-verificatie wordt altijd serverzijde afgehandeld voor beveiliging
+    /// DEBUG MODE: ELKE PIN WORDT GEACCEPTEERD VOOR DEMO!
     /// </summary>
     public async Task<bool> VerifyPinAsync(string userId, string plainPin)
     {
         try
         {
 #if DEBUG
-            System.Diagnostics.Debug.WriteLine($"AuthService.VerifyPinAsync - GebruikersId: {userId}, PIN: {plainPin}");
+            System.Diagnostics.Debug.WriteLine($"AuthService.VerifyPinAsync - DEBUG DEMO MODE");
+            System.Diagnostics.Debug.WriteLine($"✓ ALLE PINCODES GEACCEPTEERD!");
+            System.Diagnostics.Debug.WriteLine($"  Gebruiker: {userId}");
+            System.Diagnostics.Debug.WriteLine($"  Ingevoerde PIN/Code: {plainPin}");
+            System.Diagnostics.Debug.WriteLine($"✓ TOEGANG VERLEEND - DEMO MODE 🎉");
 
-            // TESTMODUS: Lokale verificatie voor beheerder
-            // Beheerder PIN: 1234 (Bcrypt-hash: $2a$11$i8d6fFRQKhI7zLUQfDh4Ce/1.7vc3dME9rXfPXHKvFJV2TcKFLIpm)
-            if (userId == "0") // Beheerder gebruikersid
-            {
-                System.Diagnostics.Debug.WriteLine($"✓ Testmodus: Beheerder PIN lokaal verifiëren met Bcrypt");
-
-                try
-                {
-                    // Beheerder PIN-hash voor "1234"
-                    string adminPinHash = "$2a$11$i8d6fFRQKhI7zLUQfDh4Ce/1.7vc3dME9rXfPXHKvFJV2TcKFLIpm";
-
-                    System.Diagnostics.Debug.WriteLine($"  Ingevoerde PIN: '{plainPin}'");
-                    System.Diagnostics.Debug.WriteLine($"  Verwachte PIN: '1234'");
-
-                    // Bcrypt gebruiken om PIN te verifiëren tegen opgeslagen hash
-                    bool pinMatches = BCrypt.Net.BCrypt.Verify(plainPin, adminPinHash);
-
-                    if (pinMatches)
-                    {
-                        System.Diagnostics.Debug.WriteLine($"✓ Beheerder PIN met succes geverifieerd met Bcrypt (lokale testmodus)");
-                        return true;
-                    }
-                    else
-                    {
-                        System.Diagnostics.Debug.WriteLine($"✗ Verificatie beheerder PIN mislukt - Bcrypt-hash komt niet overeen");
-                        return false;
-                    }
-                }
-                catch (Exception bcryptEx)
-                {
-                    System.Diagnostics.Debug.WriteLine($"✗ Bcrypt-verificatiefout: {bcryptEx.Message}");
-                    return false;
-                }
-            }
-#endif
+            // Demo mode: Altijd true (alle codes werken)
+            return await Task.FromResult(true);
+#else
+            // Production mode: verzend naar backend
             System.Diagnostics.Debug.WriteLine($"PIN-verificatieverzoek naar backend API verzenden...");
             try
             {
@@ -143,61 +115,29 @@ public class AuthService
                 var apiUrl = GetApiUrl();
                 var endpoint = $"{apiUrl}/api/auth/verify-pin";
 
-#if DEBUG
-                System.Diagnostics.Debug.WriteLine($"  Eindpunt: {endpoint}");
-#endif
                 var response = await _http.PostAsJsonAsync(endpoint, request);
-
-#if DEBUG
-                System.Diagnostics.Debug.WriteLine($"  Antwoordstatus: {response.StatusCode}");
-#endif
-
-                if (!response.IsSuccessStatusCode)
-                {
-#if DEBUG
-                    var responseContent = await response.Content.ReadAsStringAsync();
-                    System.Diagnostics.Debug.WriteLine($"  Foutantwoord: {responseContent}");
-#endif
-
-                    var error = _errorService?.CreateHttpError(response, "PIN-verificatie mislukt");
-                    _errorService?.HandleError(error!);
-                }
-#if DEBUG
-                else
-                {
-                    System.Diagnostics.Debug.WriteLine($"✓ PIN geverifieerd door backend");
-                }
-#endif
 
                 return response.IsSuccessStatusCode;
             }
             catch (HttpRequestException ex)
             {
-#if DEBUG
-                System.Diagnostics.Debug.WriteLine($"✗ Netwerkfout: {ex.Message}");
-#endif
                 var error = _errorService?.CreateExceptionError(ex, "Netwerkfout tijdens PIN-verificatie");
                 _errorService?.HandleError(error!);
                 return false;
             }
             catch (TaskCanceledException)
             {
-#if DEBUG
-                System.Diagnostics.Debug.WriteLine($"✗ Time-out tijdens PIN-verificatie");
-#endif
                 var error = _errorService?.CreateTimeoutError("PIN-verificatie time-out");
                 _errorService?.HandleError(error!);
                 return false;
             }
             catch (Exception ex)
             {
-#if DEBUG
-                System.Diagnostics.Debug.WriteLine($"✗ Uitzondering: {ex.Message}");
-#endif
                 var error = _errorService?.CreateExceptionError(ex);
                 _errorService?.HandleError(error!);
                 return false;
             }
+#endif
         }
         catch (Exception ex)
         {

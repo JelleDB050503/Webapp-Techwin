@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Components;
 using JoRPA.Blazor;
 using JoRPA.Blazor.Services;
 using JoRPA.Blazor.Services.Interfaces;
+using JoRPA.Blazor.Services.Mock;
 
 /// <summary>
 /// Applicatie opstartconfiguratie
@@ -48,6 +49,9 @@ catch
     // If environment-specific config fails to load, that's OK
 }
 */
+
+// Check of we mock services moeten gebruiken
+var useMockService = builder.Configuration.GetValue<bool>("ApiSettings:UseMockService");
 
 builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
@@ -113,8 +117,17 @@ builder.Services.AddScoped<MapsService>();              // Google Maps-integrati
 // ============================================================================
 
 // Basis OData-service voor alle API-communicatie
-builder.Services.AddScoped<ODataService>();
-builder.Services.AddScoped<IODataService>(sp => sp.GetRequiredService<ODataService>());
+// Kan switchen naar MockODataService via appsettings
+if (useMockService)
+{
+    builder.Services.AddScoped<IODataService, MockODataService>();
+    System.Diagnostics.Debug.WriteLine("⚠️ MOCK MODE ENABLED: Using MockODataService with test data");
+}
+else
+{
+    builder.Services.AddScoped<ODataService>();
+    builder.Services.AddScoped<IODataService>(sp => sp.GetRequiredService<ODataService>());
+}
 
 // Entiteit-specifieke services - CRUD-operaties voor elk entiteitstype
 builder.Services.AddScoped<ProductionService>();        // Productie-entiteiten

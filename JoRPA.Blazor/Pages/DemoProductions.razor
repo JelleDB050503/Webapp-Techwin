@@ -1,0 +1,199 @@
+@* Example Blazor Component Using Mock Services
+   This component demonstrates how to use services that work
+   with BOTH mock data and real API - no changes needed!
+*@
+
+@page "/demo-productions"
+@inject ProductionService ProductionService
+@inject CustomerService CustomerService
+@inject LoadingService LoadingService
+@inject NotificationService NotificationService
+
+<div style="padding: 20px;">
+    <h1>📊 Productions Demo (Mock Data)</h1>
+
+    <div style="background: #e8f5e9; border: 1px solid #4caf50; padding: 10px; margin-bottom: 20px; border-radius: 4px;">
+        <strong>ℹ️ Demo Mode:</strong> This page uses mock services with realistic test data.
+        No backend API is required. When you switch to real API, this component works unchanged!
+    </div>
+
+    <div style="margin-bottom: 20px;">
+        <button class="btn btn-primary" @onclick="LoadProductions" disabled="@LoadingService.IsAnyLoading()">
+            @if (LoadingService.IsAnyLoading())
+            {
+                <span>⏳ Loading...</span>
+            }
+            else
+            {
+                <span>🔄 Reload Productions</span>
+            }
+        </button>
+    </div>
+
+    @if (errorMessage != null)
+    {
+        <div style="background: #ffebee; border: 1px solid #f44336; padding: 10px; border-radius: 4px; margin-bottom: 20px;">
+            <strong>❌ Error:</strong> @errorMessage
+        </div>
+    }
+
+    @if (productions?.Count > 0)
+    {
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead style="background: #f5f5f5;">
+                    <tr>
+                        <th style="padding: 12px; text-align: left; border-bottom: 2px solid #ddd;">Code</th>
+                        <th style="padding: 12px; text-align: left; border-bottom: 2px solid #ddd;">Name</th>
+                        <th style="padding: 12px; text-align: left; border-bottom: 2px solid #ddd;">Status</th>
+                        <th style="padding: 12px; text-align: left; border-bottom: 2px solid #ddd;">Progress</th>
+                        <th style="padding: 12px; text-align: left; border-bottom: 2px solid #ddd;">Customer</th>
+                        <th style="padding: 12px; text-align: left; border-bottom: 2px solid #ddd;">Planned</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var production in productions)
+                    {
+                        <tr style="border-bottom: 1px solid #eee;">
+                            <td style="padding: 12px;">
+                                <strong>@production.Code</strong>
+                            </td>
+                            <td style="padding: 12px;">@production.Name</td>
+                            <td style="padding: 12px;">
+                                <span style="display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; background: @GetStatusColor(production.InvoiceBookedPercentage); color: white;">
+                                    @GetStatusLabel(production.InvoiceBookedPercentage)
+                                </span>
+                            </td>
+                            <td style="padding: 12px;">
+                                <div style="width: 100%; background: #eee; border-radius: 4px; overflow: hidden; height: 20px;">
+                                    <div style="background: #4caf50; width: @production.InvoiceBookedPercentage%; height: 100%; display: flex; align-items: center; justify-content: center; color: white; font-size: 12px;">
+                                        @if (production.InvoiceBookedPercentage > 0)
+                                        {
+                                            <small>@production.InvoiceBookedPercentage%</small>
+                                        }
+                                    </div>
+                                </div>
+                            </td>
+                            <td style="padding: 12px;">
+                                @{
+                                    var customer = customers?.FirstOrDefault(c => c.Id == production.CustomerId);
+                                }
+                                @(customer?.Name ?? "—")
+                            </td>
+                            <td style="padding: 12px;">
+                                @if (production.Planned.HasValue)
+                                {
+                                    <span>@production.Planned.Value.ToString("dd-MM-yyyy")</span>
+                                }
+                                else
+                                {
+                                    <span style="color: #999;">—</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div style="margin-top: 20px; padding: 10px; background: #f9f9f9; border-radius: 4px;">
+            <small>
+                <strong>📈 Summary:</strong>
+                Total: @productions.Count productions |
+                Completed: @productions.Count(p => p.InvoiceBookedPercentage == 100) |
+                In Progress: @productions.Count(p => p.InvoiceBookedPercentage > 0 && p.InvoiceBookedPercentage < 100) |
+                Not Started: @productions.Count(p => p.InvoiceBookedPercentage == 0)
+            </small>
+        </div>
+    }
+    else if (!LoadingService.IsAnyLoading())
+    {
+        <div style="text-align: center; padding: 40px; color: #999;">
+            <p>📭 No productions found. Click "Reload" to load data.</p>
+        </div>
+    }
+
+    <hr style="margin-top: 30px; margin-bottom: 20px;" />
+
+    <div style="background: #f5f5f5; padding: 15px; border-radius: 4px; font-size: 12px; color: #666;">
+        <h4>🔍 Technical Details</h4>
+        <ul>
+            <li>Service: ProductionService (uses IODataService)</li>
+            <li>Data Mode: @(IsUsingMock ? "🎭 MOCK (Hardcoded Test Data)" : "🔌 REAL (Backend API)")</li>
+            <li>Data Source: In-memory (MockODataService) or HTTP (Real API)</li>
+            <li>Network Delay: ~500ms simulated</li>
+            <li>Error Simulation: 2% chance per request</li>
+        </ul>
+        <p style="margin-top: 10px; font-style: italic;">
+            ✅ When switching to real API, change appsettings.json only. This component needs NO changes!
+        </p>
+    </div>
+</div>
+
+@code {
+    private List<Production>? productions;
+    private List<Customer>? customers;
+    private string? errorMessage;
+    private bool IsUsingMock => false; // Can read from configuration if needed
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProductions();
+    }
+
+    private async Task LoadProductions()
+    {
+        try
+        {
+            errorMessage = null;
+            LoadingService.StartLoading();
+
+            // These services work with mock OR real data - no difference!
+            productions = await ProductionService.GetAllAsync();
+            customers = await CustomerService.GetAllAsync();
+
+            if (productions?.Count == 0)
+            {
+                NotificationService.ShowInfo("Geen productions gevonden");
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+            NotificationService.ShowError($"Fout bij laden: {ex.Message}");
+        }
+        finally
+        {
+            LoadingService.StopLoading();
+        }
+    }
+
+    private string GetStatusLabel(decimal? percentage)
+    {
+        return percentage switch
+        {
+            null or 0 => "Niet gestart",
+            100 => "Voltooid",
+            < 50 => "Begonnen",
+            < 100 => "Bezig",
+            _ => "Onbekend"
+        };
+    }
+
+    private string GetStatusColor(decimal? percentage)
+    {
+        return percentage switch
+        {
+            null or 0 => "#ff9800",     // Orange
+            100 => "#4caf50",           // Green
+            < 50 => "#2196f3",          // Blue
+            < 100 => "#ff9800",         // Orange
+            _ => "#999"                 // Gray
+        };
+    }
+}
+
+
+
+
+

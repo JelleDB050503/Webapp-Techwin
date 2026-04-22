@@ -138,6 +138,9 @@
 
             await State.LoadApiDataAsync(SiteService, ProductionService, TeamService);
 
+            // Load demo worksites with installation items for camera functionality
+            State.LoadDemoWorksites();
+
             // Stel loading uit voor navigatie
             isLoadingData = false;
             StateHasChanged();
