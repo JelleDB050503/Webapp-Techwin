@@ -149,6 +149,7 @@ body {
 .screen {
     min-height: 100vh;
     padding: 1rem;
+    padding-top: 8rem;
     box-sizing: border-box;
 }
 

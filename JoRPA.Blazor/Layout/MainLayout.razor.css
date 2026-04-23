@@ -81,13 +81,14 @@ main {
     top: 1rem;
     left: 1rem;
     right: 1rem;
-    z-index: 500;
+    z-index: 100;
     display: flex;
     gap: 2rem;
     align-items: flex-start;
     justify-content: space-between;
     flex-wrap: wrap;
     max-width: calc(100% - 2rem);
+    pointer-events: auto;
 }
 
 .header-left {
@@ -96,6 +97,7 @@ main {
     gap: 0.8rem;
     align-items: flex-start;
     flex-shrink: 0;
+    pointer-events: auto;
 }
 
 .header-right {
@@ -103,6 +105,7 @@ main {
     gap: 1.2rem;
     align-items: center;
     flex-shrink: 0;
+    pointer-events: auto;
 }
 
 .role-switcher {
@@ -110,6 +113,7 @@ main {
     flex-shrink: 0;
     display: flex;
     align-items: center;
+    pointer-events: auto;
 }
 
 .role-switch-btn {
@@ -126,7 +130,6 @@ main {
     min-width: 160px;
     text-align: center;
     font-size: 0.9rem;
-    margin 10px;
 }
 
 .role-switch-btn:hover {
