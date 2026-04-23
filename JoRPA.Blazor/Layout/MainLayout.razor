@@ -21,21 +21,24 @@
 	@if (ShouldShowLogout)
 	{
 		<div class="header-controls">
-			<div class="role-switcher">
-				<button type="button" class="role-switch-btn" @onclick="ToggleRoleMenu" title="Switch role">
-					@CurrentRoleDisplay ▼
-				</button>
-				@if (ShowRoleMenu && SwitchableRoles.Any())
-				{
-					<div class="role-menu">
-						@foreach (var role in SwitchableRoles)
-						{
-							<button class="role-menu-item" @onclick='() => SwitchRole(role)'>
-								@GetRoleEmoji(role) @GetLocalizedRoleName(role)
-							</button>
-						}
-					</div>
-				}
+			<div class="header-left">
+				<LanguageSelector />
+				<div class="role-switcher">
+					<button type="button" class="role-switch-btn" @onclick="ToggleRoleMenu" title="Switch role">
+						@CurrentRoleDisplay ▼
+					</button>
+					@if (ShowRoleMenu && SwitchableRoles.Any())
+					{
+						<div class="role-menu">
+							@foreach (var role in SwitchableRoles)
+							{
+								<button class="role-menu-item" @onclick='() => SwitchRole(role)'>
+									@GetRoleEmoji(role) @GetLocalizedRoleName(role)
+								</button>
+							}
+						</div>
+					}
+				</div>
 			</div>
 			<button type="button" class="danger-btn logout-btn" @onclick="Logout">@L10n.GetString("Layout.Logout")</button>
 		</div>

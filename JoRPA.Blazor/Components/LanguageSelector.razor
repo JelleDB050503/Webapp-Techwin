@@ -1,0 +1,49 @@
+@using JoRPA.Blazor.Services
+@inject LocalizationService L10n
+@implements IDisposable
+
+<div class="language-selector">
+    <button
+        class="flag-btn @(L10n.CurrentLanguage == "nl" ? "active" : "")"
+        @onclick="@(() => SetLanguage("nl"))"
+        title="Nederlands">
+        🇳🇱
+    </button>
+    <button
+        class="flag-btn @(L10n.CurrentLanguage == "en" ? "active" : "")"
+        @onclick="@(() => SetLanguage("en"))"
+        title="English">
+        🇬🇧
+    </button>
+    <button
+        class="flag-btn @(L10n.CurrentLanguage == "fr" ? "active" : "")"
+        @onclick="@(() => SetLanguage("fr"))"
+        title="Français">
+        🇫🇷
+    </button>
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        L10n.OnLanguageChanged += HandleLanguageChanged;
+    }
+
+    private void HandleLanguageChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void SetLanguage(string languageCode)
+    {
+        L10n.CurrentLanguage = languageCode;
+    }
+
+    public void Dispose()
+    {
+        L10n.OnLanguageChanged -= HandleLanguageChanged;
+    }
+}
+
+
+

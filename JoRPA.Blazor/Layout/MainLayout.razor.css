@@ -83,17 +83,33 @@ main {
     right: 1rem;
     z-index: 500;
     display: flex;
-    gap: 1rem;
-    align-items: center;
+    gap: 2rem;
+    align-items: flex-start;
     justify-content: space-between;
-    flex-wrap: nowrap;
-    white-space: nowrap;
+    flex-wrap: wrap;
     max-width: calc(100% - 2rem);
+}
+
+.header-left {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    align-items: flex-start;
+    flex-shrink: 0;
+}
+
+.header-right {
+    display: flex;
+    gap: 1.2rem;
+    align-items: center;
+    flex-shrink: 0;
 }
 
 .role-switcher {
     position: relative;
     flex-shrink: 0;
+    display: flex;
+    align-items: center;
 }
 
 .role-switch-btn {
@@ -101,15 +117,16 @@ main {
     color: white;
     border: 2px solid rgba(27, 58, 107, 0.95);
     border-radius: 8px;
-    padding: 0.65rem 0.75rem;
+    padding: 0.7rem 1rem;
     cursor: pointer;
     font-weight: 500;
     transition: all 0.2s ease;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
     width: fit-content;
-    min-width: 145px;
+    min-width: 160px;
     text-align: center;
-    font-size: 0.85rem;
+    font-size: 0.9rem;
+    margin 10px;
 }
 
 .role-switch-btn:hover {
@@ -176,9 +193,10 @@ main {
 .logout-btn {
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
     flex-shrink: 0;
-    padding: 0.65rem 0.9rem;
-    font-size: 0.85rem;
+    padding: 0.7rem 1rem;
+    font-size: 0.9rem;
     white-space: nowrap;
+    min-width: 100px;
 }
 
 @media (max-width: 480px) {
@@ -186,8 +204,12 @@ main {
         top: 0.75rem;
         left: 0.75rem;
         right: 0.75rem;
-        gap: 0.5rem;
+        gap: 1rem;
         max-width: calc(100% - 1.5rem);
+    }
+
+    .header-right {
+        gap: 0.8rem;
     }
 
     .role-switch-btn {
@@ -199,7 +221,7 @@ main {
     .logout-btn {
         padding: 0.55rem 0.7rem;
         font-size: 0.8rem;
-        flex-shrink: 0;
+        min-width: 80px;
     }
 
     .role-menu-item {

@@ -12,15 +12,9 @@
 <PageTitle>Login</PageTitle>
 <section class="screen auth-screen">
 <div class="language-selector">
-<button class="lang-btn @(L10n.CurrentLanguage == "en" ? "active" : "")" @onclick="SelectEnglish" title="English">
-<img src="united-kingdom.png" alt="English" />
-</button>
-<button class="lang-btn @(L10n.CurrentLanguage == "fr" ? "active" : "")" @onclick="SelectFrench" title="Français">
-<img src="france.png" alt="Français" />
-</button>
-<button class="lang-btn @(L10n.CurrentLanguage == "nl" ? "active" : "")" @onclick="SelectDutch" title="Nederlands">
-<img src="dutch.png" alt="Nederlands" />
-</button>
+    <button class="flag-btn @(L10n.CurrentLanguage == "nl" ? "active" : "")" @onclick="SelectDutch" title="Nederlands">🇳🇱</button>
+    <button class="flag-btn @(L10n.CurrentLanguage == "en" ? "active" : "")" @onclick="SelectEnglish" title="English">🇬🇧</button>
+    <button class="flag-btn @(L10n.CurrentLanguage == "fr" ? "active" : "")" @onclick="SelectFrench" title="Français">🇫🇷</button>
 </div>
 <div class="auth-card">
 <h1>JoRPA - Admin Login</h1>

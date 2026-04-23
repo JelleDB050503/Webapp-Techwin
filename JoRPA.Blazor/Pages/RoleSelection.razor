@@ -12,6 +12,11 @@
 <PageTitle>Select Role</PageTitle>
 
 <section class="screen auth-screen">
+    <div class="language-selector">
+        <button class="flag-btn @(L10n.CurrentLanguage == "nl" ? "active" : "")" @onclick="SelectDutch" title="Nederlands">🇳🇱</button>
+        <button class="flag-btn @(L10n.CurrentLanguage == "en" ? "active" : "")" @onclick="SelectEnglish" title="English">🇬🇧</button>
+        <button class="flag-btn @(L10n.CurrentLanguage == "fr" ? "active" : "")" @onclick="SelectFrench" title="Français">🇫🇷</button>
+    </div>
     <div class="auth-card role-card">
         <h1>@(State.CurrentUser?.Name ?? "User")</h1>
         <p class="subtitle">@L10n.GetString("Role.Title")</p>
@@ -196,5 +201,15 @@
         "Backoffice" => "💼",
         _ => "👤"
     };
+
+    private async Task SetLanguageAndUpdate(string language)
+    {
+        L10n.CurrentLanguage = language;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task SelectEnglish() => await SetLanguageAndUpdate("en");
+    private async Task SelectFrench() => await SetLanguageAndUpdate("fr");
+    private async Task SelectDutch() => await SetLanguageAndUpdate("nl");
 }
 
