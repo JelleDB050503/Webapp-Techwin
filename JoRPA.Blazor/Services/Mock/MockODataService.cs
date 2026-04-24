@@ -208,6 +208,104 @@ public class MockODataService : IODataService
                         GeoAddress = "Neude 789, Utrecht",
                         GeoCountry = "Nederland",
                         CityId = 3
+                    },
+                    new Site
+                    {
+                        Id = 4,
+                        Name = "Hogedruk Leiden",
+                        Address = "Industrie 101",
+                        ResidentAddress = "Industrie 101 Leiden",
+                        ResidentName = "Dhr. K. Flinck",
+                        ResidentEmail = "k.flinck@example.com",
+                        ResidentMobile = "06-44444444",
+                        ResidentPhone = "071-444444",
+                        GeoAddress = "Industrie 101, Leiden",
+                        GeoCountry = "Nederland",
+                        CityId = 1
+                    },
+                    new Site
+                    {
+                        Id = 5,
+                        Name = "Shopping Mall Den Haag",
+                        Address = "Centrum 234",
+                        ResidentAddress = "Centrum 234 Den Haag",
+                        ResidentName = "Mevr. L. Vermeer",
+                        ResidentEmail = "l.vermeer@example.com",
+                        ResidentMobile = "06-33333333",
+                        ResidentPhone = "070-333333",
+                        GeoAddress = "Centrum 234, Den Haag",
+                        GeoCountry = "Nederland",
+                        CityId = 2
+                    },
+                    new Site
+                    {
+                        Id = 6,
+                        Name = "Ziekenhuis Delft",
+                        Address = "Medisch 567",
+                        ResidentAddress = "Medisch 567 Delft",
+                        ResidentName = "Dhr. F. Dekker",
+                        ResidentEmail = "f.dekker@example.com",
+                        ResidentMobile = "06-22222222",
+                        ResidentPhone = "015-222222",
+                        GeoAddress = "Medisch 567, Delft",
+                        GeoCountry = "Nederland",
+                        CityId = 3
+                    },
+                    new Site
+                    {
+                        Id = 7,
+                        Name = "School Groningen",
+                        Address = "Educatie 890",
+                        ResidentAddress = "Educatie 890 Groningen",
+                        ResidentName = "Mevr. S. Jansen",
+                        ResidentEmail = "s.jansen@example.com",
+                        ResidentMobile = "06-11111111",
+                        ResidentPhone = "050-111111",
+                        GeoAddress = "Educatie 890, Groningen",
+                        GeoCountry = "Nederland",
+                        CityId = 1
+                    },
+                    new Site
+                    {
+                        Id = 8,
+                        Name = "Sportcentrum Arnhem",
+                        Address = "Sport 345",
+                        ResidentAddress = "Sport 345 Arnhem",
+                        ResidentName = "Dhr. T. van Os",
+                        ResidentEmail = "t.vanos@example.com",
+                        ResidentMobile = "06-99999999",
+                        ResidentPhone = "026-999999",
+                        GeoAddress = "Sport 345, Arnhem",
+                        GeoCountry = "Nederland",
+                        CityId = 2
+                    },
+                    new Site
+                    {
+                        Id = 9,
+                        Name = "Kantoor Maastricht",
+                        Address = "Business 678",
+                        ResidentAddress = "Business 678 Maastricht",
+                        ResidentName = "Mevr. N. Hermans",
+                        ResidentEmail = "n.hermans@example.com",
+                        ResidentMobile = "06-88888888",
+                        ResidentPhone = "043-888888",
+                        GeoAddress = "Business 678, Maastricht",
+                        GeoCountry = "Nederland",
+                        CityId = 3
+                    },
+                    new Site
+                    {
+                        Id = 10,
+                        Name = "Logistiek Centrum Almelo",
+                        Address = "Logistiek 111",
+                        ResidentAddress = "Logistiek 111 Almelo",
+                        ResidentName = "Dhr. W. Hendriks",
+                        ResidentEmail = "w.hendriks@example.com",
+                        ResidentMobile = "06-77777777",
+                        ResidentPhone = "054-777777",
+                        GeoAddress = "Logistiek 111, Almelo",
+                        GeoCountry = "Nederland",
+                        CityId = 1
                     }
                 }
             },
@@ -377,6 +475,20 @@ public class MockODataService : IODataService
 
             // ======================================================================
             // WORKSITES - Mock werkplaatsen met installatie items
+            //
+            // ROLE-BASED ACCESS:
+            // - Installer (Jan, Maria, Anna, Sophia): Alleen hun eigen worksites
+            //   * Jan Jansen: worksite-001, worksite-003, worksite-006, worksite-008
+            //   * Maria Garcia: worksite-001, worksite-004, worksite-006, worksite-009
+            //   * Anna Schmidt: worksite-002, worksite-004, worksite-006, worksite-010
+            //   * Sophia van Keulen: worksite-005, worksite-007, worksite-010
+            //
+            // - Team Leader (Peter, Robert): Kunnen alle worksites beheren
+            //   * Peter van den Berg: Alle worksites
+            //   * Robert Wijsman: Alle worksites
+            //
+            // - Backoffice (Peter, Robert): Overzicht en admin
+            //   * Kunnen alle worksites zien en beheren
             // ======================================================================
             {
                 "Worksites", new List<object>
@@ -509,6 +621,280 @@ public class MockODataService : IODataService
                                 Quantity = 8,
                                 Status = ItemStatus.Installed,
                                 Remark = "Alle ramen in goede staat",
+                                Photos = []
+                            }
+                        },
+                        Notes = new List<Note>(),
+                        Materials = new List<Material>(),
+                        WorkedHours = new List<WorkedHours>(),
+                        Attendance = null,
+                        CustomerName = null,
+                        SignatureData = null
+                    },
+                    new Worksite
+                    {
+                        Id = "worksite-004",
+                        Address = "Industrie 101",
+                        City = "Leiden",
+                        PostalCode = "2324 AW",
+                        ContactPerson = "Dhr. K. Flinck",
+                        ContactPhone = "071-444444",
+                        ProjectType = ProjectType.Inspection,
+                        Status = WorksiteStatus.InProgress,
+                        Date = DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd"),
+                        Crew = new List<string> { "Maria Garcia", "Anna Schmidt" },
+                        Items = new List<InstallationItem>
+                        {
+                            new InstallationItem
+                            {
+                                Id = "item-007",
+                                Type = ItemType.Window,
+                                Description = "Industriële ramen reinigen",
+                                Floor = "Begane grond",
+                                Location = "Fabriek",
+                                Quantity = 12,
+                                Status = ItemStatus.Installed,
+                                Remark = "Goed schoongemaakt",
+                                Photos = []
+                            },
+                            new InstallationItem
+                            {
+                                Id = "item-008",
+                                Type = ItemType.Door,
+                                Description = "Nooduitgang deuren vervangen",
+                                Floor = "2e verdieping",
+                                Location = "Magazijn",
+                                Quantity = 2,
+                                Status = ItemStatus.Pending,
+                                Remark = null,
+                                Photos = []
+                            }
+                        },
+                        Notes = new List<Note>(),
+                        Materials = new List<Material>(),
+                        WorkedHours = new List<WorkedHours>(),
+                        Attendance = null,
+                        CustomerName = null,
+                        SignatureData = null
+                    },
+                    new Worksite
+                    {
+                        Id = "worksite-005",
+                        Address = "Centrum 234",
+                        City = "Den Haag",
+                        PostalCode = "2595 AA",
+                        ContactPerson = "Mevr. L. Vermeer",
+                        ContactPhone = "070-333333",
+                        ProjectType = ProjectType.Renovation,
+                        Status = WorksiteStatus.Scheduled,
+                        Date = DateTime.Now.AddDays(15).ToString("yyyy-MM-dd"),
+                        Crew = new List<string> { "Robert Wijsman", "Sophia van Keulen" },
+                        Items = new List<InstallationItem>
+                        {
+                            new InstallationItem
+                            {
+                                Id = "item-009",
+                                Type = ItemType.SlidingDoor,
+                                Description = "Automatische schuifdeuren",
+                                Floor = "Begane grond",
+                                Location = "Hoofdingang",
+                                Quantity = 2,
+                                Status = ItemStatus.Pending,
+                                Remark = null,
+                                Photos = []
+                            }
+                        },
+                        Notes = new List<Note>(),
+                        Materials = new List<Material>(),
+                        WorkedHours = new List<WorkedHours>(),
+                        Attendance = null,
+                        CustomerName = null,
+                        SignatureData = null
+                    },
+                    new Worksite
+                    {
+                        Id = "worksite-006",
+                        Address = "Medisch 567",
+                        City = "Delft",
+                        PostalCode = "2628 RC",
+                        ContactPerson = "Dhr. F. Dekker",
+                        ContactPhone = "015-222222",
+                        ProjectType = ProjectType.NewBuild,
+                        Status = WorksiteStatus.InProgress,
+                        Date = DateTime.Now.AddDays(3).ToString("yyyy-MM-dd"),
+                        Crew = new List<string> { "Jan Jansen", "Maria Garcia", "Anna Schmidt" },
+                        Items = new List<InstallationItem>
+                        {
+                            new InstallationItem
+                            {
+                                Id = "item-010",
+                                Type = ItemType.Window,
+                                Description = "Medische kliniek ramen",
+                                Floor = "1e tot 4e verdieping",
+                                Location = "Patiëntenkamers",
+                                Quantity = 32,
+                                Status = ItemStatus.Installed,
+                                Remark = "Met thermisch glas",
+                                Photos = []
+                            },
+                            new InstallationItem
+                            {
+                                Id = "item-011",
+                                Type = ItemType.Door,
+                                Description = "Branddeur",
+                                Floor = "Alle niveaus",
+                                Location = "Nooduitgangen",
+                                Quantity = 8,
+                                Status = ItemStatus.Installed,
+                                Remark = "Met certificering",
+                                Photos = []
+                            }
+                        },
+                        Notes = new List<Note>(),
+                        Materials = new List<Material>(),
+                        WorkedHours = new List<WorkedHours>(),
+                        Attendance = null,
+                        CustomerName = null,
+                        SignatureData = null
+                    },
+                    new Worksite
+                    {
+                        Id = "worksite-007",
+                        Address = "Educatie 890",
+                        City = "Groningen",
+                        PostalCode = "9711 AA",
+                        ContactPerson = "Mevr. S. Jansen",
+                        ContactPhone = "050-111111",
+                        ProjectType = ProjectType.Renovation,
+                        Status = WorksiteStatus.InProgress,
+                        Date = DateTime.Now.AddDays(-3).ToString("yyyy-MM-dd"),
+                        Crew = new List<string> { "Peter van den Berg", "Sophia van Keulen" },
+                        Items = new List<InstallationItem>
+                        {
+                            new InstallationItem
+                            {
+                                Id = "item-012",
+                                Type = ItemType.Window,
+                                Description = "Schoolgebouw ramen",
+                                Floor = "Begane grond + 1e verdieping",
+                                Location = "Klaslokalen",
+                                Quantity = 24,
+                                Status = ItemStatus.Installed,
+                                Remark = "Geluidsisolatie verbetering",
+                                Photos = []
+                            }
+                        },
+                        Notes = new List<Note>(),
+                        Materials = new List<Material>(),
+                        WorkedHours = new List<WorkedHours>(),
+                        Attendance = null,
+                        CustomerName = null,
+                        SignatureData = null
+                    },
+                    new Worksite
+                    {
+                        Id = "worksite-008",
+                        Address = "Sport 345",
+                        City = "Arnhem",
+                        PostalCode = "6828 AE",
+                        ContactPerson = "Dhr. T. van Os",
+                        ContactPhone = "026-999999",
+                        ProjectType = ProjectType.Renovation,
+                        Status = WorksiteStatus.Completed,
+                        Date = DateTime.Now.AddDays(-10).ToString("yyyy-MM-dd"),
+                        Crew = new List<string> { "Jan Jansen", "Robert Wijsman" },
+                        Items = new List<InstallationItem>
+                        {
+                            new InstallationItem
+                            {
+                                Id = "item-013",
+                                Type = ItemType.Window,
+                                Description = "Sporthal ramen",
+                                Floor = "Hoog complex",
+                                Location = "Kleedkamers & kantoor",
+                                Quantity = 16,
+                                Status = ItemStatus.Installed,
+                                Remark = "Klaar voor opening",
+                                Photos = []
+                            }
+                        },
+                        Notes = new List<Note>(),
+                        Materials = new List<Material>(),
+                        WorkedHours = new List<WorkedHours>(),
+                        Attendance = null,
+                        CustomerName = null,
+                        SignatureData = null
+                    },
+                    new Worksite
+                    {
+                        Id = "worksite-009",
+                        Address = "Business 678",
+                        City = "Maastricht",
+                        PostalCode = "6211 MC",
+                        ContactPerson = "Mevr. N. Hermans",
+                        ContactPhone = "043-888888",
+                        ProjectType = ProjectType.Inspection,
+                        Status = WorksiteStatus.Scheduled,
+                        Date = DateTime.Now.AddDays(20).ToString("yyyy-MM-dd"),
+                        Crew = new List<string> { "Maria Garcia" },
+                        Items = new List<InstallationItem>
+                        {
+                            new InstallationItem
+                            {
+                                Id = "item-014",
+                                Type = ItemType.Window,
+                                Description = "Ramen inspectie en onderhoud",
+                                Floor = "2e verdieping",
+                                Location = "Kantoorruimte",
+                                Quantity = 10,
+                                Status = ItemStatus.Pending,
+                                Remark = null,
+                                Photos = []
+                            }
+                        },
+                        Notes = new List<Note>(),
+                        Materials = new List<Material>(),
+                        WorkedHours = new List<WorkedHours>(),
+                        Attendance = null,
+                        CustomerName = null,
+                        SignatureData = null
+                    },
+                    new Worksite
+                    {
+                        Id = "worksite-010",
+                        Address = "Logistiek 111",
+                        City = "Almelo",
+                        PostalCode = "7607 AS",
+                        ContactPerson = "Dhr. W. Hendriks",
+                        ContactPhone = "054-777777",
+                        ProjectType = ProjectType.NewBuild,
+                        Status = WorksiteStatus.Scheduled,
+                        Date = DateTime.Now.AddDays(25).ToString("yyyy-MM-dd"),
+                        Crew = new List<string> { "Anna Schmidt", "Robert Wijsman" },
+                        Items = new List<InstallationItem>
+                        {
+                            new InstallationItem
+                            {
+                                Id = "item-015",
+                                Type = ItemType.Window,
+                                Description = "Distributiepunt ramen",
+                                Floor = "Grote loods",
+                                Location = "Lagerij",
+                                Quantity = 20,
+                                Status = ItemStatus.Pending,
+                                Remark = null,
+                                Photos = []
+                            },
+                            new InstallationItem
+                            {
+                                Id = "item-016",
+                                Type = ItemType.SlidingDoor,
+                                Description = "Ladingdeuren",
+                                Floor = "Begane grond",
+                                Location = "Laadzone",
+                                Quantity = 4,
+                                Status = ItemStatus.Pending,
+                                Remark = null,
                                 Photos = []
                             }
                         },

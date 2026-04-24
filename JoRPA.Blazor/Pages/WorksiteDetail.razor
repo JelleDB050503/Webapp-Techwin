@@ -14,6 +14,7 @@
 @page "/worksite/{Id}"
 @using JoRPA.Blazor.Models
 @using JoRPA.Blazor.Services
+@implements IDisposable
 @inject AppState State
 @inject ErrorService ErrorService
 @inject NotificationService NotificationService
@@ -30,7 +31,7 @@
     <section class="screen app-screen">
         <div class="loading-container">
             <div class="spinner"></div>
-            <p>Loading worksite details...</p>
+            <p>@L10n.GetString("Loading.WorksiteDetails")</p>
         </div>
     </section>
 }
@@ -415,6 +416,9 @@ else
     /// </summary>
     protected override async Task OnInitializedAsync()
     {
+        // Subscribe op taal veranderingen
+        L10n.OnLanguageChanged += OnLanguageChanged;
+
         AvailableArticles = await Config.GetArticlesAsync();
         isLoading = true;
     }
@@ -883,5 +887,15 @@ else
 
         // Default fallback
         return "Ground Floor";
+    }
+
+    private void OnLanguageChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        L10n.OnLanguageChanged -= OnLanguageChanged;
     }
 }

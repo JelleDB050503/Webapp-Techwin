@@ -1,6 +1,7 @@
 @page "/dashboard"
 @using JoRPA.Blazor.Models
 @using JoRPA.Blazor.Services
+@implements IDisposable
 @inject AppState State
 @inject SiteService SiteService
 @inject ErrorService ErrorService
@@ -39,7 +40,7 @@
     {
         <div class="loading-container">
             <div class="spinner"></div>
-            <p>@L10n.GetString("Dashboard.Loading")</p>
+            <p>@L10n.GetString("Loading.Dashboard")</p>
         </div>
     }
     else if (sites.Any())
@@ -124,6 +125,9 @@
 
             // Subscribe op data updates van AppState
             State.OnDataUpdated += OnAppStateDataUpdated;
+
+            // Subscribe op taal veranderingen
+            L10n.OnLanguageChanged += OnLanguageChanged;
         }
         catch (Exception ex)
         {
@@ -152,6 +156,12 @@
     public void Dispose()
     {
         State.OnDataUpdated -= OnAppStateDataUpdated;
+        L10n.OnLanguageChanged -= OnLanguageChanged;
+    }
+
+    private void OnLanguageChanged()
+    {
+        InvokeAsync(StateHasChanged);
     }
 
     private void SetError(string title, string message)

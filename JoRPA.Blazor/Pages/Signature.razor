@@ -13,6 +13,7 @@
 @using JoRPA.Blazor.Models
 @using JoRPA.Blazor.Services
 @using JoRPA.Blazor.Components
+@implements IDisposable
 @inject AppState State
 @inject ErrorService ErrorService
 @inject NotificationService NotificationService
@@ -152,6 +153,9 @@ else
     // Laadt werkplaats en vult klantennaam in
     protected override void OnParametersSet()
     {
+        // Subscribe op taal veranderingen
+        L10n.OnLanguageChanged += OnLanguageChanged;
+
         worksite = State.GetWorksite(Id);
         customerName = worksite?.CustomerName ?? string.Empty;
     }
@@ -224,5 +228,15 @@ else
             var error = ErrorService.CreateExceptionError(ex, "Failed to navigate to report");
             ErrorService.HandleError(error);
         }
+    }
+
+    private void OnLanguageChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        L10n.OnLanguageChanged -= OnLanguageChanged;
     }
 }

@@ -1,6 +1,7 @@
 ﻿@page "/"
 @using JoRPA.Blazor.Models
 @using JoRPA.Blazor.Services
+@implements IDisposable
 @inject AppState State
 @inject AuthService AuthService
 @inject ErrorService ErrorService
@@ -19,59 +20,106 @@
 <div class="auth-card">
 <h1>JoRPA - Admin Login</h1>
 <p class="subtitle">Enter your PIN to continue</p>
-<h2>Admin User</h2>
-<div class="admin-display">
-    <div class="admin-avatar">AD</div>
-    <div class="admin-info">
-        <h3>Admin</h3>
-        <p>Full System Access</p>
+
+<!-- Swipeable User Selection -->
+@if (AvailableUsers.Count > 0)
+{
+    var currentUser = AvailableUsers[currentUserIndex];
+    selectedUserId = currentUser.Id;
+
+    <div class="user-carousel-container"
+         @ontouchstart="OnTouchStart"
+         @ontouchmove="OnTouchMove"
+         @ontouchend="OnTouchEnd"
+         @onmousedown="OnMouseDown"
+         @onmousemove="OnMouseMove"
+         @onmouseup="OnMouseUp">
+
+        <!-- User Display Card -->
+        <div class="user-carousel">
+            <div class="admin-display">
+                <div class="admin-avatar">@currentUser.Initials</div>
+                <div class="admin-info">
+                    <h3>@currentUser.Name</h3>
+                    <p>
+                        @if (currentUser.Roles.Any())
+                        {
+                            <span>@string.Join(", ", currentUser.Roles.Take(2))</span>
+                        }
+                        else
+                        {
+                            <span>No roles assigned</span>
+                        }
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation Arrows -->
+        <div class="carousel-nav">
+            <button class="nav-arrow left" @onclick="PreviousUser" style="visibility: @(currentUserIndex > 0 ? "visible" : "hidden");">‹</button>
+            <button class="nav-arrow right" @onclick="NextUser" style="visibility: @(currentUserIndex < AvailableUsers.Count - 1 ? "visible" : "hidden");">›</button>
+        </div>
+
+        <!-- User Counter -->
+        <div class="user-counter">
+            @(currentUserIndex + 1) / @AvailableUsers.Count
+        </div>
     </div>
-</div>
 
-<!-- PIN Entry Form -->
-<div class="pin-entry-form">
-    <label>Enter PIN:</label>
+        <!-- PIN Entry Form -->
+        <div class="pin-entry-form">
+            <label>Enter PIN: <span class="demo-hint">(1234)</span></label>
 
-    <!-- PIN Display (dots) -->
-    <div class="pin-display">
-        @for (int i = 0; i < 4; i++)
-        {
-            <div class="pin-dot @(i < enteredPin.Length ? "filled" : "")"></div>
-        }
-    </div>
+            <!-- PIN Display (dots) -->
+            <div class="pin-display">
+                @for (int i = 0; i < 4; i++)
+                {
+                    <div class="pin-dot @(i < enteredPin.Length ? "filled" : "")"></div>
+                }
+            </div>
 
-    <!-- Numeric Keypad -->
-    <div class="numeric-keypad">
-        <button class="keypad-btn" @onclick="() => AddPin1()">1</button>
-        <button class="keypad-btn" @onclick="() => AddPin2()">2</button>
-        <button class="keypad-btn" @onclick="() => AddPin3()">3</button>
+            <!-- Numeric Keypad -->
+            <div class="numeric-keypad">
+                <button class="keypad-btn" @onclick="() => AddPin1()">1</button>
+                <button class="keypad-btn" @onclick="() => AddPin2()">2</button>
+                <button class="keypad-btn" @onclick="() => AddPin3()">3</button>
 
-        <button class="keypad-btn" @onclick="() => AddPin4()">4</button>
-        <button class="keypad-btn" @onclick="() => AddPin5()">5</button>
-        <button class="keypad-btn" @onclick="() => AddPin6()">6</button>
+                <button class="keypad-btn" @onclick="() => AddPin4()">4</button>
+                <button class="keypad-btn" @onclick="() => AddPin5()">5</button>
+                <button class="keypad-btn" @onclick="() => AddPin6()">6</button>
 
-        <button class="keypad-btn" @onclick="() => AddPin7()">7</button>
-        <button class="keypad-btn" @onclick="() => AddPin8()">8</button>
-        <button class="keypad-btn" @onclick="() => AddPin9()">9</button>
+                <button class="keypad-btn" @onclick="() => AddPin7()">7</button>
+                <button class="keypad-btn" @onclick="() => AddPin8()">8</button>
+                <button class="keypad-btn" @onclick="() => AddPin9()">9</button>
 
-        <button class="keypad-btn keypad-action" @onclick="ClearPin">C</button>
-        <button class="keypad-btn" @onclick='() => AddPinDigit("0")'>0</button>
-        <button class="keypad-btn keypad-action keypad-delete" @onclick="DeleteLastDigit">⌫</button>
-    </div>
+                <button class="keypad-btn keypad-action" @onclick="ClearPin">C</button>
+                <button class="keypad-btn" @onclick='() => AddPinDigit("0")'>0</button>
+                <button class="keypad-btn keypad-action keypad-delete" @onclick="DeleteLastDigit">⌫</button>
+            </div>
 
-    <!-- Login Button -->
-    <button class="primary-btn" @onclick="VerifyPinLogin" style="margin-top: 1.5rem; width: 100%;">Login</button>
+            <!-- Login Button -->
+            <button class="primary-btn" @onclick="VerifyPinLogin" style="margin-top: 1.5rem; width: 100%;">Login</button>
 
-    @if (!string.IsNullOrEmpty(pinError))
-    {
-        <p style="color: var(--danger); margin-top: 1rem; text-align: center;">@pinError</p>
+            @if (!string.IsNullOrEmpty(pinError))
+            {
+                <p style="color: var(--danger); margin-top: 1rem; text-align: center;">@pinError</p>
+            }
+        </div>
     }
-</div>
+}
+else
+{
+    <div style="padding: 2rem; text-align: center; color: #999;">
+        <p>Please select a user to continue</p>
+    </div>
+}
+        <button class="keypad-btn" @onclick="() => AddPin5()">5</button>
 
 </div>
 </section>
 @code {
-    private User? selectedUser;
+    private string selectedUserId = string.Empty;
     private IReadOnlyList<User> AvailableUsers = [];
     private double touchStartX = 0;
     private double mouseStartX = 0;
@@ -85,6 +133,9 @@
     {
         try
         {
+            // Subscribe op taal veranderingen
+            L10n.OnLanguageChanged += OnLanguageChanged;
+
             System.Diagnostics.Debug.WriteLine("Home.razor - Loading users from API...");
 
             var users = await UserService.GetAllAsync();
@@ -93,14 +144,14 @@
             {
                 System.Diagnostics.Debug.WriteLine($"✓ Loaded {users.Count} users from API");
                 AvailableUsers = users;
-                selectedUser = users.FirstOrDefault();
+                selectedUserId = users.FirstOrDefault()?.Id ?? string.Empty;
                 NotificationService.ShowInfo($"Admin user loaded");
             }
             else
             {
                 System.Diagnostics.Debug.WriteLine($"⚠ No users found from API, falling back to configuration");
                 AvailableUsers = await Config.GetUsersAsync();
-                selectedUser = AvailableUsers.FirstOrDefault();
+                selectedUserId = AvailableUsers.FirstOrDefault()?.Id ?? string.Empty;
                 NotificationService.ShowWarning("Using fallback user list");
             }
         }
@@ -108,7 +159,7 @@
         {
             System.Diagnostics.Debug.WriteLine($"✗ Error loading users from API: {ex.Message}");
             AvailableUsers = await Config.GetUsersAsync();
-            selectedUser = AvailableUsers.FirstOrDefault();
+            selectedUserId = string.Empty;
             NotificationService.ShowWarning("Using fallback user list due to API error");
         }
     }
@@ -154,16 +205,16 @@
 
         try
         {
-            if (AvailableUsers.Count == 0)
+            if (string.IsNullOrEmpty(selectedUserId))
             {
-                pinError = "No users available";
+                pinError = "Please select a user";
                 return;
             }
 
-            var adminUser = AvailableUsers.FirstOrDefault();
-            if (adminUser == null)
+            var user = AvailableUsers.FirstOrDefault(u => u.Id == selectedUserId);
+            if (user == null)
             {
-                pinError = "Admin user not found";
+                pinError = "Selected user not found";
                 return;
             }
 
@@ -180,14 +231,14 @@
             }
 
             // Verify PIN with backend
-            System.Diagnostics.Debug.WriteLine($"VerifyPinLogin - Selected user: {adminUser.Name}, ID: '{adminUser.Id}'");
-            System.Diagnostics.Debug.WriteLine($"Verifying PIN for user: {adminUser.Name}");
-            bool pinValid = await AuthService.VerifyPinAsync(adminUser.Id, enteredPin);
+            System.Diagnostics.Debug.WriteLine($"VerifyPinLogin - Selected user: {user.Name}, ID: '{user.Id}'");
+            System.Diagnostics.Debug.WriteLine($"Verifying PIN for user: {user.Name}");
+            bool pinValid = await AuthService.VerifyPinAsync(user.Id, enteredPin);
 
             if (pinValid)
             {
                 System.Diagnostics.Debug.WriteLine($"✓ PIN verified successfully");
-                State.SetCurrentUser(adminUser);
+                State.SetCurrentUser(user);
                 NotificationService.ShowSuccess("Login successful");
                 Nav.NavigateTo("/role");
             }
@@ -205,6 +256,13 @@
             pinError = "Login failed. Please try again.";
             NotificationService.ShowError($"Login error: {ex.Message}");
         }
+    }
+
+    private void OnUserChanged(ChangeEventArgs e)
+    {
+        selectedUserId = e.Value?.ToString() ?? string.Empty;
+        enteredPin = string.Empty;
+        pinError = string.Empty;
     }
 
     // Touch handlers (kept for future use if needed)
@@ -273,4 +331,14 @@
     private async Task SelectEnglish() => await SetLanguageAndUpdate("en");
     private async Task SelectFrench() => await SetLanguageAndUpdate("fr");
     private async Task SelectDutch() => await SetLanguageAndUpdate("nl");
+
+    private void OnLanguageChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        L10n.OnLanguageChanged -= OnLanguageChanged;
+    }
 }

@@ -13,6 +13,7 @@
 @page "/worksite/{Id}/report"
 @using JoRPA.Blazor.Models
 @using JoRPA.Blazor.Services
+@implements IDisposable
 @inject AppState State
 @inject ErrorService ErrorService
 @inject NavigationManager Nav
@@ -232,6 +233,9 @@ else
     // Berekent samenvattende statistieken voor werkplaatsrapport
     protected override void OnParametersSet()
     {
+        // Subscribe op taal veranderingen
+        L10n.OnLanguageChanged += OnLanguageChanged;
+
         // Laad werkplaats vanuit AppState op basis van route-ID
         worksite = State.GetWorksite(Id);
         if (worksite is null)
@@ -267,6 +271,16 @@ else
     {
         if (worksite is null) return;
         await Maps.OpenMapsForAddress(worksite.Address, worksite.PostalCode, worksite.City);
+    }
+
+    private void OnLanguageChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        L10n.OnLanguageChanged -= OnLanguageChanged;
     }
 }
 

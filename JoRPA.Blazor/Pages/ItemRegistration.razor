@@ -2,6 +2,7 @@
 @using JoRPA.Blazor.Models
 @using JoRPA.Blazor.Services
 @using JoRPA.Blazor.Components
+@implements IDisposable
 @inject AppState State
 @inject ErrorService ErrorService
 @inject NotificationService NotificationService
@@ -112,6 +113,9 @@ else
     {
         try
         {
+            // Subscribe op taal veranderingen
+            L10n.OnLanguageChanged += OnLanguageChanged;
+
             worksite = State.GetWorksite(Id);
 
             if (worksite is null)
@@ -241,4 +245,15 @@ else
             SetError(error.Title, error.Message);
         }
     }
+
+    private void OnLanguageChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        L10n.OnLanguageChanged -= OnLanguageChanged;
+    }
 }
+

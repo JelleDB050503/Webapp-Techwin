@@ -628,6 +628,21 @@ public class LocalizationService
         ("nl", "Report.Yes") => "Ja",
         ("nl", "Report.No") => "Nee",
 
+        // LOADING MESSAGES - English
+        ("en", "Loading.Dashboard") => "Loading worksites... ⏳",
+        ("en", "Loading.WorksiteDetails") => "Loading worksite details... ⏳",
+        ("en", "Loading.ItemData") => "Loading item data... ⏳",
+
+        // LOADING MESSAGES - French
+        ("fr", "Loading.Dashboard") => "Chargement des chantiers... ⏳",
+        ("fr", "Loading.WorksiteDetails") => "Chargement des détails du chantier... ⏳",
+        ("fr", "Loading.ItemData") => "Chargement des données d'article... ⏳",
+
+        // LOADING MESSAGES - Dutch
+        ("nl", "Loading.Dashboard") => "Werkplaatsen laden... ⏳",
+        ("nl", "Loading.WorksiteDetails") => "Werkplaatsgegevens laden... ⏳",
+        ("nl", "Loading.ItemData") => "Itemgegevens laden... ⏳",
+
         _ => key // Geef sleutel terug als vertaling niet gevonden
     };
 

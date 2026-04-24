@@ -1,8 +1,10 @@
 @page "/diagnostics"
 @using JoRPA.Blazor.Utilities
 @using JoRPA.Blazor.Services
+@implements IDisposable
 @inject HttpClient HttpClient
 @inject ErrorService ErrorService
+@inject LocalizationService L10n
 
 <PageTitle>API Diagnostics</PageTitle>
 
@@ -108,6 +110,12 @@
     private bool testCompleted = false;
     private DiagnosticsResult? diagnosticsResult;
 
+    protected override void OnInitialized()
+    {
+        // Subscribe op taal veranderingen
+        L10n.OnLanguageChanged += OnLanguageChanged;
+    }
+
     private async Task RunDiagnostics()
     {
         try
@@ -138,5 +146,14 @@
             StateHasChanged();
         }
     }
-}
 
+    private void OnLanguageChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        L10n.OnLanguageChanged -= OnLanguageChanged;
+    }
+}

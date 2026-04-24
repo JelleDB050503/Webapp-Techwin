@@ -4,10 +4,12 @@
 *@
 
 @page "/demo-productions"
+@implements IDisposable
 @inject ProductionService ProductionService
 @inject CustomerService CustomerService
 @inject LoadingService LoadingService
 @inject NotificationService NotificationService
+@inject LocalizationService L10n
 
 <div style="padding: 20px;">
     <h1>📊 Productions Demo (Mock Data)</h1>
@@ -138,6 +140,9 @@
 
     protected override async Task OnInitializedAsync()
     {
+        // Subscribe op taal veranderingen
+        L10n.OnLanguageChanged += OnLanguageChanged;
+
         await LoadProductions();
     }
 
@@ -190,6 +195,16 @@
             < 100 => "#ff9800",         // Orange
             _ => "#999"                 // Gray
         };
+    }
+
+    private void OnLanguageChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        L10n.OnLanguageChanged -= OnLanguageChanged;
     }
 }
 

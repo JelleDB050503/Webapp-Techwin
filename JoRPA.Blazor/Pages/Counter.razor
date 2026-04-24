@@ -5,7 +5,9 @@
 *@
 @page "/counter"
 @using JoRPA.Blazor.Services
+@implements IDisposable
 @inject ErrorService ErrorService
+@inject LocalizationService L10n
 
 <PageTitle>Counter</PageTitle>
 
@@ -89,5 +91,15 @@
             ErrorService.HandleError(error);
             SetError(error.Title, error.Message);
         }
+    }
+
+    private void OnLanguageChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        L10n.OnLanguageChanged -= OnLanguageChanged;
     }
 }
