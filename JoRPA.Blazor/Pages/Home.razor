@@ -107,20 +107,13 @@
             }
         </div>
     }
-}
-else
-{
-    <div style="padding: 2rem; text-align: center; color: #999;">
-        <p>Please select a user to continue</p>
-    </div>
-}
-        <button class="keypad-btn" @onclick="() => AddPin5()">5</button>
 
 </div>
 </section>
 @code {
     private string selectedUserId = string.Empty;
     private IReadOnlyList<User> AvailableUsers = [];
+    private int currentUserIndex = 0;
     private double touchStartX = 0;
     private double mouseStartX = 0;
     private bool isDragging = false;
@@ -199,6 +192,27 @@ else
         enteredPin = string.Empty;
         pinError = string.Empty;
     }
+
+    private void PreviousUser()
+    {
+        if (currentUserIndex > 0)
+        {
+            currentUserIndex--;
+            enteredPin = string.Empty;
+            pinError = string.Empty;
+        }
+    }
+
+    private void NextUser()
+    {
+        if (currentUserIndex < AvailableUsers.Count - 1)
+        {
+            currentUserIndex++;
+            enteredPin = string.Empty;
+            pinError = string.Empty;
+        }
+    }
+
     private async Task VerifyPinLogin()
     {
         pinError = string.Empty;
