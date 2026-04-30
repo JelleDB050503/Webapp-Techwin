@@ -117,14 +117,11 @@ builder.Services.AddScoped<ODataService>();
 builder.Services.AddScoped<IODataService>(sp => sp.GetRequiredService<ODataService>());
 
 // Entiteit-specifieke services - CRUD-operaties voor elk entiteitstype
-builder.Services.AddScoped<ProductionService>();        // Productie-entiteiten
 builder.Services.AddScoped<SiteService>();              // Site-entiteiten
 builder.Services.AddScoped<CustomerService>();          // Klant-entiteiten
 builder.Services.AddScoped<ReviewService>();            // Beoordeling-entiteiten
-builder.Services.AddScoped<RequestService>();           // Verzoek-entiteiten
-builder.Services.AddScoped<TeamService>();              // Team-entiteiten
-builder.Services.AddScoped<PlanningService>();          // Planning-entiteiten
-builder.Services.AddScoped<ToDoItemService>();          // ToDoItem-entiteiten
+builder.Services.AddScoped<ItemService>();              // Item-entiteiten
+builder.Services.AddScoped<CityLanguageService>();      // Stadstaal-entiteiten
 
 // Gebruiker- en Artikel-entiteiten - registreer als concrete types EN interfaces
 builder.Services.AddScoped<UserService>();              // Concrete UserService

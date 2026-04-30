@@ -17,9 +17,6 @@ public static class AppRoutes
     public const string WorksiteSignatureBase = "/worksite";
     public const string WorksiteItemsBase = "/worksite";
 
-    // Demo routes (marked for removal)
-    public const string Counter = "/counter";
-    public const string Weather = "/weather";
 
     /// <summary>Gets route to worksite details page for a given worksite ID</summary>
     public static string WorksiteDetail(string id) => $"/worksite/{id}";

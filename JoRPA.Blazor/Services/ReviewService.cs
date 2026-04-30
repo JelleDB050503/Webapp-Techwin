@@ -1,32 +1,46 @@
 ﻿namespace JoRPA.Blazor.Services;
 using JoRPA.Blazor.Models;
+using JoRPA.Blazor.Models.DTOs;
 using JoRPA.Blazor.Services.Base;
 using JoRPA.Blazor.Services.Interfaces;
+using JoRPA.Blazor.Services.Mappers;
 
 /// <summary>
-/// Service for Review entity operations
-/// Inherits common CRUD operations from BaseEntityService
-/// Provides custom GetBySiteIdAsync for filtering reviews by site
+/// Service for Review operations
+/// Returns DTOs to frontend (not raw API entities)
 /// </summary>
 public class ReviewService : BaseEntityService<Review>
 {
-    /// <summary>
-    /// Initialize Review service with OData and error handling
-    /// </summary>
     public ReviewService(IODataService oDataService, IErrorService errorService)
         : base(oDataService, errorService, "Reviews")
     {
     }
 
     /// <summary>
-    /// Get all reviews for a specific site by filtering on SiteId
-    /// OData filter: /Reviews?$filter=SiteId eq 48
+    /// Get all reviews as DTOs
+    /// </summary>
+    public async Task<List<ReviewDto>?> GetAllReviewsAsync()
+    {
+        var reviews = await GetAllAsync();
+        return reviews?.ToDto();
+    }
+
+    /// <summary>
+    /// Get reviews by site ID as DTOs
+    /// </summary>
+    public async Task<List<ReviewDto>?> GetBySiteIdDtoAsync(int siteId)
+    {
+        var reviews = await GetBySiteIdAsync(siteId);
+        return reviews?.ToDto();
+    }
+
+    /// <summary>
+    /// Get all reviews for a specific site (Internal - returns entities)
     /// </summary>
     public async Task<List<Review>?> GetBySiteIdAsync(int siteId)
     {
         try
         {
-            // Build filter query string
             var options = new ODataQueryOptions
             {
                 Filter = $"SiteId eq {siteId}"
@@ -39,7 +53,6 @@ public class ReviewService : BaseEntityService<Review>
                 try
                 {
                     var json = await response.Content.ReadAsAsync<ODataResponse<Review>>();
-                    var reviewCount = json?.Value?.Count ?? 0;
                     return json?.Value;
                 }
                 catch (Exception deserializeEx)

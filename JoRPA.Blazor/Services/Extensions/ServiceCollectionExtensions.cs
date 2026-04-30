@@ -76,14 +76,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ODataService>();
 
         // Entity-specific CRUD services
-        services.AddScoped<ProductionService>();
         services.AddScoped<SiteService>();
         services.AddScoped<CustomerService>();
         services.AddScoped<ReviewService>();
-        services.AddScoped<RequestService>();
-        services.AddScoped<TeamService>();
-        services.AddScoped<PlanningService>();
-        services.AddScoped<ToDoItemService>();
 
         return services;
     }

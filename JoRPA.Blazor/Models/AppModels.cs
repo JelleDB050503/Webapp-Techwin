@@ -68,7 +68,7 @@ public sealed class InstallationItem
     public required int Quantity { get; set; }
     public required ItemStatus Status { get; set; }
     public string? Remark { get; set; }
-    public List<string> Photos { get; set; } = [];
+    public List<Photo> Photos { get; set; } = [];
 }
 
 /// <summary>

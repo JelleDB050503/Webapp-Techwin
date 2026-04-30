@@ -5,37 +5,13 @@ using JoRPA.Blazor.Models;
 using JoRPA.Blazor.Services.Interfaces;
 
 /// <summary>
-/// Base OData Service - Foundation voor alle OData API communicatie
+/// Base OData Service - Foundation voor OData API communicatie
 ///
-/// VERANTWOORDELIJKHEDEN:
-/// 1. Bouwen van OData URLs met querystring parameters
-/// 2. HTTP requests uitvoeren via HttpClientFactory
-/// 3. Error handling en retry logica
+/// Verantwoordelijkheden:
+/// 1. URL constructie met query parameters
+/// 2. HTTP requests met retry logica
+/// 3. Error handling
 /// 4. Thread-safe operaties
-///
-/// MEMORY MANAGEMENT:
-/// - HttpClientFactory beheert connection pooling
-/// - Response messages worden proper disposed
-/// - No static references of data
-///
-/// ODATA SUPPORT:
-
-/// - $filter - Server-side filtering
-/// - $orderby - Server-side sorting
-/// - $skip/$top - Pagination
-/// - $select - Column selection
-/// - $expand - Related entity loading
-/// - $count - Record counting
-///
-/// EXAMPLE:
-/// var options = new ODataQueryOptions
-/// {
-///     Filter = "Name eq 'Amsterdam'",
-///     OrderBy = "Name",
-///     Skip = 0,
-///     Top = 50
-/// };
-/// var response = await oDataService.GetAsync("Sites", options);
 /// </summary>
 public class ODataService : IODataService
 {
@@ -83,27 +59,7 @@ public class ODataService : IODataService
     }
 
     /// <summary>
-    /// GET-aanvraag met OData-ondersteuning
-    ///
-    /// STROOM:
-    /// 1. URL samenstellen met OData-opties
-    /// 2. GET uitvoeren via HttpClientFactory (met retry)
-    /// 3. Antwoord retourneren (aanroeper deserialisatie)
-    ///
-    /// UITZONDERINGSAFHANDELING:
-    /// - Netwerkfouten → Opnieuw proberen 3x
-    /// - Time-out → Opnieuw proberen 3x
-    /// - HTTP-fouten (4xx, 5xx) → Geen opnieuw proberen
-    ///
-    /// GEHEUGEN:
-    /// - Antwoord moet door aanroeper worden verwijderd!
-    ///
-    /// VOORBEELD:
-    /// var response = await oDataService.GetAsync("Sites");
-    /// if (response?.IsSuccessStatusCode == true)
-    /// {
-    ///     var json = await response.Content.ReadAsAsync<ODataResponse<Site>>();
-    /// }
+    /// GET-aanvraag
     /// </summary>
     public async Task<HttpResponseMessage> GetAsync(
         string entitySet,
@@ -114,13 +70,7 @@ public class ODataService : IODataService
     }
 
     /// <summary>
-    /// GET enkel item op ID met optioneel uitbreiden
-    ///
-    /// OData-syntaxis: /OData/Sites(1)?$expand=Review,Production
-    ///
-    /// VOORBEELD:
-    /// var response = await oDataService.GetByIdAsync("Sites", 123, "$expand=Review,Production");
-    /// var site = await response.Content.ReadAsAsync<Site>();
+    /// GET item op ID
     /// </summary>
     public async Task<HttpResponseMessage?> GetByIdAsync(string entitySet, int id, string? expand = null)
     {
@@ -134,18 +84,7 @@ public class ODataService : IODataService
     }
 
     /// <summary>
-    /// PATCH (gedeeltelijke update) - Update subset van eigenschappen
-    ///
-    /// BEST PRACTICE: PATCH gebruiken voor updates (niet PUT)
-    /// - PATCH: Update enkele velden
-    /// - PUT: Vervang gehele entiteit
-    ///
-    /// VOORBEELD:
-    /// var siteUpdate = new { Name = "New Name" };
-    /// var response = await oDataService.PatchAsync("Sites", 1, siteUpdate);
-    ///
-    /// GEHEUGEN:
-    /// - JsonContent automatisch verwijderd
+    /// PATCH (gedeeltelijke update)
     /// </summary>
     public async Task<HttpResponseMessage> PatchAsync<T>(
         string entitySet,
@@ -159,12 +98,6 @@ public class ODataService : IODataService
 
     /// <summary>
     /// POST (nieuw record aanmaken)
-    ///
-    /// VOORBEELD:
-    /// var newSite = new Site { Name = "Amsterdam", Address = "..." };
-    /// var response = await oDataService.PostAsync("Sites", newSite);
-    ///
-    /// RETOURNEERT: Antwoord met Location-header (nieuwe ID)
     /// </summary>
     public async Task<HttpResponseMessage> PostAsync<T>(
         string entitySet,
@@ -177,9 +110,6 @@ public class ODataService : IODataService
 
     /// <summary>
     /// DELETE (record verwijderen)
-    ///
-    /// VOORBEELD:
-    /// var response = await oDataService.DeleteAsync("Sites", 1);
     /// </summary>
     public async Task<HttpResponseMessage> DeleteAsync(
         string entitySet,
@@ -189,5 +119,3 @@ public class ODataService : IODataService
         return await _httpClientFactory.DeleteWithRetryAsync(url) ?? new HttpResponseMessage(System.Net.HttpStatusCode.InternalServerError);
     }
 }
-
-

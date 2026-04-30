@@ -1,44 +1,6 @@
 namespace JoRPA.Blazor.Models;
 
 /// <summary>
-/// Production entity from OData API
-/// </summary>
-public class Production
-{
-    public int Id { get; set; }
-    public string Code { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
-    public string Memo { get; set; } = string.Empty;
-    public DateTime? Planned { get; set; }
-    public string Reference { get; set; } = string.Empty;
-    public decimal? InvoiceBookedPercentage { get; set; }
-    public string RealizationMemo { get; set; } = string.Empty;
-
-    // Foreign Keys
-    public int? RequestId { get; set; }
-    public int? SiteId { get; set; }
-    public int? CustomerId { get; set; }
-    public int? RepresentativeEmployeeId { get; set; }
-    public int? ProjectLeaderEmployeeId { get; set; }
-
-    // Navigation properties - marked as nullable and ignored to prevent circular reference issues
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public Request? Request { get; set; }
-
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public Site? Site { get; set; }
-
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public Customer? Customer { get; set; }
-
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public Employee? RepresentativeEmployee { get; set; }
-
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public Employee? ProjectLeaderEmployee { get; set; }
-}
-
-/// <summary>
 /// Site entity from OData API
 /// </summary>
 public class Site
@@ -60,9 +22,6 @@ public class Site
     // Navigation properties - marked as nullable to prevent circular reference issues
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public City? City { get; set; }
-
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public List<Production>? Productions { get; set; }
 
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<Review>? Reviews { get; set; }
@@ -111,60 +70,11 @@ public class Review
     public string ResolutionMemo { get; set; } = string.Empty;
 
     // Foreign Keys
-    public int? ProductionId { get; set; }
     public int? SiteId { get; set; }
     public int? CustomerId { get; set; }
 
     // Navigation properties
-    public Production? Production { get; set; }
     public Site? Site { get; set; }
-    public Customer? Customer { get; set; }
-}
-
-/// <summary>
-/// Request entity from OData API
-/// </summary>
-public class Request
-{
-    public int Id { get; set; }
-    public string Code { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
-    public string Memo { get; set; } = string.Empty;
-    public DateTime? Planned { get; set; }
-    public int? Number { get; set; }
-    public string Description { get; set; } = string.Empty;
-}
-
-/// <summary>
-/// Team entity from OData API
-/// </summary>
-public class Team
-{
-    public int Id { get; set; }
-    public string Name { get; set; } = string.Empty;
-}
-
-/// <summary>
-/// Planning entity from OData API
-/// </summary>
-public class Planning
-{
-    public int Id { get; set; }
-    public string Memo { get; set; } = string.Empty;
-    public DateTime? StartTime { get; set; }
-    public DateTime? EndTime { get; set; }
-    public bool KeepTime { get; set; }
-
-    // Foreign Keys
-    public int? TeamId { get; set; }
-    public int? ProductionId { get; set; }
-    public int? ReviewId { get; set; }
-    public int? CustomerId { get; set; }
-
-    // Navigation properties
-    public Team? Team { get; set; }
-    public Production? Production { get; set; }
-    public Review? Review { get; set; }
     public Customer? Customer { get; set; }
 }
 
@@ -199,16 +109,15 @@ public class Employee
 }
 
 /// <summary>
-/// ToDoItem entity from OData API
+/// Item entity from OData API
 /// </summary>
-public class ParameterProductionToDoItem
+public class Item
 {
     public int Id { get; set; }
-    public string ProductionName { get; set; } = string.Empty;
-    public string ProductionTypeName { get; set; } = string.Empty;
-    public DateTime? ProductionPlanned { get; set; }
-    public DateTime? MeasurementDate { get; set; }
-    public string ParameterName { get; set; } = string.Empty;
+    public string Code { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public bool IsInstallationStock { get; set; }
+    public int? QuickOrderQuantity { get; set; }
 }
 
 /// <summary>

@@ -2,8 +2,6 @@
 @using JoRPA.Blazor.Services
 @inject AppState State
 @inject SiteService SiteService
-@inject ProductionService ProductionService
-@inject TeamService TeamService
 @inject ErrorService ErrorService
 @inject NotificationService NotificationService
 @inject NavigationManager Nav
@@ -136,7 +134,7 @@
             isLoadingData = true;
             StateHasChanged();
 
-            await State.LoadApiDataAsync(SiteService, ProductionService, TeamService);
+            await State.LoadApiDataAsync(SiteService);
 
             // Stel loading uit voor navigatie
             isLoadingData = false;

@@ -1,12 +1,13 @@
 ﻿namespace JoRPA.Blazor.Services;
 using JoRPA.Blazor.Models;
+using JoRPA.Blazor.Models.DTOs;
 using JoRPA.Blazor.Services.Base;
 using JoRPA.Blazor.Services.Interfaces;
+using JoRPA.Blazor.Services.Mappers;
 
 /// <summary>
-/// Service for Site entity operations
-/// Inherits common CRUD operations from BaseEntityService
-/// Provides custom GetByIdAsync to load related reviews
+/// Service for Site operations
+/// Returns DTOs to frontend (not raw API entities)
 /// </summary>
 public sealed class SiteService : BaseEntityService<Site>
 {
@@ -22,14 +23,32 @@ public sealed class SiteService : BaseEntityService<Site>
     }
 
     /// <summary>
-    /// Get site by ID with related data (Reviews loaded separately)
+    /// Get all sites as DTOs
+    /// </summary>
+    public async Task<List<SiteDto>?> GetAllSitesAsync()
+    {
+        var sites = await GetAllAsync();
+        return sites?.ToDto();
+    }
+
+    /// <summary>
+    /// Get site by ID with related data as DTO
+    /// </summary>
+    public async Task<SiteDto?> GetSiteDtoByIdAsync(int id)
+    {
+        var site = await GetByIdAsync(id);
+        return site?.ToDto();
+    }
+
+    /// <summary>
+    /// Get site by ID with related data (Internal - returns entity)
     /// Uses filter query instead of GetByIdAsync to ensure backend compatibility
     /// </summary>
     public override async Task<Site?> GetByIdAsync(int id)
     {
         try
         {
-            // Step 1: Fetch Site using filter query
+            // ...existing code...
             var options = new ODataQueryOptions
             {
                 Filter = $"Id eq {id}"
@@ -46,7 +65,6 @@ public sealed class SiteService : BaseEntityService<Site>
                 return null;
             }
 
-            // Parse the OData response which is wrapped in { value: [...] }
             var json = await response.Content.ReadAsAsync<ODataResponse<Site>>();
             var site = json?.Value?.FirstOrDefault();
 
@@ -56,26 +74,15 @@ public sealed class SiteService : BaseEntityService<Site>
                 return null;
             }
 
-            // Step 2: If Reviews weren't included, load them all
             if (site.Reviews == null || site.Reviews.Count == 0)
             {
                 try
                 {
                     var allReviews = await _reviewService.GetAllAsync();
-                    if (allReviews != null && allReviews.Count > 0)
-                    {
-                        // For now, use ALL reviews (we'll filter later if needed)
-                        // This will help us see if reviews are actually being loaded
-                        site.Reviews = allReviews;
-                    }
-                    else
-                    {
-                        site.Reviews = [];
-                    }
+                    site.Reviews = allReviews ?? [];
                 }
                 catch (Exception)
                 {
-                    // Failed to load reviews - continue with empty list
                     site.Reviews = [];
                 }
             }

@@ -53,7 +53,7 @@ public class AuthService
             // Verzend PIN als platte tekst via HTTPS - backend verwerkt hashing veilig
             var request = new { userId, pin = plainPin };
             var apiUrl = GetApiUrl();
-            var response = await _http.PostAsJsonAsync($"{apiUrl}/api/auth/register-pin", request);
+            var response = await _http.PostAsJsonAsync($"{apiUrl}/api/Authenticate/LogOn", request);
 
             if (response.IsSuccessStatusCode)
             {
@@ -141,7 +141,7 @@ public class AuthService
                 // PIN-verificatieverzoek naar backend verzenden
                 var request = new { userId, pin = plainPin };
                 var apiUrl = GetApiUrl();
-                var endpoint = $"{apiUrl}/api/auth/verify-pin";
+                var endpoint = $"{apiUrl}/api/Authenticate/LogOn";
 
 #if DEBUG
                 System.Diagnostics.Debug.WriteLine($"  Eindpunt: {endpoint}");

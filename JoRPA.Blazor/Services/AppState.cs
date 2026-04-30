@@ -1,17 +1,17 @@
-﻿using JoRPA.Blazor.Models;
+using JoRPA.Blazor.Models;
 
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("JoRPA.Blazor.Tests")]
 
 namespace JoRPA.Blazor.Services;
 /// <summary>
 /// Singleton-service die globale applicatiestatus beheert
-/// 
+///
 /// BELANGRIJK: Dit service:
 /// - Laadt echte data van OData API (geen hardcoded test data)
 /// - Beheert thread-safe cache operaties
 /// - Voorkomt memory leaks door proper cleanup bij logout
 /// - Implementeert IDisposable voor resource management
-/// 
+///
 /// Memory management:
 /// - Gebruikt lock() voor thread-safe operaties
 /// - Kopieert data bij return (geen referenties leaken)
@@ -52,14 +52,6 @@ public sealed class AppState : IDisposable
     /// Cache wordt geladen via LoadApiDataAsync
     /// </summary>
     private List<Site> _cachedSites = [];
-    /// <summary>
-    /// Gecachede producties van API
-    /// </summary>
-    private List<Production> _cachedProductions = [];
-    /// <summary>
-    /// Gecachede teams van API
-    /// </summary>
-    private List<Team> _cachedTeams = [];
     /// <summary>
     /// In-memory opslag van werkplaatsen (per session)
     /// Wordt geladen uit seed data na login
@@ -133,26 +125,16 @@ public sealed class AppState : IDisposable
     }
     /// <summary>
     /// KRITIEKE METHOD: Laadt alles API data in cache na succesvol inloggen
-    /// 
+    ///
     /// FLOW:
     /// 1. Set IsLoadingData = true (loading indicator tonen)
     /// 2. Laad sites van API via SiteService.GetAllAsync()
-    /// 3. Laad producties van API via ProductionService.GetAllAsync()
-    /// 4. Laad teams van API via TeamService.GetAllAsync()
-    /// 5. Set IsLoadingData = false
-    /// 6. Trigger OnDataUpdated event (UI refresh)
-    /// 
-    /// FUTURE: Worksites will be derived from Sites/Productions join:
-    /// - Worksites represent specific production tasks at a site
-    /// - Future implementation should join Sites with Productions where Production.SiteId == Site.Id
-    /// - Add worksite validation logic as backend provides more detailed production data
+    /// 3. Set IsLoadingData = false
+    /// 4. Trigger OnDataUpdated event (UI refresh)
     ///
     /// Exception handling: Logt errors maar werkt door met lege data
     /// </summary>
-    public async Task LoadApiDataAsync(
-        SiteService siteService, 
-        ProductionService productionService, 
-        TeamService teamService)
+    public async Task LoadApiDataAsync(SiteService siteService)
     {
         lock (_cacheLock)
         {
@@ -183,52 +165,6 @@ public sealed class AppState : IDisposable
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"✗ Sites error: {ex.Message}");
-            }
-
-            // Laad producties van API
-            try
-            {
-                System.Diagnostics.Debug.WriteLine("Loading Productions...");
-                var productions = await productionService.GetAllAsync();
-                if (productions != null)
-                {
-                    lock (_cacheLock)
-                    {
-                        _cachedProductions = new List<Production>(productions);
-                    }
-                    System.Diagnostics.Debug.WriteLine($"✓ Loaded {productions.Count} productions");
-                }
-                else
-                {
-                    System.Diagnostics.Debug.WriteLine("⚠ Productions returned null");
-                }
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"✗ Productions error: {ex.Message}");
-            }
-
-            // Laad teams van API
-            try
-            {
-                System.Diagnostics.Debug.WriteLine("Loading Teams...");
-                var teams = await teamService.GetAllAsync();
-                if (teams != null)
-                {
-                    lock (_cacheLock)
-                    {
-                        _cachedTeams = new List<Team>(teams);
-                    }
-                    System.Diagnostics.Debug.WriteLine($"✓ Loaded {teams.Count} teams");
-                }
-                else
-                {
-                    System.Diagnostics.Debug.WriteLine("⚠ Teams returned null");
-                }
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"✗ Teams error: {ex.Message}");
             }
 
             System.Diagnostics.Debug.WriteLine("=== LoadApiDataAsync completed ===");
@@ -272,36 +208,6 @@ public sealed class AppState : IDisposable
         lock (_cacheLock)
         {
             return _cachedSites.FirstOrDefault(s => s.Id == id);
-        }
-    }
-    /// <summary>
-    /// Geeft kopie van alle gecachede producties
-    /// </summary>
-    public List<Production> GetCachedProductions()
-    {
-        lock (_cacheLock)
-        {
-            return new List<Production>(_cachedProductions);
-        }
-    }
-    /// <summary>
-    /// Zoekt productie op basis van ID in cache
-    /// </summary>
-    public Production? GetProductionById(int id)
-    {
-        lock (_cacheLock)
-        {
-            return _cachedProductions.FirstOrDefault(p => p.Id == id);
-        }
-    }
-    /// <summary>
-    /// Geeft kopie van alle gecachede teams
-    /// </summary>
-    public List<Team> GetCachedTeams()
-    {
-        lock (_cacheLock)
-        {
-            return new List<Team>(_cachedTeams);
         }
     }
     /// <summary>
@@ -655,12 +561,12 @@ public sealed class AppState : IDisposable
     }
     /// <summary>
     /// KRITIEKE METHOD: Logout en cleanup
-    /// 
+    ///
     /// BELANGRIJK VOOR MEMORY LEAKS:
     /// - Wist alle cache
     /// - Wist alle foto's
     /// - Sluierbuurten events
-    /// 
+    ///
     /// Moet ALTIJD worden aangeroepen bij logout!
     /// </summary>
     public void Logout()
@@ -673,10 +579,6 @@ public sealed class AppState : IDisposable
             // Wis alle cache (KRITIEK voor memory management)
             _cachedSites.Clear();
             _cachedSites = [];
-            _cachedProductions.Clear();
-            _cachedProductions = [];
-            _cachedTeams.Clear();
-            _cachedTeams = [];
             _cachedWorksites.Clear();
             _cachedWorksites = [];
             // Wis foto's
@@ -747,3 +649,4 @@ public sealed class AppState : IDisposable
         GC.SuppressFinalize(this);
     }
 }
+
