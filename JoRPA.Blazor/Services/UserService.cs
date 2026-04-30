@@ -21,7 +21,7 @@ public class UserService : BaseEntityService<User>, IUserService
     /// Initialize User service with OData and error handling
     /// </summary>
     public UserService(IODataService oDataService, IErrorService errorService)
-        : base(oDataService, errorService, "Users")
+        : base(oDataService, errorService, "User")
     {
     }
 
@@ -40,7 +40,15 @@ public class UserService : BaseEntityService<User>, IUserService
             var response = await ODataService.GetAsync(EntitySet, options);
             if (response?.IsSuccessStatusCode == true)
             {
-                var json = await response.Content.ReadAsAsync<ODataResponse<User>>();
+                var content = await response.Content.ReadAsStringAsync();
+                var json = System.Text.Json.JsonSerializer.Deserialize<ODataResponse<User>>(
+                    content,
+                    new System.Text.Json.JsonSerializerOptions
+                    {
+                        PropertyNameCaseInsensitive = true,
+                        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
+                    }
+                );
                 return json?.Value?.FirstOrDefault();
             }
             if (response != null)
@@ -60,20 +68,70 @@ public class UserService : BaseEntityService<User>, IUserService
     {
         try
         {
+            System.Diagnostics.Debug.WriteLine("[UserService] Loading all users...");
             var response = await ODataService.GetAsync(EntitySet);
+            System.Diagnostics.Debug.WriteLine($"[UserService] Response status: {response?.StatusCode}");
+
             if (response?.IsSuccessStatusCode == true)
             {
-                var json = await response.Content.ReadAsAsync<ODataResponse<User>>();
-                return json?.Value ?? new List<User>();
+                var content = await response.Content.ReadAsStringAsync();
+                System.Diagnostics.Debug.WriteLine($"[UserService] Raw content: {content}");
+
+                try
+                {
+                    // Try ODataResponse format first
+                    var json = System.Text.Json.JsonSerializer.Deserialize<ODataResponse<User>>(
+                        content,
+                        new System.Text.Json.JsonSerializerOptions
+                        {
+                            PropertyNameCaseInsensitive = true,
+                            Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
+                        }
+                    );
+
+                    if (json?.Value != null && json.Value.Count > 0)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"[UserService] ✓ Got {json.Value.Count} users");
+                        return json.Value;
+                    }
+
+                    // Try direct array if ODataResponse didn't work
+                    System.Diagnostics.Debug.WriteLine("[UserService] Trying direct array parse...");
+                    var directArray = System.Text.Json.JsonSerializer.Deserialize<List<User>>(
+                        content,
+                        new System.Text.Json.JsonSerializerOptions
+                        {
+                            PropertyNameCaseInsensitive = true,
+                            Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
+                        }
+                    );
+
+                    if (directArray != null && directArray.Count > 0)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"[UserService] ✓ Got {directArray.Count} users from direct array");
+                        return directArray;
+                    }
+
+                    System.Diagnostics.Debug.WriteLine("[UserService] No users found in response");
+                    return new List<User>();
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[UserService] ✗ Deserialization error: {ex.Message}");
+                    throw;
+                }
             }
+
             if (response != null)
             {
+                System.Diagnostics.Debug.WriteLine($"[UserService] ✗ HTTP Error: {response.StatusCode}");
                 ErrorService.HandleError(ErrorService.CreateHttpError(response, "Fout bij ophalen gebruikers"));
             }
             return new List<User>();
         }
         catch (Exception ex)
         {
+            System.Diagnostics.Debug.WriteLine($"[UserService] ✗ Exception: {ex.Message}");
             ErrorService.HandleError(ErrorService.CreateExceptionError(ex, "Fout bij ophalen gebruikers"));
             return new List<User>();
         }

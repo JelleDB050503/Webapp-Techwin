@@ -35,7 +35,15 @@ public sealed class CityLanguageService : BaseEntityService<CityLanguage>
 
             if (response?.IsSuccessStatusCode == true)
             {
-                var json = await response.Content.ReadAsAsync<ODataResponse<CityLanguage>>();
+                var content = await response.Content.ReadAsStringAsync();
+                var json = System.Text.Json.JsonSerializer.Deserialize<ODataResponse<CityLanguage>>(
+                    content,
+                    new System.Text.Json.JsonSerializerOptions
+                    {
+                        PropertyNameCaseInsensitive = true,
+                        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
+                    }
+                );
                 return json?.Value;
             }
 

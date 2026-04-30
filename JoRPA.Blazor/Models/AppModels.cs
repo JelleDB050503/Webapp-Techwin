@@ -2,15 +2,70 @@ namespace JoRPA.Blazor.Models;
 
 /// <summary>
 /// Vertegenwoordigt een geverifieerde gebruiker in het systeem
+/// Maps from OData API User entity
 /// </summary>
 public sealed class User
 {
-    public required string Id { get; init; }
-    public required string Name { get; init; }
-    public required string Initials { get; init; }
-    public string? HashedPin { get; set; }  // Gehasht PIN (SHA256)
-    public bool HasSetupPin { get; set; }   // True als gebruiker PIN heeft ingesteld
-    public required List<string> Roles { get; init; }
+    // Required fields from API - Id is an int in the API response
+    [System.Text.Json.Serialization.JsonPropertyName("Id")]
+    public int IdValue { get; set; }  // Stored as int from API
+
+    // Property that returns as string for compatibility
+    public string Id => IdValue.ToString();
+
+    [System.Text.Json.Serialization.JsonPropertyName("Name")]
+    public string Name { get; set; } = string.Empty;
+
+    [System.Text.Json.Serialization.JsonPropertyName("PinCode")]
+    public string? PinCode { get; set; }  // Encrypted PIN from API
+
+    // Additional fields from API (we accept but may not use all)
+    public int? EmployeeId { get; set; }
+    public string? Password { get; set; }
+    public string? WindowsDomain { get; set; }
+    public string? WindowsUser { get; set; }
+    public int? LanguageId { get; set; }
+    public bool JoRPA { get; set; }
+    public string? Guid { get; set; }
+    public bool Active { get; set; } = true;
+    public string? MailAddress { get; set; }
+    public string? MailSMTPUserName { get; set; }
+    public int MailMethod { get; set; }
+    public bool CanAccessWebAPI { get; set; }
+
+    // Computed properties for Blazor app
+    public string Initials
+    {
+        get
+        {
+            if (string.IsNullOrEmpty(Name))
+                return "?";
+            var parts = Name.Split(' ');
+            if (parts.Length >= 2)
+                return $"{parts[0][0]}{parts[parts.Length - 1][0]}".ToUpper();
+            return Name.Substring(0, Math.Min(2, Name.Length)).ToUpper();
+        }
+    }
+
+    public List<string> Roles
+    {
+        get
+        {
+            var roles = new List<string>();
+            // Determine roles based on API properties
+            if (JoRPA)
+                roles.Add("JoRPA");
+            if (!string.IsNullOrEmpty(WindowsUser))
+                roles.Add("Windows");
+            if (CanAccessWebAPI)
+                roles.Add("WebAPI");
+            if (roles.Count == 0)
+                roles.Add("User");
+            return roles;
+        }
+    }
+
+    public bool HasSetupPin => !string.IsNullOrEmpty(PinCode);
 }
 
 /// <summary>

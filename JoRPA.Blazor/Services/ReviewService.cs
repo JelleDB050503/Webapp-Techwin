@@ -52,7 +52,15 @@ public class ReviewService : BaseEntityService<Review>
             {
                 try
                 {
-                    var json = await response.Content.ReadAsAsync<ODataResponse<Review>>();
+                    var content = await response.Content.ReadAsStringAsync();
+                    var json = System.Text.Json.JsonSerializer.Deserialize<ODataResponse<Review>>(
+                        content,
+                        new System.Text.Json.JsonSerializerOptions
+                        {
+                            PropertyNameCaseInsensitive = true,
+                            Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
+                        }
+                    );
                     return json?.Value;
                 }
                 catch (Exception deserializeEx)

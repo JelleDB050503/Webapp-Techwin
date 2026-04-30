@@ -6,14 +6,32 @@ using JoRPA.Blazor.Services.Interfaces;
 /// <summary>
 /// Wrapper rond HttpClient om mocking in tests mogelijk te maken
 /// Biedt een testbare abstractie voor HttpClient-operaties
+///
+/// UPDATED: Voegt JWT Bearer token automatisch toe aan alle API-aanvragen
 /// </summary>
 public class HttpClientWrapper : IHttpClientWrapper
 {
     private readonly HttpClient _httpClient;
+    private readonly JwtTokenManager? _tokenManager;
 
-    public HttpClientWrapper(HttpClient httpClient)
+    public HttpClientWrapper(HttpClient httpClient, JwtTokenManager? tokenManager = null)
     {
         _httpClient = httpClient;
+        _tokenManager = tokenManager;
+    }
+
+    /// <summary>
+    /// Voegt JWT Bearer token toe aan request headers
+    /// </summary>
+    private async Task EnsureAuthorizationHeaderAsync(HttpRequestMessage request)
+    {
+        if (_tokenManager == null) return;
+
+        var token = await _tokenManager.GetOrRefreshTokenAsync();
+        if (!string.IsNullOrEmpty(token))
+        {
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+        }
     }
 
     /// <summary>
@@ -21,7 +39,9 @@ public class HttpClientWrapper : IHttpClientWrapper
     /// </summary>
     public async Task<HttpResponseMessage> GetAsync(string requestUri)
     {
-        return await _httpClient.GetAsync(requestUri);
+        using var request = new HttpRequestMessage(HttpMethod.Get, requestUri);
+        await EnsureAuthorizationHeaderAsync(request);
+        return await _httpClient.SendAsync(request);
     }
 
     /// <summary>
@@ -29,7 +49,9 @@ public class HttpClientWrapper : IHttpClientWrapper
     /// </summary>
     public async Task<HttpResponseMessage> PostAsync(string requestUri, HttpContent content)
     {
-        return await _httpClient.PostAsync(requestUri, content);
+        using var request = new HttpRequestMessage(HttpMethod.Post, requestUri) { Content = content };
+        await EnsureAuthorizationHeaderAsync(request);
+        return await _httpClient.SendAsync(request);
     }
 
     /// <summary>
@@ -37,7 +59,9 @@ public class HttpClientWrapper : IHttpClientWrapper
     /// </summary>
     public async Task<HttpResponseMessage> DeleteAsync(string requestUri)
     {
-        return await _httpClient.DeleteAsync(requestUri);
+        using var request = new HttpRequestMessage(HttpMethod.Delete, requestUri);
+        await EnsureAuthorizationHeaderAsync(request);
+        return await _httpClient.SendAsync(request);
     }
 
     /// <summary>
@@ -45,7 +69,10 @@ public class HttpClientWrapper : IHttpClientWrapper
     /// </summary>
     public async Task<HttpResponseMessage> PostAsJsonAsync<T>(string? requestUri, T value, System.Text.Json.JsonSerializerOptions? options = null, CancellationToken cancellationToken = default)
     {
-        return await _httpClient.PostAsJsonAsync(requestUri, value, options, cancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Post, requestUri);
+        request.Content = JsonContent.Create(value, options: options);
+        await EnsureAuthorizationHeaderAsync(request);
+        return await _httpClient.SendAsync(request, cancellationToken);
     }
 
     /// <summary>
@@ -53,6 +80,7 @@ public class HttpClientWrapper : IHttpClientWrapper
     /// </summary>
     public async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken = default)
     {
+        await EnsureAuthorizationHeaderAsync(request);
         return await _httpClient.SendAsync(request, cancellationToken);
     }
 

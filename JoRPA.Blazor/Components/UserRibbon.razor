@@ -1,0 +1,164 @@
+@using JoRPA.Blazor.Models
+
+<div class="user-ribbon-container">
+    <div class="ribbon-wrapper">
+        <div class="ribbon-track" style="transform: translateX(@carouselOffsetPx);">
+            @foreach (var user in Users)
+            {
+                <div class="ribbon-card @(user.Id == SelectedUser?.Id ? "active" : "")"
+                     @onclick="() => SelectUserCard(user)">
+                    <div class="user-card">
+                        <div class="user-avatar">
+                            @if (!string.IsNullOrEmpty(user.Initials))
+                            {
+                                <span>@user.Initials</span>
+                            }
+                            else
+                            {
+                                <span>@user.Name?.Substring(0, 2).ToUpper() ?? "UN"</span>
+                            }
+                        </div>
+                        <div class="user-details">
+                            <h3>@user.Name</h3>
+                            <p>@string.Join(", ", user.Roles ?? new List<string>())</p>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Navigation Dots -->
+    <div class="ribbon-dots">
+        @foreach (var (user, index) in Users.Select((u, i) => (u, i)))
+        {
+            <button class="dot @(user.Id == SelectedUser?.Id ? "active" : "")"
+                    @onclick="() => GoToIndex(index)"
+                    title="@user.Name">
+            </button>
+        }
+    </div>
+
+    <!-- Arrow Navigation -->
+    <button class="nav-arrow prev" @onclick="GoToPrevious" disabled="@(Users.Count <= 1)">
+        ◀
+    </button>
+    <button class="nav-arrow next" @onclick="GoToNext" disabled="@(Users.Count <= 1)">
+        ▶
+    </button>
+</div>
+
+@code {
+    [Parameter]
+    public IReadOnlyList<User> Users { get; set; } = new List<User>();
+
+    [Parameter]
+    public User? SelectedUser { get; set; }
+
+    [Parameter]
+    public EventCallback<User> OnUserSelected { get; set; }
+
+    private int currentIndex = 0;
+    private double carouselOffsetPx = 0;
+    private const double CardWidthPx = 280; // Width of each card + gap
+    private double touchStartX = 0;
+    private bool isDragging = false;
+
+    protected override void OnParametersSet()
+    {
+        if (Users != null && Users.Count > 0 && SelectedUser == null)
+        {
+            currentIndex = 0;
+            UpdatePosition();
+        }
+        else if (SelectedUser != null && Users != null && Users.Count > 0)
+        {
+            var users = Users.ToList();
+            currentIndex = users.FindIndex(u => u.Id == SelectedUser.Id);
+            if (currentIndex < 0) currentIndex = 0;
+            UpdatePosition();
+        }
+    }
+
+    private async Task SelectUserCard(User user)
+    {
+        if (user == null) return;
+
+        if (Users != null && Users.Count > 0)
+        {
+            currentIndex = Users.ToList().FindIndex(u => u.Id == user.Id);
+            if (currentIndex < 0) currentIndex = 0;
+        }
+        UpdatePosition();
+
+        await OnUserSelected.InvokeAsync(user);
+    }
+
+    private async Task GoToNext()
+    {
+        if (Users.Count == 0) return;
+        currentIndex = (currentIndex + 1) % Users.Count;
+        UpdatePosition();
+        await SelectUserCard(Users[currentIndex]);
+    }
+
+    private async Task GoToPrevious()
+    {
+        if (Users.Count == 0) return;
+        currentIndex = currentIndex == 0 ? Users.Count - 1 : currentIndex - 1;
+        UpdatePosition();
+        await SelectUserCard(Users[currentIndex]);
+    }
+
+    private async Task GoToIndex(int index)
+    {
+        if (index < 0 || index >= Users.Count) return;
+        currentIndex = index;
+        UpdatePosition();
+        await SelectUserCard(Users[currentIndex]);
+    }
+
+    private void UpdatePosition()
+    {
+        // Center the selected card
+        carouselOffsetPx = -currentIndex * CardWidthPx;
+    }
+
+    // Touch event handlers
+    private void OnTouchStart(TouchEventArgs e)
+    {
+        touchStartX = e.Touches[0].ClientX;
+        isDragging = true;
+    }
+
+    private void OnTouchMove(TouchEventArgs e)
+    {
+        if (!isDragging || Users.Count == 0) return;
+
+        double currentX = e.Touches[0].ClientX;
+        double delta = currentX - touchStartX;
+
+        // Simple swipe detection
+        if (Math.Abs(delta) > 50)
+        {
+            if (delta > 0)
+            {
+                _ = GoToPrevious();
+            }
+            else
+            {
+                _ = GoToNext();
+            }
+            isDragging = false;
+        }
+    }
+
+    private void OnTouchEnd(TouchEventArgs e)
+    {
+        isDragging = false;
+    }
+}
+
+
+
+

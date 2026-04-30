@@ -42,7 +42,15 @@ public class ArticleService : BaseEntityService<Article>, IArticleService
             var response = await ODataService.GetAsync(EntitySet, options);
             if (response?.IsSuccessStatusCode == true)
             {
-                var json = await response.Content.ReadAsAsync<ODataResponse<Article>>();
+                var content = await response.Content.ReadAsStringAsync();
+                var json = System.Text.Json.JsonSerializer.Deserialize<ODataResponse<Article>>(
+                    content,
+                    new System.Text.Json.JsonSerializerOptions
+                    {
+                        PropertyNameCaseInsensitive = true,
+                        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
+                    }
+                );
                 return json?.Value;
             }
 
@@ -73,7 +81,15 @@ public class ArticleService : BaseEntityService<Article>, IArticleService
             var response = await ODataService.GetAsync(EntitySet, options);
             if (response?.IsSuccessStatusCode == true)
             {
-                var json = await response.Content.ReadAsAsync<ODataResponse<Article>>();
+                var content = await response.Content.ReadAsStringAsync();
+                var json = System.Text.Json.JsonSerializer.Deserialize<ODataResponse<Article>>(
+                    content,
+                    new System.Text.Json.JsonSerializerOptions
+                    {
+                        PropertyNameCaseInsensitive = true,
+                        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
+                    }
+                );
                 return json?.Value?.FirstOrDefault();
             }
 
@@ -105,7 +121,15 @@ public class ArticleService : BaseEntityService<Article>, IArticleService
             var response = await ODataService.GetAsync(EntitySet, options);
             if (response?.IsSuccessStatusCode == true)
             {
-                var json = await response.Content.ReadAsAsync<ODataResponse<Article>>();
+                var content = await response.Content.ReadAsStringAsync();
+                var json = System.Text.Json.JsonSerializer.Deserialize<ODataResponse<Article>>(
+                    content,
+                    new System.Text.Json.JsonSerializerOptions
+                    {
+                        PropertyNameCaseInsensitive = true,
+                        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
+                    }
+                );
                 return json?.Value;
             }
 

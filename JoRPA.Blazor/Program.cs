@@ -53,6 +53,13 @@ builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
 // ============================================================================
+// KERNSERVICES VAN DE TOEPASSING (Singleton - gedeeld in de gehele toepassing)
+// ============================================================================
+builder.Services.AddSingleton<AppState>();              // Globaal statusbeheer
+builder.Services.AddSingleton<NotificationService>();   // Tostsysteem voor meldingen
+builder.Services.AddSingleton<LocalizationService>();   // Meertalige ondersteuning
+
+// ============================================================================
 // INFRASTRUCTUURSERVICES
 // ============================================================================
 // HTTP-client met standaard basisadres voor API-communicatie
@@ -61,17 +68,26 @@ builder.Services.AddScoped(sp => new HttpClient
     BaseAddress = new Uri(builder.HostEnvironment.BaseAddress)
 });
 
-// HTTP-clientwrapper voor testbaarheid (mocking in unittests mogelijk maken)
-builder.Services.AddScoped<IHttpClientWrapper>(sp => new HttpClientWrapper(
-    sp.GetRequiredService<HttpClient>()
+// Foutafhandeling (nodig voor JwtTokenManager)
+builder.Services.AddScoped(sp => new ErrorService(
+    sp.GetRequiredService<NotificationService>(),
+    sp.GetRequiredService<LocalizationService>()
+));
+builder.Services.AddScoped<IErrorService>(sp => sp.GetRequiredService<ErrorService>());
+
+// JWT Token Manager voor automatische Bearer token beheer
+builder.Services.AddScoped(sp => new JwtTokenManager(
+    sp.GetRequiredService<HttpClient>(),
+    sp.GetRequiredService<IErrorService>(),
+    builder.Configuration
 ));
 
-// ============================================================================
-// KERNSERVICES VAN DE TOEPASSING (Singleton - gedeeld in de gehele toepassing)
-// ============================================================================
-builder.Services.AddSingleton<AppState>();              // Globaal statusbeheer
-builder.Services.AddSingleton<NotificationService>();   // Tostsysteem voor meldingen
-builder.Services.AddSingleton<LocalizationService>();   // Meertalige ondersteuning
+// HTTP-clientwrapper voor testbaarheid (mocking in unittests mogelijk maken)
+// Nu met JWT token authenticatie
+builder.Services.AddScoped<IHttpClientWrapper>(sp => new HttpClientWrapper(
+    sp.GetRequiredService<HttpClient>(),
+    sp.GetRequiredService<JwtTokenManager>()
+));
 
 // ============================================================================
 // GESCPTE SERVICES (Eén exemplaar per componenthiërarchie)
@@ -79,11 +95,6 @@ builder.Services.AddSingleton<LocalizationService>();   // Meertalige ondersteun
 
 // Configuratie & Foutafhandeling
 builder.Services.AddScoped<LoadingService>();           // Beheer van laadstatussen
-builder.Services.AddScoped(sp => new ErrorService(
-    sp.GetRequiredService<NotificationService>(),
-    sp.GetRequiredService<LocalizationService>()
-));                                                       // Gecentraliseerde foutafhandeling
-builder.Services.AddScoped<IErrorService>(sp => sp.GetRequiredService<ErrorService>());
 
 // HTTP-communicatie
 builder.Services.AddScoped(sp => new HttpClientFactory(

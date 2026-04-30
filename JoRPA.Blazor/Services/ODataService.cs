@@ -66,7 +66,26 @@ public class ODataService : IODataService
         ODataQueryOptions? options = null)
     {
         var url = BuildODataUrl(entitySet, options);
-        return await _httpClientFactory.GetWithRetryAsync(url) ?? new HttpResponseMessage(System.Net.HttpStatusCode.InternalServerError);
+        System.Diagnostics.Debug.WriteLine($"[ODataService] GET {url}");
+
+        var response = await _httpClientFactory.GetWithRetryAsync(url);
+
+        if (response != null)
+        {
+            System.Diagnostics.Debug.WriteLine($"[ODataService] Response status: {response.StatusCode}");
+            if (response.IsSuccessStatusCode)
+            {
+                var content = await response.Content.ReadAsStringAsync();
+                System.Diagnostics.Debug.WriteLine($"[ODataService] Response content length: {content.Length}");
+                System.Diagnostics.Debug.WriteLine($"[ODataService] Response: {content.Substring(0, Math.Min(200, content.Length))}...");
+            }
+        }
+        else
+        {
+            System.Diagnostics.Debug.WriteLine($"[ODataService] No response received");
+        }
+
+        return response ?? new HttpResponseMessage(System.Net.HttpStatusCode.InternalServerError);
     }
 
     /// <summary>

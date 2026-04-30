@@ -182,7 +182,9 @@ public sealed class ODataResponse<T>
 {
     /// <summary>
     /// Collection of entities returned by OData API
+    /// Supports both "value" and "Value" property names
     /// </summary>
+    [System.Text.Json.Serialization.JsonPropertyName("value")]
     public List<T>? Value { get; set; } = [];
 }
 

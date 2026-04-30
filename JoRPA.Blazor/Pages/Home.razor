@@ -1,11 +1,11 @@
 ﻿@page "/"
 @using JoRPA.Blazor.Models
 @using JoRPA.Blazor.Services
+@using JoRPA.Blazor.Components
 @inject AppState State
 @inject AuthService AuthService
 @inject ErrorService ErrorService
 @inject NotificationService NotificationService
-@inject ConfigurationService Config
 @inject UserService UserService
 @inject LocalizationService L10n
 @inject NavigationManager Nav
@@ -25,14 +25,24 @@
 <div class="auth-card">
 <h1>JoRPA - Admin Login</h1>
 <p class="subtitle">Enter your PIN to continue</p>
-<h2>Admin User</h2>
-<div class="admin-display">
-    <div class="admin-avatar">AD</div>
-    <div class="admin-info">
-        <h3>Admin</h3>
-        <p>Full System Access</p>
+
+<!-- User Selection Ribbon -->
+@if (AvailableUsers.Count > 0)
+{
+    <UserRibbon Users="AvailableUsers"
+                 SelectedUser="selectedUser"
+                 OnUserSelected="SelectUser" />
+}
+else
+{
+    <div class="admin-display">
+        <div class="admin-avatar">?</div>
+        <div class="admin-info">
+            <h3>Loading users...</h3>
+            <p>Please wait</p>
+        </div>
     </div>
-</div>
+}
 
 <!-- PIN Entry Form -->
 <div class="pin-entry-form">
@@ -93,6 +103,7 @@
         {
             System.Diagnostics.Debug.WriteLine("Home.razor - Loading users from API...");
 
+            // ONLY use API - NO fallback!
             var users = await UserService.GetAllAsync();
 
             if (users != null && users.Count > 0)
@@ -100,23 +111,36 @@
                 System.Diagnostics.Debug.WriteLine($"✓ Loaded {users.Count} users from API");
                 AvailableUsers = users;
                 selectedUser = users.FirstOrDefault();
-                NotificationService.ShowInfo($"Admin user loaded");
+                System.Diagnostics.Debug.WriteLine($"✓ Selected first user: {selectedUser?.Name}");
             }
             else
             {
-                System.Diagnostics.Debug.WriteLine($"⚠ No users found from API, falling back to configuration");
-                AvailableUsers = await Config.GetUsersAsync();
-                selectedUser = AvailableUsers.FirstOrDefault();
-                NotificationService.ShowWarning("Using fallback user list");
+                System.Diagnostics.Debug.WriteLine($"✗ No users found - API returned empty list");
+                AvailableUsers = new List<User>();
+                selectedUser = null;
+                NotificationService.ShowError("No users available from API");
             }
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"✗ Error loading users from API: {ex.Message}");
-            AvailableUsers = await Config.GetUsersAsync();
-            selectedUser = AvailableUsers.FirstOrDefault();
-            NotificationService.ShowWarning("Using fallback user list due to API error");
+            AvailableUsers = new List<User>();
+            selectedUser = null;
+            NotificationService.ShowError($"Failed to load users: {ex.Message}");
         }
+    }
+
+    /// <summary>
+    /// User selection from ribbon - update selected user and clear PIN
+    /// </summary>
+    private Task SelectUser(User user)
+    {
+        selectedUser = user;
+        enteredPin = string.Empty;
+        pinError = string.Empty;
+        System.Diagnostics.Debug.WriteLine($"User selected: {user.Name} (ID: {user.Id})");
+        StateHasChanged();
+        return Task.CompletedTask;
     }
 
     // PIN Keypad methods
@@ -166,10 +190,10 @@
                 return;
             }
 
-            var adminUser = AvailableUsers.FirstOrDefault();
-            if (adminUser == null)
+            // Use the selected user from ribbon
+            if (selectedUser == null)
             {
-                pinError = "Admin user not found";
+                pinError = "Please select a user";
                 return;
             }
 
@@ -185,15 +209,15 @@
                 return;
             }
 
-            // Verify PIN with backend
-            System.Diagnostics.Debug.WriteLine($"VerifyPinLogin - Selected user: {adminUser.Name}, ID: '{adminUser.Id}'");
-            System.Diagnostics.Debug.WriteLine($"Verifying PIN for user: {adminUser.Name}");
-            bool pinValid = await AuthService.VerifyPinAsync(adminUser.Id, enteredPin);
+            // Verify PIN with backend using SELECTED user
+            System.Diagnostics.Debug.WriteLine($"VerifyPinLogin - Selected user: {selectedUser.Name}, ID: '{selectedUser.Id}'");
+            System.Diagnostics.Debug.WriteLine($"Verifying PIN for user: {selectedUser.Name}");
+            bool pinValid = await AuthService.VerifyPinAsync(selectedUser.Id, enteredPin);
 
             if (pinValid)
             {
                 System.Diagnostics.Debug.WriteLine($"✓ PIN verified successfully");
-                State.SetCurrentUser(adminUser);
+                State.SetCurrentUser(selectedUser);
                 NotificationService.ShowSuccess("Login successful");
                 Nav.NavigateTo("/role");
             }

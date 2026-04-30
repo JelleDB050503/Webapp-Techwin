@@ -65,7 +65,15 @@ public sealed class SiteService : BaseEntityService<Site>
                 return null;
             }
 
-            var json = await response.Content.ReadAsAsync<ODataResponse<Site>>();
+            var content = await response.Content.ReadAsStringAsync();
+            var json = System.Text.Json.JsonSerializer.Deserialize<ODataResponse<Site>>(
+                content,
+                new System.Text.Json.JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true,
+                    Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
+                }
+            );
             var site = json?.Value?.FirstOrDefault();
 
             if (site == null)

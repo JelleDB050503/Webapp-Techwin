@@ -21,14 +21,9 @@ public sealed class ConfigurationService
     /// Lokale gebruikers fallback data (voor development/testing)
     /// In production, use UserService.GetAllAsync() instead
     ///
-    /// ADMIN USER FOR TESTING - PIN VERIFICATION ENABLED
-    /// User: Admin
-    /// PIN: 1234
+    /// NOTE: Now deprecated - API is used instead via UserService
     /// </summary>
-    private static readonly IReadOnlyList<User> Users =
-    [
-        new() { Id = "0", Name = "Admin", Initials = "AD", HashedPin = "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4", HasSetupPin = true, Roles = ["Installer", "Team Leader", "Backoffice", "Admin"] }
-    ];
+    private static readonly IReadOnlyList<User> Users = [];
 
     /// <summary>
     /// Lokale artikelen fallback data (voor development/testing)

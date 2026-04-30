@@ -50,7 +50,15 @@ public sealed class ItemService : BaseEntityService<Item>
 
             if (response?.IsSuccessStatusCode == true)
             {
-                var json = await response.Content.ReadAsAsync<ODataResponse<Item>>();
+                var content = await response.Content.ReadAsStringAsync();
+                var json = System.Text.Json.JsonSerializer.Deserialize<ODataResponse<Item>>(
+                    content,
+                    new System.Text.Json.JsonSerializerOptions
+                    {
+                        PropertyNameCaseInsensitive = true,
+                        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
+                    }
+                );
                 return json?.Value;
             }
 
