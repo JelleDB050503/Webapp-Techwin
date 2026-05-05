@@ -11,6 +11,7 @@ public sealed class User
     public int IdValue { get; set; }  // Stored as int from API
 
     // Property that returns as string for compatibility
+    [System.Text.Json.Serialization.JsonIgnore]
     public string Id => IdValue.ToString();
 
     [System.Text.Json.Serialization.JsonPropertyName("Name")]

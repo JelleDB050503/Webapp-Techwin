@@ -101,18 +101,18 @@ public class AuthService
             System.Diagnostics.Debug.WriteLine($"AuthService.VerifyPinAsync - GebruikersId: {userId}, PIN: {plainPin}");
 
             // TESTMODUS: Lokale verificatie voor beheerder
-            // Beheerder PIN: 1234 (Bcrypt-hash: $2a$11$i8d6fFRQKhI7zLUQfDh4Ce/1.7vc3dME9rXfPXHKvFJV2TcKFLIpm)
+            // Beheerder PIN: 12345 (Bcrypt-hash: $2a$11$A.qjJsVtPbNu5..VmqkuJeOpyXuEZMvqQiA5Bi5IExLvKH1hzJbmy)
             if (userId == "0") // Beheerder gebruikersid
             {
                 System.Diagnostics.Debug.WriteLine($"✓ Testmodus: Beheerder PIN lokaal verifiëren met Bcrypt");
 
                 try
                 {
-                    // Beheerder PIN-hash voor "1234"
-                    string adminPinHash = "$2a$11$i8d6fFRQKhI7zLUQfDh4Ce/1.7vc3dME9rXfPXHKvFJV2TcKFLIpm";
+                    // Beheerder PIN-hash voor "12345"
+                    string adminPinHash = "$2a$11$A.qjJsVtPbNu5..VmqkuJeOpyXuEZMvqQiA5Bi5IExLvKH1hzJbmy";
 
                     System.Diagnostics.Debug.WriteLine($"  Ingevoerde PIN: '{plainPin}'");
-                    System.Diagnostics.Debug.WriteLine($"  Verwachte PIN: '1234'");
+                    System.Diagnostics.Debug.WriteLine($"  Verwachte PIN: '12345'");
 
                     // Bcrypt gebruiken om PIN te verifiëren tegen opgeslagen hash
                     bool pinMatches = BCrypt.Net.BCrypt.Verify(plainPin, adminPinHash);
