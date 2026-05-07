@@ -146,6 +146,117 @@ public class JwtTokenManager
     }
 
     /// <summary>
+    /// Vernieuwt JWT token via RefreshToken endpoint
+    /// Gebruikt refresh token uit HttpOnly cookie
+    /// BIJGEWERKT: API v2 support (Mei 2026)
+    /// </summary>
+    public async Task<bool> RefreshTokenViaEndpointAsync()
+    {
+        try
+        {
+            System.Diagnostics.Debug.WriteLine("[JWT] Refresh token aanvraag initiëren...");
+
+            // POST naar RefreshToken endpoint (refresh token zit in HttpOnly cookie)
+            var response = await _httpClient.PostAsync(
+                $"{_tokenEndpoint.Replace("/auth/token", "")}/api/Authenticate/RefreshToken",
+                null
+            );
+
+            if (response.IsSuccessStatusCode)
+            {
+                var content = await response.Content.ReadAsStringAsync();
+                System.Diagnostics.Debug.WriteLine($"[JWT] RefreshToken response: {content}");
+
+                try
+                {
+                    // Parse response naar ApiLogonResult
+                    var result = System.Text.Json.JsonSerializer.Deserialize<Models.ApiLogonResult>(
+                        content,
+                        new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+                    );
+
+                    if (result?.JwtToken != null)
+                    {
+                        _currentToken = result.JwtToken;
+                        _tokenExpiredAt = DateTime.UtcNow.AddSeconds(900); // 15 minuten
+                        System.Diagnostics.Debug.WriteLine($"[JWT] ✓ Token succesvol vernieuwd");
+                        return true;
+                    }
+                }
+                catch (System.Text.Json.JsonException ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[JWT] JSON parsing error: {ex.Message}");
+                }
+            }
+            else
+            {
+                System.Diagnostics.Debug.WriteLine($"[JWT] ✗ RefreshToken failed: {response.StatusCode}");
+                var error = _errorService.CreateHttpError(response, "Token refresh mislukt");
+                _errorService.HandleError(error);
+            }
+
+            return false;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[JWT] ✗ Exception in RefreshTokenViaEndpointAsync: {ex.Message}");
+            var error = _errorService.CreateExceptionError(ex, "Fout bij token refresh");
+            _errorService.HandleError(error);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Revokes JWT token op backend (logout)
+    /// Invalidates token op server-side
+    /// BIJGEWERKT: API v2 support (Mei 2026)
+    /// </summary>
+    public async Task<bool> RevokeTokenAsync(string? tokenToRevoke = null)
+    {
+        try
+        {
+            System.Diagnostics.Debug.WriteLine("[JWT] Token revocation initiëren...");
+
+            var token = tokenToRevoke ?? _currentToken;
+            if (string.IsNullOrEmpty(token))
+            {
+                System.Diagnostics.Debug.WriteLine("[JWT] Geen token om te revoken");
+                return false;
+            }
+
+            // POST naar RevokeToken endpoint
+            var request = new { token };
+            var content = System.Net.Http.Json.JsonContent.Create(request);
+
+            var response = await _httpClient.PostAsync(
+                $"{_tokenEndpoint.Replace("/auth/token", "")}/api/Authenticate/RevokeToken",
+                content
+            );
+
+            if (response.IsSuccessStatusCode)
+            {
+                System.Diagnostics.Debug.WriteLine("[JWT] ✓ Token succesvol ingetrokken");
+                ClearToken();
+                return true;
+            }
+            else
+            {
+                System.Diagnostics.Debug.WriteLine($"[JWT] ✗ Token revocation failed: {response.StatusCode}");
+                var error = _errorService.CreateHttpError(response, "Token revocation mislukt");
+                _errorService.HandleError(error);
+                return false;
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[JWT] ✗ Exception in RevokeTokenAsync: {ex.Message}");
+            var error = _errorService.CreateExceptionError(ex, "Fout bij token revocation");
+            _errorService.HandleError(error);
+            return false;
+        }
+    }
+
+    /// <summary>
     /// Controleert of token verlopen is
     /// Token wordt beschouwd als verlopen X seconden voor werkelijke expiratie
     /// </summary>
@@ -180,5 +291,12 @@ public class JwtTokenManager
         _tokenExpiredAt = DateTime.MinValue;
         System.Diagnostics.Debug.WriteLine("[JWT] Token gewist");
     }
-}
 
+    /// <summary>
+    /// Controleert of token moet worden vernieuwd
+    /// </summary>
+    public bool ShouldRefreshToken()
+    {
+        return IsTokenExpired() && !string.IsNullOrEmpty(_currentToken);
+    }
+}

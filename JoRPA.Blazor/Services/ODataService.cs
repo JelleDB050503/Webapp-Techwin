@@ -59,13 +59,22 @@ public class ODataService : IODataService
     }
 
     /// <summary>
-    /// GET-aanvraag
+    /// GET-aanvraag met optional languageId filtering
     /// </summary>
     public async Task<HttpResponseMessage> GetAsync(
         string entitySet,
-        ODataQueryOptions? options = null)
+        ODataQueryOptions? options = null,
+        int? languageId = null)
     {
         var url = BuildODataUrl(entitySet, options);
+
+        // Toevoegen van languageId parameter als deze opgegeven is
+        if (languageId.HasValue)
+        {
+            var separator = url.Contains("?") ? "&" : "?";
+            url += $"{separator}languageId={languageId}";
+        }
+
         System.Diagnostics.Debug.WriteLine($"[ODataService] GET {url}");
 
         var response = await _httpClientFactory.GetWithRetryAsync(url);

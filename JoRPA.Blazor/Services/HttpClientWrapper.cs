@@ -22,15 +22,31 @@ public class HttpClientWrapper : IHttpClientWrapper
 
     /// <summary>
     /// Voegt JWT Bearer token toe aan request headers
+    /// Vernieuwt token automatisch indien nodig
     /// </summary>
     private async Task EnsureAuthorizationHeaderAsync(HttpRequestMessage request)
     {
         if (_tokenManager == null) return;
 
-        var token = await _tokenManager.GetOrRefreshTokenAsync();
-        if (!string.IsNullOrEmpty(token))
+        try
         {
-            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+            // Controleer of token moet worden vernieuwd
+            if (_tokenManager.ShouldRefreshToken())
+            {
+                System.Diagnostics.Debug.WriteLine("[HttpClientWrapper] Token moet worden vernieuwd");
+                await _tokenManager.RefreshTokenViaEndpointAsync();
+            }
+
+            var token = _tokenManager.GetCurrentToken();
+            if (!string.IsNullOrEmpty(token))
+            {
+                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+                System.Diagnostics.Debug.WriteLine("[HttpClientWrapper] Authorization header toegevoegd");
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[HttpClientWrapper] Fout bij authorization: {ex.Message}");
         }
     }
 

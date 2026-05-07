@@ -65,8 +65,6 @@ public sealed class User
             return roles;
         }
     }
-
-    public bool HasSetupPin => !string.IsNullOrEmpty(PinCode);
 }
 
 /// <summary>
@@ -213,3 +211,78 @@ public sealed class Article
     public required decimal Price { get; init; }
 }
 
+/// <summary>
+/// Vertegenwoordigt het resultaat van een succesvol authenticatieverzoek
+/// Bevat JWT-token en refresh token voor sessie management
+/// BIJGEWERKT: Mei 2026 - Nieuwe API authenticatie-response
+/// </summary>
+public sealed class ApiLogonResult
+{
+    [System.Text.Json.Serialization.JsonPropertyName("Id")]
+    public int Id { get; set; }
+
+    [System.Text.Json.Serialization.JsonPropertyName("UserName")]
+    public string UserName { get; set; }
+
+    [System.Text.Json.Serialization.JsonPropertyName("Email")]
+    public string Email { get; set; }
+
+    /// <summary>
+    /// JWT Access Token - Gebruikt voor autorisatie in API requests
+    /// </summary>
+    [System.Text.Json.Serialization.JsonPropertyName("JwtToken")]
+    public string JwtToken { get; set; }
+
+    /// <summary>
+    /// Refresh Token - Gebruikt om nieuw JWT Token op te halen
+    /// Wordt opgeslagen in HttpOnly cookie door browser
+    /// </summary>
+    [System.Text.Json.Serialization.JsonPropertyName("RefreshToken")]
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string RefreshToken { get; set; }
+}
+
+/// <summary>
+/// Vertegenwoordigt een contactpersoon met meerdere contactmogelijkheden
+/// Gebruikt in Planning en Site informatie
+/// </summary>
+public sealed class ContactAPI
+{
+    [System.Text.Json.Serialization.JsonPropertyName("ContactId")]
+    public int ContactId { get; set; }
+
+    [System.Text.Json.Serialization.JsonPropertyName("ContactType")]
+    public int ContactType { get; set; }
+
+    [System.Text.Json.Serialization.JsonPropertyName("FirstName")]
+    public string FirstName { get; set; }
+
+    [System.Text.Json.Serialization.JsonPropertyName("LastName")]
+    public string LastName { get; set; }
+
+    [System.Text.Json.Serialization.JsonPropertyName("PhonePrivate")]
+    public string PhonePrivate { get; set; }
+
+    [System.Text.Json.Serialization.JsonPropertyName("PhoneWork")]
+    public string PhoneWork { get; set; }
+
+    [System.Text.Json.Serialization.JsonPropertyName("MobilePrivate")]
+    public string MobilePrivate { get; set; }
+
+    [System.Text.Json.Serialization.JsonPropertyName("MobileWork")]
+    public string MobileWork { get; set; }
+
+    [System.Text.Json.Serialization.JsonPropertyName("EmailPrivate")]
+    public string EmailPrivate { get; set; }
+
+    [System.Text.Json.Serialization.JsonPropertyName("EmailWork")]
+    public string EmailWork { get; set; }
+
+    // Computed properties
+    public string FullName => $"{FirstName} {LastName}".Trim();
+    public string PreferredPhone => !string.IsNullOrEmpty(PhoneWork) ? PhoneWork :
+                                   !string.IsNullOrEmpty(PhonePrivate) ? PhonePrivate :
+                                   !string.IsNullOrEmpty(MobileWork) ? MobileWork :
+                                   !string.IsNullOrEmpty(MobilePrivate) ? MobilePrivate : string.Empty;
+    public string PreferredEmail => !string.IsNullOrEmpty(EmailWork) ? EmailWork : EmailPrivate;
+}

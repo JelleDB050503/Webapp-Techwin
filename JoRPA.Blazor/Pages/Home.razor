@@ -1,244 +1,175 @@
 ﻿@page "/"
 @using JoRPA.Blazor.Models
 @using JoRPA.Blazor.Services
-@using JoRPA.Blazor.Components
 @inject AppState State
 @inject AuthService AuthService
 @inject ErrorService ErrorService
 @inject NotificationService NotificationService
-@inject UserService UserService
 @inject LocalizationService L10n
 @inject NavigationManager Nav
-<PageTitle>Login</PageTitle>
-<section class="screen auth-screen">
-<div class="language-selector">
-<button class="lang-btn @(L10n.CurrentLanguage == "en" ? "active" : "")" @onclick="SelectEnglish" title="English">
-<img src="united-kingdom.png" alt="English" />
-</button>
-<button class="lang-btn @(L10n.CurrentLanguage == "fr" ? "active" : "")" @onclick="SelectFrench" title="Français">
-<img src="france.png" alt="Français" />
-</button>
-<button class="lang-btn @(L10n.CurrentLanguage == "nl" ? "active" : "")" @onclick="SelectDutch" title="Nederlands">
-<img src="dutch.png" alt="Nederlands" />
-</button>
-</div>
-<div class="auth-card">
-<h1>JoRPA - Admin Login</h1>
-<p class="subtitle">Enter your PIN to continue</p>
+@inject JwtTokenManager JwtTokenManager
 
-<!-- User Selection Ribbon -->
-@if (AvailableUsers.Count > 0)
-{
-    <UserRibbon Users="AvailableUsers"
-                 SelectedUser="selectedUser"
-                 OnUserSelected="SelectUser" />
-}
-else
-{
-    <div class="admin-display">
-        <div class="admin-avatar">?</div>
-        <div class="admin-info">
-            <h3>Loading users...</h3>
-            <p>Please wait</p>
+<PageTitle>Login - JoRPA Werfregistratie</PageTitle>
+
+<section class="screen auth-screen">
+    <div class="language-selector">
+        <button class="lang-btn @(L10n.CurrentLanguage == "en" ? "active" : "")" @onclick="SelectEnglish" title="English">
+            <img src="united-kingdom.png" alt="English" />
+        </button>
+        <button class="lang-btn @(L10n.CurrentLanguage == "fr" ? "active" : "")" @onclick="SelectFrench" title="Français">
+            <img src="france.png" alt="Français" />
+        </button>
+        <button class="lang-btn @(L10n.CurrentLanguage == "nl" ? "active" : "")" @onclick="SelectDutch" title="Nederlands">
+            <img src="dutch.png" alt="Nederlands" />
+        </button>
+    </div>
+
+    <div class="auth-card">
+        <h1>JoRPA Werfregistratie</h1>
+        <p class="subtitle">Meld u aan met uw gebruikersnaam en wachtwoord</p>
+
+        <!-- ERROR BANNER -->
+        @if (!string.IsNullOrEmpty(loginError))
+        {
+            <div class="error-banner">
+                <div class="error-content">
+                    <span class="error-icon">⚠️</span>
+                    <div>
+                        <h3>Aanmeldingsfout</h3>
+                        <p>@loginError</p>
+                    </div>
+                </div>
+                <button class="close-btn" @onclick='() => loginError = ""'>✕</button>
+            </div>
+        }
+
+        <!-- LOGIN FORM -->
+        <form @onsubmit="HandleLogin">
+            <div class="form-group">
+                <label for="username">Gebruikersnaam:</label>
+                <input
+                    type="text"
+                    id="username"
+                    class="form-control"
+                    @bind="username"
+                    placeholder="Voer uw gebruikersnaam in"
+                    disabled="@isLoading"
+                    autocomplete="username"
+                />
+            </div>
+
+            <div class="form-group">
+                <label for="password">Wachtwoord:</label>
+                <input
+                    type="password"
+                    id="password"
+                    class="form-control"
+                    @bind="password"
+                    placeholder="Voer uw wachtwoord in"
+                    disabled="@isLoading"
+                    autocomplete="current-password"
+                />
+            </div>
+
+            <button type="submit" class="primary-btn" style="width: 100%; margin-top: 1.5rem;" disabled="@isLoading">
+                @if (isLoading)
+                {
+                    <span class="spinner-small"></span>
+                    <span>Bezig met aanmelden...</span>
+                }
+                else
+                {
+                    <span>Aanmelden</span>
+                }
+            </button>
+        </form>
+
+        <div style="margin-top: 1rem; text-align: center; font-size: 0.9em; color: #666;">
+            <p>© 2026 JoRPA - Werfregistratiesysteem</p>
         </div>
     </div>
-}
-
-<!-- PIN Entry Form -->
-<div class="pin-entry-form">
-    <label>Enter PIN:</label>
-
-    <!-- PIN Display (dots) -->
-    <div class="pin-display">
-        @for (int i = 0; i < 5; i++)
-        {
-            <div class="pin-dot @(i < enteredPin.Length ? "filled" : "")"></div>
-        }
-    </div>
-
-    <!-- Numeric Keypad -->
-    <div class="numeric-keypad">
-        <button class="keypad-btn" @onclick="() => AddPin1()">1</button>
-        <button class="keypad-btn" @onclick="() => AddPin2()">2</button>
-        <button class="keypad-btn" @onclick="() => AddPin3()">3</button>
-
-        <button class="keypad-btn" @onclick="() => AddPin4()">4</button>
-        <button class="keypad-btn" @onclick="() => AddPin5()">5</button>
-        <button class="keypad-btn" @onclick="() => AddPin6()">6</button>
-
-        <button class="keypad-btn" @onclick="() => AddPin7()">7</button>
-        <button class="keypad-btn" @onclick="() => AddPin8()">8</button>
-        <button class="keypad-btn" @onclick="() => AddPin9()">9</button>
-
-        <button class="keypad-btn keypad-action" @onclick="ClearPin">C</button>
-        <button class="keypad-btn" @onclick='() => AddPinDigit("0")'>0</button>
-        <button class="keypad-btn keypad-action keypad-delete" @onclick="DeleteLastDigit">⌫</button>
-    </div>
-
-    <!-- Login Button -->
-    <button class="primary-btn" @onclick="VerifyPinLogin" style="margin-top: 1.5rem; width: 100%;">Login</button>
-
-    @if (!string.IsNullOrEmpty(pinError))
-    {
-        <p style="color: var(--danger); margin-top: 1rem; text-align: center;">@pinError</p>
-    }
-</div>
-
-</div>
 </section>
-@code {
-    private User? selectedUser;
-    private IReadOnlyList<User> AvailableUsers = [];
-    private double touchStartX = 0;
-    private double mouseStartX = 0;
-    private bool isDragging = false;
 
-    // PIN entry
-    private string enteredPin = string.Empty;
-    private string pinError = string.Empty;
+@code {
+    private string username = "";
+    private string password = "";
+    private bool isLoading = false;
+    private string loginError = "";
 
     protected override async Task OnInitializedAsync()
     {
+        // Als gebruiker al ingelogd is, redirect naar dashboard
+        if (State.CurrentUser != null)
+        {
+            Nav.NavigateTo("/dashboard");
+            return;
+        }
+    }
+
+    private async Task HandleLogin()
+    {
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
+        {
+            loginError = "Gebruikersnaam en wachtwoord zijn verplicht";
+            return;
+        }
+
+        isLoading = true;
+        loginError = "";
+
         try
         {
-            System.Diagnostics.Debug.WriteLine("Home.razor - Loading users from API...");
+            // Authenticate via backend API
+            var result = await AuthService.LogOnAsync(username, password);
 
-            // ONLY use API - NO fallback!
-            var users = await UserService.GetAllUsersAsync();
-
-            if (users != null && users.Count > 0)
+            if (result != null && !string.IsNullOrEmpty(result.JwtToken))
             {
-                System.Diagnostics.Debug.WriteLine($"✓ Loaded {users.Count} users from API");
-                AvailableUsers = users;
-                selectedUser = users.FirstOrDefault();
-                System.Diagnostics.Debug.WriteLine($"✓ Selected first user: {selectedUser?.Name}");
+                // Save user to AppState
+                State.SetCurrentUser(new User
+                {
+                    IdValue = result.Id,
+                    Name = result.UserName,
+                    MailAddress = result.Email
+                });
+
+                // JWT token is automatically stored in JwtTokenManager
+                System.Diagnostics.Debug.WriteLine($"[Login] ✓ User logged in: {result.UserName}");
+
+                // Redirect to dashboard
+                await Task.Delay(100); // Small delay for state update
+                Nav.NavigateTo("/dashboard");
             }
             else
             {
-                System.Diagnostics.Debug.WriteLine($"✗ No users found - API returned empty list");
-                AvailableUsers = new List<User>();
-                selectedUser = null;
-                NotificationService.ShowError("No users available from API");
+                loginError = "Aanmelding mislukt. Controleer uw gebruikersnaam en wachtwoord.";
             }
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"✗ Error loading users from API: {ex.Message}");
-            AvailableUsers = new List<User>();
-            selectedUser = null;
-            NotificationService.ShowError($"Failed to load users: {ex.Message}");
+            System.Diagnostics.Debug.WriteLine($"[Login] ✗ Exception: {ex.Message}");
+            loginError = "Er is een fout opgetreden bij het aanmelden. Probeer het later opnieuw.";
         }
         finally
         {
-            // Ensure UI updates after async loading
-            StateHasChanged();
+            isLoading = false;
         }
     }
 
-    /// <summary>
-    /// User selection from ribbon - update selected user and clear PIN
-    /// </summary>
-    private Task SelectUser(User user)
+    private void SelectEnglish()
     {
-        selectedUser = user;
-        enteredPin = string.Empty;
-        pinError = string.Empty;
-        System.Diagnostics.Debug.WriteLine($"User selected: {user.Name} (ID: {user.Id})");
-        StateHasChanged();
-        return Task.CompletedTask;
+        L10n.CurrentLanguage = "en";
     }
 
-    // PIN Keypad methods
-    private void AddPinDigit(string digit)
+    private void SelectFrench()
     {
-        if (enteredPin.Length < 5)
-        {
-            enteredPin += digit;
-            pinError = string.Empty;
-        }
+        L10n.CurrentLanguage = "fr";
     }
 
-    private void AddPin0() => AddPinDigit("0");
-    private void AddPin1() => AddPinDigit("1");
-    private void AddPin2() => AddPinDigit("2");
-    private void AddPin3() => AddPinDigit("3");
-    private void AddPin4() => AddPinDigit("4");
-    private void AddPin5() => AddPinDigit("5");
-    private void AddPin6() => AddPinDigit("6");
-    private void AddPin7() => AddPinDigit("7");
-    private void AddPin8() => AddPinDigit("8");
-    private void AddPin9() => AddPinDigit("9");
-
-    private void DeleteLastDigit()
+    private void SelectDutch()
     {
-        if (enteredPin.Length > 0)
-        {
-            enteredPin = enteredPin.Substring(0, enteredPin.Length - 1);
-            pinError = string.Empty;
-        }
+        L10n.CurrentLanguage = "nl";
     }
-
-    private void ClearPin()
-    {
-        enteredPin = string.Empty;
-        pinError = string.Empty;
-    }
-    private async Task VerifyPinLogin()
-    {
-        pinError = string.Empty;
-
-        try
-        {
-            if (AvailableUsers.Count == 0)
-            {
-                pinError = "No users available";
-                return;
-            }
-
-            // Use the selected user from ribbon
-            if (selectedUser == null)
-            {
-                pinError = "Please select a user";
-                return;
-            }
-
-            if (string.IsNullOrEmpty(enteredPin))
-            {
-                pinError = "Please enter a PIN";
-                return;
-            }
-
-            if (enteredPin.Length != 5)
-            {
-                pinError = "PIN must be 5 digits";
-                return;
-            }
-
-            // Verify PIN with backend using SELECTED user
-            System.Diagnostics.Debug.WriteLine($"VerifyPinLogin - Selected user: {selectedUser.Name}, ID: '{selectedUser.Id}'");
-            System.Diagnostics.Debug.WriteLine($"Verifying PIN for user: {selectedUser.Name}");
-            bool pinValid = await AuthService.VerifyPinAsync(selectedUser.Id, enteredPin);
-
-            if (pinValid)
-            {
-                System.Diagnostics.Debug.WriteLine($"✓ PIN verified successfully");
-                State.SetCurrentUser(selectedUser);
-                NotificationService.ShowSuccess("Login successful");
-                Nav.NavigateTo("/role");
-            }
-            else
-            {
-                System.Diagnostics.Debug.WriteLine($"✗ PIN verification failed");
-                pinError = "Invalid PIN. Please try again.";
-                enteredPin = string.Empty;
-                NotificationService.ShowError("Invalid PIN");
-            }
-        }
-        catch (Exception ex)
-        {
-            System.Diagnostics.Debug.WriteLine($"✗ Login error: {ex.Message}");
-            pinError = "Login failed. Please try again.";
-            NotificationService.ShowError($"Login error: {ex.Message}");
+}
         }
     }
 

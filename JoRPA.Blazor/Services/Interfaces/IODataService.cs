@@ -8,9 +8,9 @@ using JoRPA.Blazor.Models;
 public interface IODataService
 {
     /// <summary>
-    /// GET request with OData support
+    /// GET request with OData support and optional languageId filtering
     /// </summary>
-    Task<HttpResponseMessage> GetAsync(string entitySet, ODataQueryOptions? options = null);
+    Task<HttpResponseMessage> GetAsync(string entitySet, ODataQueryOptions? options = null, int? languageId = null);
 
     /// <summary>
     /// GET single item by ID with optional expand
